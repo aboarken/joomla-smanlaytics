@@ -1,0 +1,125 @@
+<?php
+
+/**
+ * @package     Smanlaytics
+ * @subpackage  com_smanlaytics
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace Smanlaytics\Component\Smanlaytics\Administrator\Helper;
+
+use Joomla\CMS\Plugin\PluginHelper;
+
+// phpcs:disable PSR1.Files.SideEffects
+\defined('_JEXEC') or die;
+// phpcs:enable PSR1.Files.SideEffects
+
+/**
+ * Static description of the platforms this package plans to support.
+ *
+ * This is descriptive metadata only (names, official API, data origin). The actual
+ * capabilities of a platform are declared at runtime by its provider plugin in the
+ * "smanlaytics" plugin group; a platform without an enabled plugin is shown as
+ * "not installed" and never as connected.
+ *
+ * @since  0.2.0
+ */
+final class PlatformCatalog
+{
+    /**
+     * @var array<string, array{label: string, api: string, origin: string, docs: string}>
+     */
+    private const PLATFORMS = [
+        'facebook' => [
+            'label'  => 'Facebook Pages',
+            'api'    => 'Meta Graph API',
+            'origin' => 'organic',
+            'docs'   => 'https://developers.facebook.com/docs/graph-api/',
+        ],
+        'instagram' => [
+            'label'  => 'Instagram (Professional)',
+            'api'    => 'Instagram Graph API',
+            'origin' => 'organic',
+            'docs'   => 'https://developers.facebook.com/docs/instagram-platform/',
+        ],
+        'linkedin' => [
+            'label'  => 'LinkedIn Pages',
+            'api'    => 'LinkedIn Community Management API',
+            'origin' => 'organic',
+            'docs'   => 'https://learn.microsoft.com/en-us/linkedin/marketing/',
+        ],
+        'x' => [
+            'label'  => 'X (Twitter)',
+            'api'    => 'X API v2',
+            'origin' => 'organic',
+            'docs'   => 'https://docs.x.com/x-api/introduction',
+        ],
+        'youtube' => [
+            'label'  => 'YouTube',
+            'api'    => 'YouTube Data API v3 / YouTube Analytics API',
+            'origin' => 'organic',
+            'docs'   => 'https://developers.google.com/youtube/analytics',
+        ],
+        'tiktok' => [
+            'label'  => 'TikTok',
+            'api'    => 'TikTok for Developers / TikTok API for Business',
+            'origin' => 'organic',
+            'docs'   => 'https://developers.tiktok.com/',
+        ],
+        'pinterest' => [
+            'label'  => 'Pinterest',
+            'api'    => 'Pinterest API v5',
+            'origin' => 'organic',
+            'docs'   => 'https://developers.pinterest.com/docs/api/v5/',
+        ],
+        'reddit' => [
+            'label'  => 'Reddit',
+            'api'    => 'Reddit Data API',
+            'origin' => 'organic',
+            'docs'   => 'https://www.reddit.com/dev/api/',
+        ],
+        'snapchat' => [
+            'label'  => 'Snapchat (Ads)',
+            'api'    => 'Snapchat Marketing API',
+            'origin' => 'paid',
+            'docs'   => 'https://developers.snap.com/api/marketing-api/Ads-API/introduction',
+        ],
+        'threads' => [
+            'label'  => 'Threads',
+            'api'    => 'Threads API',
+            'origin' => 'organic',
+            'docs'   => 'https://developers.facebook.com/docs/threads/',
+        ],
+    ];
+
+    /**
+     * @return  array<string, array{label: string, api: string, origin: string, docs: string}>
+     */
+    public static function all(): array
+    {
+        return self::PLATFORMS;
+    }
+
+    public static function has(string $key): bool
+    {
+        return isset(self::PLATFORMS[$key]);
+    }
+
+    /**
+     * Human-readable platform label; falls back to the raw key for platforms added by third-party plugins.
+     */
+    public static function label(string $key): string
+    {
+        return self::PLATFORMS[$key]['label'] ?? $key;
+    }
+
+    /**
+     * Whether the provider plugin for a platform is installed and enabled.
+     */
+    public static function isPluginEnabled(string $key): bool
+    {
+        return PluginHelper::isEnabled('smanlaytics', $key);
+    }
+}

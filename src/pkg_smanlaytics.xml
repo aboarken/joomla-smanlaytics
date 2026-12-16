@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="package" method="upgrade">
+	<name>PKG_SMANLAYTICS</name>
+	<packagename>smanlaytics</packagename>
+	<author>Smanlaytics Project</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2026 Smanlaytics Project</copyright>
+	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
+	<packager>Smanlaytics Project</packager>
+	<packagerurl>https://github.com/aboarken/joomla-smanlaytics</packagerurl>
+	<version>0.2.0</version>
+	<description>PKG_SMANLAYTICS_XML_DESCRIPTION</description>
+	<scriptfile>script.php</scriptfile>
+	<blockChildUninstall>true</blockChildUninstall>
+	<files folder="packages">
+		<file type="component" id="com_smanlaytics">com_smanlaytics.zip</file>
+	</files>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/pkg_smanlaytics.sys.ini</language>
+	</languages>
+</extension>

@@ -1,0 +1,1 @@
+-- 0.2.0: initial schema (see install.postgresql.utf8.sql). Nothing to update.

@@ -1,6 +1,6 @@
 # com_smanlaytics — Phase 1: Architecture & Feasibility
 
-Status: **Draft. Waiting for architecture approval.** No implementation code is written yet.
+Status: **Approved 2026-12-16** with the recommended defaults for D1–D8. Deliverable name confirmed as `pkg_smanlaytics.zip`.
 Target: Joomla 6.x (manual version 6.2 "Current", checked 2026-12-16). PHP 8.3+.
 
 ---
@@ -66,7 +66,7 @@ Every row is a **plan-time assessment**. API terms, metric names and access tier
 A component on its own cannot provide a Task Scheduler routine, because that needs a `task` plugin. Platform adapters are also better as separately installable plugins. The deliverable is therefore a **package**:
 
 ```
-pkg_smanlaytics.zip            (requested name: com_smanlaytics.zip, see open decision D1)
+pkg_smanlaytics.zip            (the deliverable; confirmed under D1)
 ├── pkg_smanlaytics.xml
 ├── com_smanlaytics.zip        core component (admin only, no site part needed)
 ├── plg_task_smanlaytics.zip   Task Scheduler routines: "Sync analytics", "Refresh tokens", "Prune logs"
@@ -459,7 +459,7 @@ Namespace: `Smanlaytics\Component\Smanlaytics` (the vendor prefix can be changed
 
 | ID | Question | Recommendation |
 |---|---|---|
-| **D1** | Packaging: a single component cannot ship the Task Scheduler plugin or the provider plugins. Is a package acceptable? | Ship `pkg_smanlaytics.zip` and also provide a copy named `com_smanlaytics.zip` if that exact filename is required. |
+| **D1** | Packaging: a single component cannot ship the Task Scheduler plugin or the provider plugins. Is a package acceptable? | **Decided:** ship `pkg_smanlaytics.zip` only. |
 | **D2** | XLSX export: PhpSpreadsheet is large and could conflict with other extensions' vendor code. | Write a small internal XLSX writer (SpreadsheetML in a ZIP). No dependency. |
 | **D3** | PDF: a server-side library (dompdf, about 5 MB, LGPL) or a print-optimized HTML layout that the browser saves as PDF? | Start with the print-optimized layout, add dompdf as an optional step if you need PDFs generated without a browser (e.g. reports emailed on a schedule). |
 | **D4** | Snapchat: only advertising (Marketing API) data is available to general developers. Include it as "Paid" data, or leave it out? | Include it, clearly labelled Paid and excluded from organic totals. |

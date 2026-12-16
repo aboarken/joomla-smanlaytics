@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<ruleset name="Smanlaytics">
+    <description>PSR-12, as used by Joomla core PHP code.</description>
+    <file>src</file>
+    <file>build</file>
+    <arg name="extensions" value="php"/>
+    <arg value="sp"/>
+    <rule ref="PSR12"/>
+    <!-- Layout files mix PHP and HTML, as in Joomla core templates. -->
+    <rule ref="PSR1.Files.SideEffects">
+        <exclude-pattern>*/tmpl/*</exclude-pattern>
+        <exclude-pattern>*/services/provider.php</exclude-pattern>
+        <exclude-pattern>*/script.php</exclude-pattern>
+        <exclude-pattern>build/*</exclude-pattern>
+    </rule>
+    <rule ref="Generic.Files.LineLength">
+        <exclude-pattern>*/tmpl/*</exclude-pattern>
+        <properties>
+            <property name="lineLimit" value="150"/>
+            <property name="absoluteLineLimit" value="0"/>
+        </properties>
+    </rule>
+</ruleset>

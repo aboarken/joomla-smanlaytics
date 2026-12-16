@@ -1,0 +1,75 @@
+<?php
+
+/**
+ * @package     Smanlaytics
+ * @subpackage  com_smanlaytics
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+\defined('_JEXEC') or die;
+
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Router\Route;
+use Joomla\Uri\Uri;
+
+/** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Platforms\HtmlView $this */
+?>
+<div class="alert alert-info">
+    <span class="icon-info-circle" aria-hidden="true"></span>
+    <?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_INTRO'); ?>
+</div>
+<table class="table" id="platformsList">
+    <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_TABLE_CAPTION'); ?></caption>
+    <thead>
+        <tr>
+            <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_PLATFORM'); ?></th>
+            <th scope="col" class="d-none d-md-table-cell"><?php echo Text::_('COM_SMANLAYTICS_HEADING_API'); ?></th>
+            <th scope="col" class="w-10"><?php echo Text::_('COM_SMANLAYTICS_HEADING_DATA_ORIGIN'); ?></th>
+            <th scope="col" class="w-10"><?php echo Text::_('COM_SMANLAYTICS_HEADING_PLUGIN'); ?></th>
+            <th scope="col" class="w-10"><?php echo Text::_('COM_SMANLAYTICS_HEADING_CREDENTIALS'); ?></th>
+            <th scope="col" class="w-10 text-center"><?php echo Text::_('COM_SMANLAYTICS_HEADING_ACCOUNTS'); ?></th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php foreach ($this->items as $item) : ?>
+            <tr>
+                <th scope="row"><?php echo $this->escape($item->label); ?></th>
+                <td class="d-none d-md-table-cell">
+                    <?php $docsHost = (new Uri($item->docs))->getHost(); ?>
+                    <?php echo $this->escape($item->api); ?>
+                    <div class="small"><a href="<?php echo $this->escape($item->docs); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($docsHost); ?></a></div>
+                </td>
+                <td>
+                    <?php if ($item->origin === 'paid') : ?>
+                        <span class="badge bg-warning text-dark"><?php echo Text::_('COM_SMANLAYTICS_ORIGIN_PAID'); ?></span>
+                    <?php else : ?>
+                        <span class="badge bg-info text-dark"><?php echo Text::_('COM_SMANLAYTICS_ORIGIN_ORGANIC'); ?></span>
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <?php if ($item->plugin) : ?>
+                        <span class="badge bg-success"><?php echo Text::_('JENABLED'); ?></span>
+                    <?php else : ?>
+                        <span class="badge bg-secondary"><?php echo Text::_('COM_SMANLAYTICS_NOT_INSTALLED'); ?></span>
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <?php if ($item->configured) : ?>
+                        <span class="badge bg-success"><?php echo Text::_('COM_SMANLAYTICS_CONFIGURED'); ?></span>
+                    <?php else : ?>
+                        <span class="badge bg-secondary"><?php echo Text::_('COM_SMANLAYTICS_NOT_CONFIGURED'); ?></span>
+                    <?php endif; ?>
+                </td>
+                <td class="text-center">
+                    <?php if ($item->accounts > 0) : ?>
+                        <a href="<?php echo Route::_('index.php?option=com_smanlaytics&view=accounts&filter[provider]=' . $item->key); ?>"><?php echo (int) $item->accounts; ?></a>
+                    <?php else : ?>
+                        0
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+    </tbody>
+</table>

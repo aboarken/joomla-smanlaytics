@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form addfieldprefix="Smanlaytics\Component\Smanlaytics\Administrator\Field">
+	<fields name="filter">
+		<field
+			name="search"
+			type="text"
+			inputmode="search"
+			label="COM_SMANLAYTICS_FILTER_SEARCH_LABEL"
+			hint="JSEARCH_FILTER"
+		/>
+		<field
+			name="status"
+			type="list"
+			label="COM_SMANLAYTICS_HEADING_STATUS"
+			class="js-select-submit-on-change"
+			validate="options"
+			>
+			<option value="">COM_SMANLAYTICS_FILTER_SELECT_STATUS</option>
+			<option value="queued">COM_SMANLAYTICS_STATUS_QUEUED</option>
+			<option value="running">COM_SMANLAYTICS_STATUS_RUNNING</option>
+			<option value="done">COM_SMANLAYTICS_STATUS_DONE</option>
+			<option value="failed">COM_SMANLAYTICS_STATUS_FAILED</option>
+			<option value="deferred">COM_SMANLAYTICS_STATUS_DEFERRED</option>
+		</field>
+		<field
+			name="job_type"
+			type="list"
+			label="COM_SMANLAYTICS_HEADING_JOB_TYPE"
+			class="js-select-submit-on-change"
+			validate="options"
+			>
+			<option value="">COM_SMANLAYTICS_FILTER_SELECT_JOB_TYPE</option>
+			<option value="account_metrics">COM_SMANLAYTICS_JOB_TYPE_ACCOUNT_METRICS</option>
+			<option value="posts">COM_SMANLAYTICS_JOB_TYPE_POSTS</option>
+			<option value="post_metrics">COM_SMANLAYTICS_JOB_TYPE_POST_METRICS</option>
+			<option value="audience">COM_SMANLAYTICS_JOB_TYPE_AUDIENCE</option>
+			<option value="token_refresh">COM_SMANLAYTICS_JOB_TYPE_TOKEN_REFRESH</option>
+		</field>
+	</fields>
+	<fields name="list">
+		<field
+			name="fullordering"
+			type="list"
+			label="JGLOBAL_SORT_BY"
+			class="js-select-submit-on-change"
+			default="j.id DESC"
+			validate="options"
+			>
+			<option value="">JGLOBAL_SORT_BY</option>
+			<option value="j.id ASC">JGRID_HEADING_ID_ASC</option>
+			<option value="j.id DESC">JGRID_HEADING_ID_DESC</option>
+			<option value="j.status ASC">COM_SMANLAYTICS_HEADING_STATUS_ASC</option>
+			<option value="j.status DESC">COM_SMANLAYTICS_HEADING_STATUS_DESC</option>
+			<option value="j.created ASC">COM_SMANLAYTICS_HEADING_CREATED_ASC</option>
+			<option value="j.created DESC">COM_SMANLAYTICS_HEADING_CREATED_DESC</option>
+		</field>
+		<field
+			name="limit"
+			type="limitbox"
+			label="JGLOBAL_LIST_LIMIT"
+			default="25"
+			class="js-select-submit-on-change"
+		/>
+	</fields>
+</form>

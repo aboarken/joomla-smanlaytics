@@ -1,0 +1,23 @@
+/* com_smanlaytics administrator styles. Uses Bootstrap / Atum CSS variables so light and dark mode both work. */
+.smanlaytics-stat__label {
+  font-size: .875rem;
+  color: var(--bs-secondary-color, #6c757d);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+.smanlaytics-stat__value {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.smanlaytics-stat__value--small {
+  font-size: 1.125rem;
+}
+
+.smanlaytics-chart {
+  position: relative;
+  min-height: 280px;
+}

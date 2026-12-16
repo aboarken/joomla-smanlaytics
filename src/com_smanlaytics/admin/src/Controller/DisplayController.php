@@ -1,0 +1,60 @@
+<?php
+
+/**
+ * @package     Smanlaytics
+ * @subpackage  com_smanlaytics
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace Smanlaytics\Component\Smanlaytics\Administrator\Controller;
+
+use Joomla\CMS\Access\Exception\NotAllowed;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\MVC\Controller\BaseController;
+
+// phpcs:disable PSR1.Files.SideEffects
+\defined('_JEXEC') or die;
+// phpcs:enable PSR1.Files.SideEffects
+
+/**
+ * Default controller: renders the requested view after an ACL check.
+ *
+ * @since  0.2.0
+ */
+class DisplayController extends BaseController
+{
+    /**
+     * @var string
+     */
+    protected $default_view = 'dashboard';
+
+    /**
+     * Views that require a permission beyond core.manage.
+     *
+     * @var array<string, string>
+     */
+    private const VIEW_PERMISSIONS = [
+        'logs'        => 'smanlaytics.logs.view',
+        'diagnostics' => 'smanlaytics.logs.view',
+    ];
+
+    /**
+     * @param   boolean               $cachable   If true, the view output will be cached.
+     * @param   array<string, mixed>  $urlparams  Safe URL parameters and their variable types.
+     *
+     * @return  static
+     */
+    public function display($cachable = false, $urlparams = [])
+    {
+        $view = strtolower($this->input->get('view', $this->default_view, 'cmd'));
+        $user = $this->app->getIdentity();
+
+        if (isset(self::VIEW_PERMISSIONS[$view]) && !$user->authorise(self::VIEW_PERMISSIONS[$view], 'com_smanlaytics')) {
+            throw new NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+        }
+
+        return parent::display($cachable, $urlparams);
+    }
+}

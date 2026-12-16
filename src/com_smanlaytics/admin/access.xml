@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<access component="com_smanlaytics">
+	<section name="component">
+		<action name="core.admin" title="JACTION_ADMIN" />
+		<action name="core.options" title="JACTION_OPTIONS" />
+		<action name="core.manage" title="JACTION_MANAGE" />
+		<action name="core.create" title="JACTION_CREATE" />
+		<action name="core.delete" title="JACTION_DELETE" />
+		<action name="core.edit" title="JACTION_EDIT" />
+		<action name="core.edit.state" title="JACTION_EDITSTATE" />
+		<action
+			name="smanlaytics.account.connect"
+			title="COM_SMANLAYTICS_ACTION_ACCOUNT_CONNECT"
+			description="COM_SMANLAYTICS_ACTION_ACCOUNT_CONNECT_DESC"
+		/>
+		<action
+			name="smanlaytics.account.delete"
+			title="COM_SMANLAYTICS_ACTION_ACCOUNT_DELETE"
+			description="COM_SMANLAYTICS_ACTION_ACCOUNT_DELETE_DESC"
+		/>
+		<action
+			name="smanlaytics.credentials.manage"
+			title="COM_SMANLAYTICS_ACTION_CREDENTIALS_MANAGE"
+			description="COM_SMANLAYTICS_ACTION_CREDENTIALS_MANAGE_DESC"
+		/>
+		<action
+			name="smanlaytics.sync.run"
+			title="COM_SMANLAYTICS_ACTION_SYNC_RUN"
+			description="COM_SMANLAYTICS_ACTION_SYNC_RUN_DESC"
+		/>
+		<action
+			name="smanlaytics.report.manage"
+			title="COM_SMANLAYTICS_ACTION_REPORT_MANAGE"
+			description="COM_SMANLAYTICS_ACTION_REPORT_MANAGE_DESC"
+		/>
+		<action
+			name="smanlaytics.report.export"
+			title="COM_SMANLAYTICS_ACTION_REPORT_EXPORT"
+			description="COM_SMANLAYTICS_ACTION_REPORT_EXPORT_DESC"
+		/>
+		<action
+			name="smanlaytics.logs.view"
+			title="COM_SMANLAYTICS_ACTION_LOGS_VIEW"
+			description="COM_SMANLAYTICS_ACTION_LOGS_VIEW_DESC"
+		/>
+	</section>
+</access>
