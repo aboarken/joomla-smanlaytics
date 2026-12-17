@@ -417,3 +417,7 @@ This also closes the earlier open item "upload through the browser installer".
 - Upgrading Joomla core from 5 to 6 with the package installed.
 - PHP 8.2 on a running Joomla 5 site (unit tests only), PHP 8.4 on Joomla 5.
 - MariaDB.
+
+## 1.0.0, 2026-12-17
+
+Version change only (1.0.0-rc4 → 1.0.0, no code change); checked with an install-as-update and the smoke test on Joomla 5 and Joomla 6 (below). Live platform validation: **not yet done for any integration**.
