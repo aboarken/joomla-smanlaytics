@@ -51,6 +51,15 @@ final class ApiClient
     }
 
     /**
+     * @param   array<string, string|int>  $query
+     * @param   array<string, string>      $headers
+     */
+    public function delete(string $url, array $query = [], array $headers = []): ApiResponse
+    {
+        return $this->send('DELETE', $this->withQuery($url, $query), null, $headers);
+    }
+
+    /**
      * POST an application/x-www-form-urlencoded body.
      *
      * @param   array<string, string|int>  $form
@@ -123,6 +132,7 @@ final class ApiClient
             $response = match ($method) {
                 'GET'  => $this->http->get($url, $headers, $this->timeout),
                 'POST' => $this->http->post($url, (string) $body, $headers, $this->timeout),
+                'DELETE' => $this->http->delete($url, $headers, $this->timeout),
                 default => throw new \InvalidArgumentException('Unsupported method ' . $method),
             };
         } catch (\InvalidArgumentException $e) {
@@ -191,9 +201,11 @@ final class ApiClient
         $error = $data['error'] ?? null;
 
         if (\is_array($error)) {
-            // Shapes like {"error": {"code": 190, "message": "...", "type": "..."}} (Graph API, Google).
+            // Shapes like {"error": {"code": 190, "message": "...", "type": "OAuthException"}} (Graph API)
+            // and {"error": {"code": 403, "status": "PERMISSION_DENIED"}} (Google). Numeric codes are kept,
+            // because providers map them (e.g. Graph API code 190 = invalid token).
             return [
-                (string) ($error['status'] ?? $error['type'] ?? $error['code'] ?? ''),
+                (string) ($error['status'] ?? $error['code'] ?? $error['type'] ?? ''),
                 (string) ($error['message'] ?? ''),
             ];
         }

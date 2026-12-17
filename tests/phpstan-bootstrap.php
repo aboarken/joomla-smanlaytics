@@ -29,6 +29,7 @@ spl_autoload_register(static function (string $class): void {
     $map = [
         'Smanlaytics\\Component\\Smanlaytics\\Administrator\\' => '/src/com_smanlaytics/admin/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\Youtube\\'           => '/src/plugins/smanlaytics/youtube/src/',
+        'Smanlaytics\\Plugin\\Smanlaytics\\Facebook\\'          => '/src/plugins/smanlaytics/facebook/src/',
     ];
 
     foreach ($map as $prefix => $dir) {

@@ -159,3 +159,20 @@ After the site secret in `configuration.php` was changed:
 ### Pending: live validation
 
 See the [validation checklist](providers/youtube.md#validation-checklist). It needs a Google Cloud OAuth client and a channel you own.
+
+## Phase 4: Facebook Pages integration (version 0.5.0), 2026-12-17
+
+**No live Meta API was called.** No Meta app credentials were available. The integration is marked *Experimental*. Open points from contradictions in Meta's documentation are listed in `docs/providers/facebook.md`.
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | Graph API v27.0 endpoints, permissions, active and deprecated metrics, limits and error codes checked on developers.facebook.com | n/a | n/a |
+| Unit tests | 17 Facebook tests on constructed responses in the documented format, covering: authorization URL, the two-step exchange to a long-lived token, no refresh, app-scoped identity, ANALYZE filter and paging in Page discovery, Pacific-day mapping of `end_time`, reactions by type, derived follower change, deprecated metrics not requested, 90-day windows, a withdrawn metric skipped without losing the others, error 190 → reauthorise, error 4 → quota, snapshot, post paging, post metrics with and without insights, per-permission revocation, no audience requests. Full suite: 86 tests, 312 assertions. | Pass | |
+| Update | 0.4.0 → 0.5.0: the Facebook plugin is installed and enabled; YouTube and the stub keep their state | Pass | Pass |
+| Browser | `tests/e2e/provider-connect.cjs` for YouTube and Facebook: Experimental badge, credentials form, correct authorization URL (redirect not followed), "access denied" handled | 8/8 | 8/8 |
+| Regression | All 12 screens and Options; the 27-check OAuth test; no PHP warnings in the server logs | Pass | Pass |
+| Static analysis | PHPCS exit code 0, PHPStan level 6 exit code 0 | Pass | |
+
+### Pending: live validation
+
+See the [validation checklist](providers/facebook.md#validation-checklist). It needs a Meta app and a Page with at least 100 likes on which you have the ANALYZE task.

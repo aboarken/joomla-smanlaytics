@@ -1,0 +1,143 @@
+/**
+ * Platform integrations: credentials, the Connect button, and the authorization request each
+ * provider sends to its platform. Nothing reaches a platform: the Connect form is submitted without
+ * following its redirect, and any browser request to a platform host is aborted.
+ *
+ * A real end-to-end check needs developer apps; see each docs/providers/<platform>.md, "Validation checklist".
+ *
+ * Environment: JOOMLA_URL, JOOMLA_PASS (user "admin"), DB_EXEC, DB_PREFIX (see oauth-flow.cjs),
+ * PROVIDERS (comma-separated keys, default: all below).
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+'use strict';
+
+const { chromium } = require('playwright');
+const { execSync } = require('child_process');
+const assert = require('assert/strict');
+
+const base = (process.env.JOOMLA_URL || 'http://localhost:8080').replace(/\/$/, '');
+const admin = `${base}/administrator/index.php`;
+const P = process.env.DB_PREFIX || 'joom_';
+const sql = (s) => execSync(`${process.env.DB_EXEC} ${JSON.stringify(s)}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  .split('\n').map((l) => l.trim()).filter(Boolean);
+
+// Expected authorization request per platform, from the platform's documentation.
+const PLATFORMS = {
+  youtube: {
+    name: 'YouTube',
+    endpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+    params: {
+      scope: 'openid https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly',
+      access_type: 'offline',
+      prompt: 'consent',
+    },
+    clientId: 'test-client.apps.googleusercontent.com',
+    scopeHints: [/youtube\.readonly/, /yt-analytics\.readonly/],
+  },
+  facebook: {
+    name: 'Facebook Pages',
+    endpoint: 'https://www.facebook.com/v27.0/dialog/oauth',
+    params: { scope: 'pages_show_list,pages_read_engagement,pages_read_user_content,read_insights' },
+    clientId: '1122334455667788',
+    scopeHints: [/read_insights/, /pages_read_engagement/],
+  },
+};
+const selected = (process.env.PROVIDERS || Object.keys(PLATFORMS).join(',')).split(',');
+
+const results = [];
+const check = async (name, fn) => {
+  try {
+    await fn();
+    results.push(true);
+    console.log(`ok   ${name}`);
+  } catch (e) {
+    results.push(false);
+    console.log(`FAIL ${name}\n       ${String(e.message).split('\n').slice(0, 5).join('\n       ')}`);
+  }
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const message = async () => (await page.locator('#system-message-container').innerText().catch(() => '')).replace(/\s+/g, ' ');
+
+  // Nothing may leave for Google during this test: any browser request to Google is aborted, and the
+  // Connect form is submitted without following its redirect.
+  await page.route(/^https:\/\/([^/]*\.)?(google(apis)?|facebook)\.com\//, (route) => route.abort());
+
+  await page.goto(admin);
+  await page.fill('#mod-login-username', 'admin');
+  await page.fill('#mod-login-password', process.env.JOOMLA_PASS);
+  await Promise.all([page.waitForNavigation(), page.click('#btn-login-submit')]);
+
+  for (const key of selected) {
+    const p = PLATFORMS[key];
+    sql(`DELETE FROM ${P}smanlaytics_platforms WHERE provider = '${key}'`);
+
+    await check(`${p.name} is listed as installed and marked Experimental`, async () => {
+      await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
+      const row = page.locator('#platformsList tbody tr', { hasText: p.name });
+      const text = await row.innerText();
+      assert.match(text, /Experimental/);
+      assert.match(text, /Enabled/);
+    });
+
+    let redirectUri = '';
+    await check(`${p.name}: credentials form shows the redirect URI and the requested scopes`, async () => {
+      await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: p.name }).locator('a', { hasText: 'Configure' }).click()]);
+      redirectUri = await page.inputValue('#smanlaytics-redirect-uri');
+      assert.match(redirectUri, /\/administrator\/index\.php\?option=com_smanlaytics&task=oauth\.callback$/);
+      const text = await page.locator('#platform-form').innerText();
+      for (const hint of p.scopeHints) {
+        assert.match(text, hint);
+      }
+      await page.fill('#jform_client_id', p.clientId);
+      await page.fill('#jform_client_secret', 'GOCSPX-not-a-real-secret');
+      await page.check('#jform_enabled1');
+      await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('platform.save'))]);
+      assert.match(await message(), /saved/i);
+    });
+
+    let state = '';
+    await check(`${p.name}: Connect sends a correct authorization request`, async () => {
+      await page.goto(`${admin}?option=com_smanlaytics&view=connect`);
+      const card = page.locator('.card', { hasText: p.name });
+      assert.match(await card.innerText(), /Experimental/);
+      const token = await page.evaluate(() => window.Joomla.getOptions('csrf.token'));
+      const response = await page.request.post(admin, {
+        form: { option: 'com_smanlaytics', task: 'oauth.connect', provider: key, [token]: '1' },
+        maxRedirects: 0,
+      });
+      assert.equal(response.status(), 303);
+      const url = new URL(response.headers().location);
+      assert.equal(url.origin + url.pathname, p.endpoint);
+      const q = url.searchParams;
+      assert.equal(q.get('response_type'), 'code');
+      assert.equal(q.get('client_id'), p.clientId);
+      assert.equal(q.get('redirect_uri'), redirectUri);
+      for (const [name, value] of Object.entries(p.params)) {
+        assert.equal(q.get(name), value, name);
+      }
+      assert.match(q.get('state'), /^[a-f0-9]{64}$/);
+      assert.equal(q.get('code_challenge'), null);
+      assert.equal(q.get('client_secret'), null);
+      state = q.get('state');
+    });
+
+    await check(`${p.name}: an "access denied" redirect is handled and stores nothing`, async () => {
+      await page.goto(`${redirectUri}&error=access_denied&state=${state}`);
+      assert.match(await message(), new RegExp(`${p.name} did not grant access`));
+      assert.equal(sql(`SELECT COUNT(*) FROM ${P}smanlaytics_connections WHERE provider = '${key}'`)[0], '0');
+    });
+
+    sql(`DELETE FROM ${P}smanlaytics_platforms WHERE provider = '${key}'`);
+  }
+
+  await browser.close();
+
+  const failed = results.filter((r) => !r).length;
+  console.log(`\n${results.length - failed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();
