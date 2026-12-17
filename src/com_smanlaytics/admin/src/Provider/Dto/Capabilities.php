@@ -26,7 +26,10 @@ final class Capabilities
 
     /**
      * @param   list<string>  $scopes        OAuth scopes requested on connect (shown to administrators).
-     * @param   bool          $experimental  True until the integration has passed validation against the real platform API.
+     * @param   bool          $experimental        True until the integration has passed validation against the real platform API.
+     * @param   int           $refreshLeadSeconds  How long before expiry an access token is refreshed. Platforms whose tokens can
+     *                                             only be refreshed while still valid (e.g. 60-day Meta tokens) need days, not seconds.
+     * @param   bool          $refreshesWithAccessToken  The platform refreshes a still-valid access token itself, without a refresh token.
      */
     public function __construct(
         public readonly string $dataOrigin = self::ORIGIN_ORGANIC,
@@ -34,7 +37,9 @@ final class Capabilities
         public readonly bool $supportsRefresh = true,
         public readonly bool $supportsRevoke = false,
         public readonly string $documentationUrl = '',
-        public readonly bool $experimental = false
+        public readonly bool $experimental = false,
+        public readonly int $refreshLeadSeconds = 120,
+        public readonly bool $refreshesWithAccessToken = false
     ) {
     }
 }

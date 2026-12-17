@@ -181,11 +181,17 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
     }
 
     /**
-     * Removes each permission this integration requested (DELETE /me/permissions/{permission}).
+     * Permissions only this integration needs. pages_show_list and pages_read_engagement are also used
+     * by the Instagram integration, which normally shares the same Meta app, so they are not revoked.
+     */
+    private const EXCLUSIVE_PERMISSIONS = ['pages_read_user_content', 'read_insights'];
+
+    /**
+     * Removes the permissions only this integration uses (DELETE /me/permissions/{permission}).
      */
     public function revokeToken(AppCredentials $app, TokenSet $token): void
     {
-        foreach ($this->getCapabilities()->scopes as $permission) {
+        foreach (self::EXCLUSIVE_PERMISSIONS as $permission) {
             $this->call(fn () => $this->api()->delete(self::GRAPH . '/me/permissions/' . $permission, ['access_token' => $token->accessToken]));
         }
     }

@@ -1,0 +1,7 @@
+{"data": [
+  {"name": "likes", "period": "day", "total_value": {"value": 12}, "id": "17841400000000001/insights/likes/day"},
+  {"name": "replies", "period": "day", "total_value": {"value": 3}},
+  {"name": "reposts", "period": "day", "total_value": {"value": 2}},
+  {"name": "quotes", "period": "day", "total_value": {"value": 1}},
+  {"name": "clicks", "period": "day", "link_total_values": [{"value": 11, "link_url": "https://example.com/a"}, {"value": 4, "link_url": "https://example.com/b"}]}
+]}

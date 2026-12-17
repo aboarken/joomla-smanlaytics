@@ -30,6 +30,8 @@ spl_autoload_register(static function (string $class): void {
         'Smanlaytics\\Component\\Smanlaytics\\Administrator\\' => '/src/com_smanlaytics/admin/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\Youtube\\'           => '/src/plugins/smanlaytics/youtube/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\Facebook\\'          => '/src/plugins/smanlaytics/facebook/src/',
+        'Smanlaytics\\Plugin\\Smanlaytics\\Instagram\\'         => '/src/plugins/smanlaytics/instagram/src/',
+        'Smanlaytics\\Plugin\\Smanlaytics\\Threads\\'           => '/src/plugins/smanlaytics/threads/src/',
     ];
 
     foreach ($map as $prefix => $dir) {

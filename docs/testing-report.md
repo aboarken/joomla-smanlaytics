@@ -176,3 +176,21 @@ See the [validation checklist](providers/youtube.md#validation-checklist). It ne
 ### Pending: live validation
 
 See the [validation checklist](providers/facebook.md#validation-checklist). It needs a Meta app and a Page with at least 100 likes on which you have the ANALYZE task.
+
+## Phase 4: Instagram and Threads integrations (version 0.6.0), 2026-12-17
+
+**No live Meta API was called.** Both integrations are marked *Experimental*.
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | Instagram (all three login options, permissions, current and deprecated metrics, limits) and Threads (OAuth, tokens, insights, limits) checked on developers.facebook.com; sources in `docs/providers/` | n/a | n/a |
+| Unit tests | Instagram (12): Facebook Login scopes, Page → Instagram account discovery, per-day totals, `reach` as unique, optional metrics rejected without losing the rest, 90-day history limit, snapshot, media paging, metrics per media type, albums, stories with too few viewers, demographics breakdown format, error mapping. Threads (11): two-step token, refresh with the access token, 7-day refresh window, string user ID, profile-view series plus per-day totals at Pacific midnight, clicks summed, 2024-04-13 floor, followers, reposts marked, in-development post metrics optional, both error formats. Facebook revocation test updated. Full suite: 109 tests, 427 assertions. | Pass | |
+| Update | 0.5.0 → 0.6.0: Instagram and Threads plugins installed and enabled | Pass | Pass |
+| Browser | `provider-connect.cjs` for YouTube, Facebook, Instagram and Threads | 16/16 | 16/16 |
+| Regression | All 12 screens and Options. The 27-check OAuth test passes, including the rewritten refresh decision (refresh, revoked-token and reauthorisation paths). No PHP warnings in the server logs. | Pass | Pass |
+| Static analysis | PHPCS exit code 0, PHPStan level 6 exit code 0 | Pass | |
+
+### Defects found and fixed
+
+1. **Revocation across shared Meta apps.** Disconnecting the last Facebook Page revoked `pages_show_list` and `pages_read_engagement`, which an Instagram integration on the same Meta app also needs. Facebook now revokes only the permissions it alone uses.
+2. **Refresh timing.** Tokens that can only be refreshed while still valid (Threads) would have been refreshed too late (within 2 minutes of expiry). Providers now declare a refresh window.

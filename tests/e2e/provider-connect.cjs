@@ -43,6 +43,20 @@ const PLATFORMS = {
     clientId: '1122334455667788',
     scopeHints: [/read_insights/, /pages_read_engagement/],
   },
+  instagram: {
+    name: 'Instagram',
+    endpoint: 'https://www.facebook.com/v27.0/dialog/oauth',
+    params: { scope: 'instagram_basic,instagram_manage_insights,pages_show_list,pages_read_engagement' },
+    clientId: '1122334455667799',
+    scopeHints: [/instagram_basic/, /instagram_manage_insights/],
+  },
+  threads: {
+    name: 'Threads',
+    endpoint: 'https://threads.com/oauth/authorize',
+    params: { scope: 'threads_basic,threads_manage_insights' },
+    clientId: '9988776655443322',
+    scopeHints: [/threads_basic/, /threads_manage_insights/],
+  },
 };
 const selected = (process.env.PROVIDERS || Object.keys(PLATFORMS).join(',')).split(',');
 
@@ -65,7 +79,7 @@ const check = async (name, fn) => {
 
   // Nothing may leave for Google during this test: any browser request to Google is aborted, and the
   // Connect form is submitted without following its redirect.
-  await page.route(/^https:\/\/([^/]*\.)?(google(apis)?|facebook)\.com\//, (route) => route.abort());
+  await page.route(/^https:\/\/([^/]*\.)?(google(apis)?|facebook|threads|instagram)\.com\//, (route) => route.abort());
 
   await page.goto(admin);
   await page.fill('#mod-login-username', 'admin');

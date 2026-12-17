@@ -334,8 +334,19 @@ final class AccountService
             throw new AccountException('COM_SMANLAYTICS_ERROR_REAUTH_REQUIRED', [$account->name]);
         }
 
-        if ($token->isExpired($now)) {
-            if (!$token->canRefresh($now) || !$provider->getCapabilities()->supportsRefresh) {
+        $capabilities = $provider->getCapabilities();
+
+        if ($token->isExpired($now, $capabilities->refreshLeadSeconds)) {
+            $usable      = !$token->isExpired($now);
+            $refreshable = $capabilities->supportsRefresh
+                && ($token->canRefresh($now) || ($capabilities->refreshesWithAccessToken && !$token->isExpired($now, 0)));
+
+            if (!$refreshable) {
+                // Inside the refresh window but not refreshable: keep using it until it actually expires.
+                if ($usable) {
+                    return $this->context($provider, $app, $account, $token);
+                }
+
                 $this->markConnectionReauthRequired((int) $connection->id, 'Access token expired and cannot be refreshed');
 
                 throw new AccountException('COM_SMANLAYTICS_ERROR_REAUTH_REQUIRED', [$account->name]);
@@ -351,6 +362,13 @@ final class AccountService
                     throw new AccountException('COM_SMANLAYTICS_ERROR_REAUTH_REQUIRED', [$account->name], $e);
                 }
 
+                // A temporary failure while the token still works does not stop the caller.
+                if ($usable) {
+                    $this->logger->warning('Token refresh failed and will be retried: ' . $e->getMessage(), [], $accountId, $account->provider);
+
+                    return $this->context($provider, $app, $account, $token);
+                }
+
                 throw $e;
             }
 
@@ -358,12 +376,20 @@ final class AccountService
             $this->logger->info('Access token refreshed.', [], $accountId, $account->provider);
         }
 
+        return $this->context($provider, $app, $account, $token);
+    }
+
+    /**
+     * @return  array{0: ProviderInterface, 1: AppCredentials, 2: AccountContext}
+     */
+    private function context(ProviderInterface $provider, AppCredentials $app, object $account, TokenSet $token): array
+    {
         $params = json_decode((string) $account->params, true);
 
         return [
             $provider,
             $app,
-            new AccountContext($accountId, $account->external_id, $account->account_type, $token, \is_array($params) ? $params : []),
+            new AccountContext((int) $account->id, $account->external_id, $account->account_type, $token, \is_array($params) ? $params : []),
         ];
     }
 

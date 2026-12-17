@@ -210,9 +210,11 @@ final class ApiClient
             ];
         }
 
+        // Shapes like {"error": "invalid_grant", "error_description": "..."} (OAuth) and
+        // {"error_type": "OAuthException", "code": 190, "error_message": "..."} (Threads).
         return [
-            \is_scalar($error) ? (string) $error : (string) ($data['code'] ?? ''),
-            (string) ($data['error_description'] ?? $data['message'] ?? $data['detail'] ?? ''),
+            \is_scalar($error) ? (string) $error : (string) ($data['code'] ?? $data['error_type'] ?? ''),
+            (string) ($data['error_description'] ?? $data['error_message'] ?? $data['message'] ?? $data['detail'] ?? ''),
         ];
     }
 }

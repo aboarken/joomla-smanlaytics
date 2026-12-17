@@ -303,13 +303,14 @@ final class FacebookProviderTest extends TestCase
         $this->assertSame(['core.shares' => 7.0], $metrics[0]->values);
     }
 
-    public function testRevocationRemovesEachRequestedPermission(): void
+    public function testRevocationKeepsPermissionsSharedWithInstagram(): void
     {
         $this->provider->revokeToken($this->app(), new TokenSet('EAAlong'));
 
-        $this->assertCount(4, $this->transport->requests);
+        $urls = array_map(static fn (array $r): string => (string) strtok($r['url'], '?'), $this->transport->requests);
+
+        $this->assertSame([self::GRAPH . '/me/permissions/pages_read_user_content', self::GRAPH . '/me/permissions/read_insights'], $urls);
         $this->assertSame('DELETE', $this->transport->requests[0]['method']);
-        $this->assertStringStartsWith(self::GRAPH . '/me/permissions/pages_show_list?', $this->transport->requests[0]['url']);
     }
 
     public function testAudienceIsNotCollected(): void
