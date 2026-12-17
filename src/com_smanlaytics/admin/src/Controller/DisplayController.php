@@ -39,6 +39,7 @@ class DisplayController extends BaseController
     private const VIEW_PERMISSIONS = [
         'logs'        => 'smanlaytics.logs.view',
         'diagnostics' => 'smanlaytics.logs.view',
+        'validate'    => 'smanlaytics.logs.view',
     ];
 
     /**

@@ -147,6 +147,10 @@ DB_EXEC="docker exec jdb mysql -N -ujoomla -pjoomla joomla -e" CONTAINER=j6 JOOM
 
 `tests/e2e/connect-security.cjs` covers the findings of the Phase 7 security review: account selections bound to the session that signed in, pending accounts, accounts of other authorizations not taken over, edit-layout bypass and non-routable helpers. Same environment as the OAuth test.
 
+## Validation tool test
+
+`tests/e2e/validate-flow.cjs` runs Validate Integration against the stub platform: a full green run with the expected values, the forced refresh made at the platform, no token or secret in the page or report, a refused call failing only its step, and a rejected refresh stopping the run. `Service/Validation/AccountValidator` uses `AccountService::getAccountContext($id, true)` to force the refresh.
+
 ## Browser smoke test
 
 The test needs Node.js and Playwright, and a Joomla 6 site with the package installed:

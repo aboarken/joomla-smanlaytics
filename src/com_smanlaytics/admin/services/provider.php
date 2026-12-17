@@ -38,6 +38,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\OAuthStateManager;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\MetricStore;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Validation\AccountValidator;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\RateLimitStore;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\SyncService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\SessionStateStorage;
@@ -123,6 +124,11 @@ return new class () implements ServiceProviderInterface {
 
         $container->share(MetricStore::class, static fn (Container $c) => new MetricStore($c->get(DatabaseInterface::class)));
         $container->share(RateLimitStore::class, static fn (Container $c) => new RateLimitStore($c->get(DatabaseInterface::class)));
+
+        $container->share(
+            AccountValidator::class,
+            static fn (Container $c) => new AccountValidator($c->get(AccountService::class), $c->get(LogSanitizer::class))
+        );
 
         $container->share(
             AnalyticsService::class,

@@ -39,5 +39,8 @@ class HtmlView extends AbstractListView
         $toolbar->linkButton('diagnostics', 'COM_SMANLAYTICS_TOOLBAR_DIAGNOSTICS')
             ->url('index.php?option=com_smanlaytics&view=diagnostics')
             ->icon('icon-heartbeat');
+        $toolbar->linkButton('validate', 'COM_SMANLAYTICS_SUBMENU_VALIDATE')
+            ->url('index.php?option=com_smanlaytics&view=validate')
+            ->icon('icon-check');
     }
 }

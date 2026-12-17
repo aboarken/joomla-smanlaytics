@@ -99,6 +99,10 @@ The Overview only combines **normalised metrics** (followers, impressions, engag
 
 **Caching.** Results are cached for **Options → Dashboard Cache** minutes (0 turns caching off). The cache is cleared whenever a synchronisation stores data or an account is disconnected.
 
+## Validating an integration
+
+**Logs and Diagnostics → Validate Integration** runs every API call of an integration with a connected account and shows what the platform returned: a forced token refresh, the connection check, current values, the last 7 complete days of daily metrics, the first page of posts, the metrics of 5 posts and the audience breakdown. Compare the figures with the platform's own analytics. Only the refreshed token is stored. The report below the result contains no tokens or secrets and can be shared. It needs the *View Logs* and *Run Synchronization* permissions. A step-by-step guide for YouTube is in `docs/validation/youtube-live.md`.
+
 ## Reports and exports
 
 - **Export CSV / Export Excel** on the Analytics screen downloads every stored daily value for the current filter (date, platform, account, metric, value, kind, origin). Excel also gets summary sheets.

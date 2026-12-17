@@ -309,7 +309,7 @@ final class AccountService
      * @throws  AccountException  When the account cannot be used without reauthorization.
      * @throws  ApiException      When a needed token refresh fails temporarily and the token has expired.
      */
-    public function getAccountContext(int $accountId): array
+    public function getAccountContext(int $accountId, bool $forceRefresh = false): array
     {
         $account    = $this->loadAccount($accountId);
         $connection = $this->loadConnection((int) $account->connection_id);
@@ -348,7 +348,8 @@ final class AccountService
 
         $capabilities = $provider->getCapabilities();
 
-        if ($token->isExpired($now, $capabilities->refreshLeadSeconds)) {
+        // $forceRefresh: used by account validation to prove that refreshing works.
+        if ($token->isExpired($now, $capabilities->refreshLeadSeconds) || ($forceRefresh && $capabilities->supportsRefresh)) {
             $usable      = !$token->isExpired($now);
             $refreshable = $capabilities->supportsRefresh
                 && ($token->canRefresh($now) || ($capabilities->refreshesWithAccessToken && !$token->isExpired($now, 0)));

@@ -21,6 +21,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\ActivityLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\AuditLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\SyncService;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Validation\AccountValidator;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -74,6 +75,11 @@ class SmanlayticsComponent extends MVCComponent implements BootableExtensionInte
     public function getSyncService(): SyncService
     {
         return $this->service(SyncService::class);
+    }
+
+    public function getAccountValidator(): AccountValidator
+    {
+        return $this->service(AccountValidator::class);
     }
 
     public function getAnalyticsService(): AnalyticsService

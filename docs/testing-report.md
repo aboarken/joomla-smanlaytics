@@ -341,3 +341,13 @@ On both databases (Joomla 6.2.2 CLI installer, the same installer code as the br
 | MariaDB, PHP 8.4, other Joomla 6.x | Not tested |
 | Upload through the browser installer | Not tested (the CLI installer runs the same installer code) |
 | Live platform APIs | **Not tested** for any integration; see each provider's validation checklist |
+
+## Validation tool (after 1.0.0-rc1), 2026-12-17
+
+| Test | MySQL | PostgreSQL |
+|---|---|---|
+| `validate-flow.cjs` (6 checks) | 6/6 | 6/6 |
+| Regression: OAuth 27/27, sync 15/15, security 9/9, smoke | Pass | Pass |
+| Unit tests, PHPCS, PHPStan level 6 | Pass | |
+
+The live YouTube validation itself is pending: it needs a Joomla site reachable from the channel owner's browser over HTTPS and the owner's Google sign-in (see `docs/validation/youtube-live.md`).

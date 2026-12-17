@@ -2,6 +2,10 @@
 
 All versions are development builds of `pkg_smanlaytics`. Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/providers/`).
 
+## Unreleased
+- **Validate Integration** (Logs and Diagnostics): runs every API call of an integration against the live platform with a connected account and produces a shareable report without secrets.
+- Live validation guide for YouTube (`docs/validation/youtube-live.md`).
+
 ## 1.0.0-rc1 – release candidate
 - Security review findings fixed: account selections after signing in are tied to the session that signed in; pending accounts cannot be activated through Test Connection; connecting no longer takes over (and possibly revokes) accounts of another working authorization; edit forms check permissions in the view and cannot be opened with layout `_:edit`; the published state of accounts needs *Edit State*; an internal export helper is no longer routable.
 - Exports stream rows (a year of data for 50 accounts in under 2 s as CSV, under 10 s as Excel, within 128 MB).

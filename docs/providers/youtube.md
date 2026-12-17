@@ -100,8 +100,8 @@ Run this with a Google Cloud OAuth client in production status, or in testing st
 2. Test Connection succeeds.
 3. In the Joomla database, `#__smanlaytics_connections.external_user_id` holds a numeric Google `sub`, not an email address.
 4. Reauthorise with the same Google account works. With a different Google account it is refused.
-5. Token refresh: set the connection token's `expires_at` to the past, run Test Connection, and confirm it succeeds and `expires_at` moves forward.
-6. Data (Phase 5 synchronisation, or a developer calling the provider methods): compare these against YouTube Studio for the same Pacific-time days:
+5. Token refresh: **Logs and Diagnostics → Validate Integration** forces a refresh and reports whether a new token was issued.
+6. Data: the same Validate run shows current values, 7 days of daily metrics, the first page of videos, metrics of 5 videos and the audience. Compare these against YouTube Studio for the same Pacific-time days:
    - daily views, watch time, likes, comments, shares, subscribers gained and lost
    - the subscriber total (expect three-significant-figure rounding)
    - the video list, paging past 50 videos
@@ -110,7 +110,7 @@ Run this with a Google Cloud OAuth client in production status, or in testing st
 7. Revocation: disconnect the channel, then check that the app no longer appears under *Third-party apps with account access* in the Google Account settings.
 8. Quota: the Google Cloud Console shows the expected small number of Data API units per sync.
 
-Record the results, with date and API versions, in `docs/testing-report.md`.
+Record the results, with date and API versions, in `docs/testing-report.md`. Step-by-step instructions: [docs/validation/youtube-live.md](../validation/youtube-live.md).
 
 ## Sources
 
