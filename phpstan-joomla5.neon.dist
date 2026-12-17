@@ -1,0 +1,11 @@
+# Static analysis against a Joomla 5 source tree with PHP 8.1 rules (the lowest supported versions).
+#   JOOMLA_ROOT=/path/to/joomla5 vendor/bin/phpstan analyse -c phpstan-joomla5.neon.dist
+includes:
+    - phpstan.neon.dist
+parameters:
+    phpVersion: 80100
+    ignoreErrors:
+        # Joomla 5 declares createQuery() on DatabaseDriver but not yet on DatabaseInterface;
+        # the database object is always a driver, so the calls work.
+        - identifier: method.notFound
+          message: '#DatabaseInterface::createQuery#'

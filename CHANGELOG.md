@@ -2,6 +2,11 @@
 
 All versions are development builds of `pkg_smanlaytics`. Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/providers/`).
 
+## 1.0.0-rc4 – Joomla 5 support
+- Runs on **Joomla 5.3 or later** as well as Joomla 6, and on **PHP 8.1 or later** (within your Joomla version's own requirements). The installer refuses older Joomla and PHP versions with a clear message.
+- The installer scripts no longer use Joomla 6's `InstallerScriptTrait`, which Joomla 5 doesn't have.
+- `phpstan-joomla5.neon.dist` for static analysis against Joomla 5.
+
 ## 1.0.0-rc3 – live validation guides
 - Live validation guides for Facebook Pages, Instagram, Threads, LinkedIn Pages, Pinterest, TikTok, X and Snapchat Ads (`docs/validation/`).
 - Validate Integration also checks the token renewal of platforms without refresh tokens (Threads).

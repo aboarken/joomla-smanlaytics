@@ -338,8 +338,10 @@ On both databases (Joomla 6.2.2 CLI installer, the same installer code as the br
 | Joomla 6.2.2 | Tested |
 | PHP 8.3 | Tested |
 | MySQL 8.0 / PostgreSQL 16 | Tested |
-| MariaDB, PHP 8.4, other Joomla 6.x | Not tested |
-| Upload through the browser installer | Not tested (the CLI installer runs the same installer code) |
+| PHP 8.4 and 8.5 | Tested (see "PHP versions 8.1 to 8.5" below) |
+| MariaDB, other Joomla 6.x | Not tested |
+| Upload through the browser installer | Tested (see "Joomla 5 support" below) |
+| Joomla 5.3 / 5.4 | Tested (see "Joomla 5 support" below) |
 | Live platform APIs | **Not tested** for any integration; see each provider's validation checklist |
 
 ## Validation tool (after 1.0.0-rc1), 2026-12-17
@@ -351,3 +353,67 @@ On both databases (Joomla 6.2.2 CLI installer, the same installer code as the br
 | Unit tests, PHPCS, PHPStan level 6 | Pass | |
 
 The live YouTube validation itself is pending: it needs a Joomla site reachable from the channel owner's browser over HTTPS and the owner's Google sign-in (see `docs/validation/youtube-live.md`).
+
+## PHP versions 8.1 to 8.5, 2026-12-17
+
+Joomla 6 requires PHP 8.3 (`JOOMLA_MINIMUM_PHP = 8.3.0` in Joomla 6.2.2); the package declares the same minimum. On PHP 8.1 and 8.2 Joomla 6 itself stops with "unsupported PHP version" before any extension code runs, so only the syntax could be checked there.
+
+| Check | 8.1.34 | 8.2.37 | 8.3.38 | 8.4.29 | 8.5.14 |
+|---|---|---|---|---|---|
+| Syntax of all 188 PHP files (`php -l`) | Pass | Pass | Pass | Pass | Pass |
+| Joomla 6 runs | No (Joomla refuses) | No (Joomla refuses) | Yes | Yes | Yes |
+| Unit tests (176 tests, 670 assertions), with deprecations, warnings and notices shown | n/a | n/a | Pass, none | Pass, none | Pass, none |
+| PHPStan level 6 with that version's rules (`phpVersion`) | n/a | n/a | Pass | Pass | Pass |
+| Joomla 6.2.2 site (official `joomla:6-php<version>-apache` images, MySQL 8.0), debug on, error reporting maximum | n/a | n/a | 8.3.37 | 8.4.29 | 8.5.14 |
+| `provider-connect.cjs` | | | 36/36 | 36/36 | 36/36 |
+| `oauth-flow.cjs` | | | 27/27 | 27/27 | 27/27 |
+| `connect-security.cjs` | | | 9/9 | 9/9 | 9/9 |
+| `sync-flow.cjs` (including scheduled tasks run by the CLI on that PHP version) | | | 15/15 | 15/15 | 15/15 |
+| `analytics-flow.cjs` | | | 19/19 | 19/19 | 19/19 |
+| `validate-flow.cjs` | | | 6/6 | 6/6 | 6/6 |
+| `admin-smoke.cjs` (12 screens) | | | Pass | Pass | Pass |
+| PHP deprecations, warnings, notices or errors in the server log | | | none (6,147 requests) | none (3,914) | none (3,979) |
+
+The 8.4 and 8.5 sites ran on the same Joomla files and database as the 8.3 site, so exactly the same installation was tested on each version.
+
+## Joomla 5 support (version 1.0.0-rc4), 2026-12-17
+
+The package now supports Joomla 5.3+ and Joomla 6 with PHP 8.1+. Joomla 5 sites were created from the official `joomla:5.x` images; debug mode and maximum error reporting were on.
+
+### Static analysis and unit tests
+
+| Check | Result |
+|---|---|
+| PHPStan level 6 against Joomla 6.2.2 | No errors |
+| PHPStan level 6 against Joomla 5.3.4 with PHP 8.1 rules (`phpstan-joomla5.neon.dist`) | No errors. Before the change: `InstallerScriptTrait` missing (installer scripts, fixed) and `createQuery()` not declared on Joomla 5's `DatabaseInterface` (82 calls; the method exists on `DatabaseDriver`, which the database object always is, so it works) |
+| Search for PHP functions and classes newer than 8.1 | None used |
+| Unit tests (176 tests, 670 assertions) on PHP 8.1 and 8.2 (PHPUnit 10.5) and 8.3 (PHPUnit 12) against Joomla 5.3.4, and on 8.3 against Joomla 6.2.2 | Pass, no deprecations, warnings or notices |
+
+Which Joomla 5 releases have the APIs the package uses (checked in the 5.0.3, 5.1.4, 5.2.6, 5.3.4 and 5.4.12 sources): `DatabaseDriver::createQuery()`, `InstallerScriptInterface`, the scheduler's `TaskPluginTrait` and `getDocument()` exist in all of them; `Form::addControlField()` only from 5.3. Hence the minimum of Joomla 5.3.
+
+### Browser suites
+
+| Site | provider-connect | oauth-flow | connect-security | sync-flow | analytics-flow | validate-flow | smoke | PHP messages in the server log |
+|---|---|---|---|---|---|---|---|---|
+| Joomla 5.4.12, PHP 8.1.33, MySQL 8.0 | 36/36 | 27/27 | 9/9 | 15/15 | 19/19 | 6/6 | 12 screens | none (3,383 requests) |
+| Joomla 5.4.12, PHP 8.3, PostgreSQL 16 | 36/36 | 27/27 | 9/9 | 15/15 | 19/19 | 6/6 | 12 screens | none (3,452 requests) |
+| Joomla 6.2.2, PHP 8.3, MySQL 8.0 (after the installer change) | 36/36 | 27/27 | 9/9 | 15/15 | 19/19 | 6/6 | 12 screens | none (3,776 requests) |
+| Joomla 6.2.2, PHP 8.3, PostgreSQL 16 (after the installer change) | 36/36 | 27/27 | 9/9 | 15/15 | 19/19 | 6/6 | 12 screens | none (3,843 requests) |
+| Joomla 6.2.2, PHP 8.4, PostgreSQL 16 (before the installer change) | 36/36 | 27/27 | 9/9 | 15/15 | 19/19 | 6/6 | 12 screens | none (3,814 requests) |
+
+### Installation
+
+| Step | Result |
+|---|---|
+| Install with the browser installer (*Upload Package File*) on Joomla 5.3.4, PHP 8.1 | "Installation of the package was successful." |
+| Same on Joomla 5.2.6 | Refused: "You don't have the minimum Joomla version requirement of J5.3.0"; nothing left behind |
+| Update to rc4 with the browser installer on Joomla 6.2.2 (MySQL, PostgreSQL) and Joomla 5.4.12 (PHP 8.1 MySQL, PostgreSQL) | Successful on all four |
+| Uninstall on Joomla 5.4.12 (MySQL with PHP 8.1, PostgreSQL): tables, extension records, action-log entry, scheduled tasks and files removed; reinstall works | Pass |
+
+This also closes the earlier open item "upload through the browser installer".
+
+### Not tested
+
+- Upgrading Joomla core from 5 to 6 with the package installed.
+- PHP 8.2 on a running Joomla 5 site (unit tests only), PHP 8.4 on Joomla 5.
+- MariaDB.

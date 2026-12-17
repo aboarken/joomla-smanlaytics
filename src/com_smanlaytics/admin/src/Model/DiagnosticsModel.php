@@ -53,7 +53,7 @@ class DiagnosticsModel extends BaseDatabaseModel
 
         $checks[] = $this->check(
             'COM_SMANLAYTICS_DIAG_PHP',
-            version_compare(PHP_VERSION, '8.3.0', '>=') ? self::STATUS_OK : self::STATUS_ERROR,
+            version_compare(PHP_VERSION, '8.1.0', '>=') ? self::STATUS_OK : self::STATUS_ERROR,
             PHP_VERSION
         );
 

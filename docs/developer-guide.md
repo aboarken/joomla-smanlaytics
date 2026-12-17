@@ -106,7 +106,18 @@ vendor/bin/phpcs
 JOOMLA_ROOT=/path/to/joomla6 vendor/bin/phpstan analyse --memory-limit=1G
 ```
 
-Current status: PHPCS (PSR-12) reports no issues and PHPStan level 6 reports no errors against Joomla 6.2.2.
+The package supports Joomla 5.3+ and Joomla 6, so check against both. `phpstan-joomla5.neon.dist` analyses against a Joomla 5 tree with PHP 8.1 rules:
+
+```bash
+JOOMLA_ROOT=/path/to/joomla5 vendor/bin/phpstan analyse -c phpstan-joomla5.neon.dist --memory-limit=1G
+```
+
+Current status: PHPCS (PSR-12) reports no issues; PHPStan level 6 reports no errors against Joomla 6.2.2 and against Joomla 5.3.4 with PHP 8.1 rules.
+
+Rules for keeping Joomla 5 compatibility:
+- Don't use Joomla 6-only APIs. `InstallerScriptTrait` is one: the installer scripts implement `InstallerScriptInterface` directly, with their own minimum-version and downgrade checks.
+- Don't use PHP functions or syntax newer than PHP 8.1 (the syntax check and the PHP 8.1 unit test run catch it).
+- `Form::addControlField()` is why the minimum is Joomla 5.3; the empty-state layout of Joomla 5 ignores `controlFields` and writes the same hidden fields itself.
 
 ## Unit tests
 
