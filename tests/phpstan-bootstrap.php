@@ -32,6 +32,8 @@ spl_autoload_register(static function (string $class): void {
         'Smanlaytics\\Plugin\\Smanlaytics\\Facebook\\'          => '/src/plugins/smanlaytics/facebook/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\Instagram\\'         => '/src/plugins/smanlaytics/instagram/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\Threads\\'           => '/src/plugins/smanlaytics/threads/src/',
+        'Smanlaytics\\Plugin\\Smanlaytics\\Snapchat\\'     => '/src/plugins/smanlaytics/snapchat/src/',
+        'Smanlaytics\\Plugin\\Task\\Smanlaytics\\'         => '/src/plugins/task/smanlaytics/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\X\\'            => '/src/plugins/smanlaytics/x/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\Tiktok\\'       => '/src/plugins/smanlaytics/tiktok/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\Pinterest\\'    => '/src/plugins/smanlaytics/pinterest/src/',
@@ -41,6 +43,24 @@ spl_autoload_register(static function (string $class): void {
     foreach ($map as $prefix => $dir) {
         if (str_starts_with($class, $prefix)) {
             $file = \dirname(__DIR__) . $dir . str_replace('\\', '/', substr($class, \strlen($prefix))) . '.php';
+
+            if (is_file($file)) {
+                require_once $file;
+            }
+        }
+    }
+});
+
+// Core component classes used by the extension (the CMS registers these at runtime).
+spl_autoload_register(static function (string $class) use ($joomlaRoot): void {
+    $map = [
+        'Joomla\\Component\\Scheduler\\Administrator\\'  => '/administrator/components/com_scheduler/src/',
+        'Joomla\\Component\\Actionlogs\\Administrator\\' => '/administrator/components/com_actionlogs/src/',
+    ];
+
+    foreach ($map as $prefix => $dir) {
+        if (str_starts_with($class, $prefix)) {
+            $file = $joomlaRoot . $dir . str_replace('\\', '/', substr($class, \strlen($prefix))) . '.php';
 
             if (is_file($file)) {
                 require_once $file;

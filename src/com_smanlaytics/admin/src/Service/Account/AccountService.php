@@ -59,7 +59,13 @@ final class AccountService
         private readonly ProviderRegistry $registry,
         private readonly PlatformRepository $platforms,
         private readonly TokenStore $tokens,
-        private readonly OAuthStateManager $states,
+        /**
+         * Returns the OAuth state manager. It is created on first use because it needs a web session,
+         * which scheduled tasks run from the CLI do not have.
+         *
+         * @var  \Closure(): OAuthStateManager
+         */
+        private readonly \Closure $stateManager,
         private readonly ActivityLogger $logger,
         private readonly AuditLogger $audit
     ) {
@@ -97,7 +103,7 @@ final class AccountService
     public function completeAuthorization(string $state, string $code, string $error, int $userId): AuthorizationResult
     {
         try {
-            $pending = $this->states->consume($state, $userId);
+            $pending = $this->states()->consume($state, $userId);
         } catch (InvalidStateException $e) {
             $this->logger->warning('Rejected an OAuth callback: ' . $e->getMessage());
 
@@ -296,6 +302,7 @@ final class AccountService
      * @return  array{0: ProviderInterface, 1: AppCredentials, 2: AccountContext}
      *
      * @throws  AccountException  When the account cannot be used without reauthorization.
+     * @throws  ApiException      When a needed token refresh fails temporarily and the token has expired.
      */
     public function getAccountContext(int $accountId): array
     {
@@ -380,6 +387,20 @@ final class AccountService
     }
 
     /**
+     * Records an API failure seen while using an account outside this service (synchronisation):
+     * an authorization failure marks every account of the connection "Reauthorisation required".
+     */
+    public function reportApiFailure(int $accountId, ApiException $e): void
+    {
+        $this->recordApiFailure($this->loadAccount($accountId), $e);
+    }
+
+    private function states(): OAuthStateManager
+    {
+        return ($this->stateManager)();
+    }
+
+    /**
      * @return  array{0: ProviderInterface, 1: AppCredentials, 2: AccountContext}
      */
     private function context(ProviderInterface $provider, AppCredentials $app, object $account, TokenSet $token): array
@@ -389,7 +410,14 @@ final class AccountService
         return [
             $provider,
             $app,
-            new AccountContext((int) $account->id, $account->external_id, $account->account_type, $token, \is_array($params) ? $params : []),
+            new AccountContext(
+                (int) $account->id,
+                $account->external_id,
+                $account->account_type,
+                $token,
+                \is_array($params) ? $params : [],
+                (string) ($account->timezone ?? 'UTC') ?: 'UTC'
+            ),
         ];
     }
 
@@ -397,7 +425,7 @@ final class AccountService
     {
         $provider = $this->provider($providerKey);
         $app      = $this->credentials($provider);
-        $pending  = $this->states->begin($provider->getKey(), $userId, $purpose, $connectionId);
+        $pending  = $this->states()->begin($provider->getKey(), $userId, $purpose, $connectionId);
 
         return $provider->getAuthorizationUrl($app, $pending->state, OAuthStateManager::codeChallenge($pending->codeVerifier));
     }

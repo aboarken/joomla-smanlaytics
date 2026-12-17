@@ -19,6 +19,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\PlatformRepo
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\TokenVault;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\ActivityLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\AuditLogger;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\SyncService;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -67,6 +68,11 @@ class SmanlayticsComponent extends MVCComponent implements BootableExtensionInte
     public function getAuditLogger(): AuditLogger
     {
         return $this->service(AuditLogger::class);
+    }
+
+    public function getSyncService(): SyncService
+    {
+        return $this->service(SyncService::class);
     }
 
     /**

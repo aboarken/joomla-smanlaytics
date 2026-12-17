@@ -58,6 +58,12 @@ class HtmlView extends AbstractListView
                 ->listCheck(true);
         }
 
+        if ($user->authorise('smanlaytics.sync.run', 'com_smanlaytics')) {
+            $toolbar->standardButton('sync', 'COM_SMANLAYTICS_TOOLBAR_SYNC', 'accounts.sync')
+                ->icon('icon-loop')
+                ->listCheck(true);
+        }
+
         if ($user->authorise('core.edit.state', 'com_smanlaytics')) {
             $toolbar->publish('accounts.publish')->listCheck(true);
             $toolbar->unpublish('accounts.unpublish')->listCheck(true);

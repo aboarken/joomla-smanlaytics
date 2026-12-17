@@ -24,6 +24,15 @@ $result = stub_state(function (array &$s) use ($op) {
             }
             break;
 
+        case 'fail':
+            // e.g. control.php?op=fail&api=daily&status=429&retry_after=120
+            $s['fail'][] = [
+                'op'          => (string) ($_GET['api'] ?? ''),
+                'status'      => (int) ($_GET['status'] ?? 500),
+                'retry_after' => isset($_GET['retry_after']) ? (int) $_GET['retry_after'] : null,
+            ];
+            break;
+
         case 'revoke_all':
             foreach (['access', 'refresh'] as $type) {
                 foreach ($s[$type] as $k => $t) {

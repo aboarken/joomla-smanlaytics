@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="task_params">
+			<field
+				name="time_limit"
+				type="number"
+				label="PLG_TASK_SMANLAYTICS_TIME_LIMIT_LABEL"
+				description="PLG_TASK_SMANLAYTICS_TIME_LIMIT_DESC"
+				default="120"
+				min="10"
+				max="3600"
+				filter="int"
+				validate="number"
+			/>
+		</fieldset>
+	</fields>
+</form>

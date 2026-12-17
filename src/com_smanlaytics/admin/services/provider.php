@@ -35,6 +35,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\ActivityLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\AuditLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\OAuthStateManager;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\MetricStore;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\RateLimitStore;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\SyncService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\SessionStateStorage;
 
 return new class () implements ServiceProviderInterface {
@@ -110,9 +113,24 @@ return new class () implements ServiceProviderInterface {
                 $c->get(ProviderRegistry::class),
                 $c->get(PlatformRepository::class),
                 $c->get(TokenStore::class),
-                $c->get(OAuthStateManager::class),
+                static fn (): OAuthStateManager => $c->get(OAuthStateManager::class),
                 $c->get(ActivityLogger::class),
                 $c->get(AuditLogger::class)
+            )
+        );
+
+        $container->share(MetricStore::class, static fn (Container $c) => new MetricStore($c->get(DatabaseInterface::class)));
+        $container->share(RateLimitStore::class, static fn (Container $c) => new RateLimitStore($c->get(DatabaseInterface::class)));
+
+        $container->share(
+            SyncService::class,
+            static fn (Container $c) => new SyncService(
+                $c->get(DatabaseInterface::class),
+                $c->get(AccountService::class),
+                $c->get(MetricStore::class),
+                $c->get(RateLimitStore::class),
+                $c->get(ActivityLogger::class),
+                $params()
             )
         );
 

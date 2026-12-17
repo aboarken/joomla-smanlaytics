@@ -5,8 +5,8 @@
 | 1 Architecture & feasibility | ✅ Approved 2026-12-16 | [phase1-architecture.md](phase1-architecture.md). All decisions D1–D8 taken with the recommended defaults. The package is named `pkg_smanlaytics` (D1). |
 | 2 Component foundation | ✅ Done, 0.2.0 | See below and [testing-report.md](testing-report.md) |
 | 3 Accounts & security | ✅ Done, 0.3.0 | See below. Tested end to end against a local stub OAuth server; real-platform validation happens per platform in Phase 4 |
-| 4 Platform integrations | 🔄 In progress | YouTube, Facebook Pages, Instagram, Threads, LinkedIn, Pinterest, TikTok and X built, *Experimental*, waiting for live validation. Next: Reddit, Snapchat | YouTube → Facebook → Instagram → Threads → LinkedIn → Pinterest → TikTok → X → Reddit → Snapchat (paid) |
-| 5 Analytics engine | Not started | |
+| 4 Platform integrations | 🔄 9 of 10 built | YouTube, Facebook Pages, Instagram, Threads, LinkedIn, Pinterest, TikTok, X and Snapchat (paid) built, *Experimental*, waiting for live validation. **Reddit on hold**: its current documentation could not be read ([providers/reddit.md](providers/reddit.md)) |
+| 5 Analytics engine | ✅ Done, 0.9.0 | Synchronisation service, scheduled tasks, Sync Now, rate-limit pauses and retries, retention. Dashboard caching moves to Phase 6 with the dashboard queries it caches |
 | 6 Visualization & reports | Not started | |
 | 7 Release | Not started | |
 
@@ -77,7 +77,8 @@
 | Pinterest | Built (0.7.0), **Experimental** | [providers/pinterest.md](providers/pinterest.md) |
 | TikTok | Built (0.8.0), **Experimental** | [providers/tiktok.md](providers/tiktok.md) |
 | X | Built (0.8.0), **Experimental**; X API is paid per request | [providers/x.md](providers/x.md) |
-| Reddit, Snapchat | Not started | |
+| Snapchat Ads (paid) | Built (0.9.0), **Experimental** | [providers/snapchat.md](providers/snapchat.md) |
+| Reddit | **On hold**: documentation not readable | [providers/reddit.md](providers/reddit.md) |
 
 ### Shared work done in 0.4.0
 
@@ -109,3 +110,19 @@ Meta says newly created apps can't use "Instagram API with Instagram Login", and
 
 - **TikTok:** the Display API has profile counts and lifetime video counts only, with no daily or audience analytics. Follower history therefore starts at connection and is built from daily snapshots.
 - **X:** X API usage is billed per request. The plugin does nothing until credentials are entered (decision D5) and uses the largest page sizes to keep the number of billed requests low. X's per-post daily analytics (last 30 days only) are not used yet.
+
+## Phase 5 deliverables (0.9.0)
+
+- `Service/Sync`: `SyncService`, `MetricStore`, `RateLimitStore` (see the developer guide).
+- `plg_task_smanlaytics` with three task types: *Synchronise accounts* (with a time limit), *Refresh access tokens*, *Delete old data*. Installed and enabled with the package; the administrator creates the tasks in System → Scheduled Tasks.
+- **Sync Now** on the Social Accounts screen (permission *Run Synchronization*), limited to about 20 seconds per request.
+- Job status **Partly done** replaces the unused "Deferred".
+- `AccountContext` carries the account's time zone (used by Snapchat ad accounts).
+- `AccountService` creates the OAuth state manager lazily, so it can be used from the CLI.
+- Stub platform: fixture analytics and failure injection for the new end-to-end test.
+
+### Notes for 0.9.0
+
+- **Snapchat:** paid (advertising) data only. Organic Snapchat analytics need Snap's allowlist-only Public Profile API.
+- **Reddit:** not built, see [providers/reddit.md](providers/reddit.md).
+- **Daily metrics** are requested up to yesterday in the platform's reporting time zone; today's partial figures are never stored.

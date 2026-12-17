@@ -26,7 +26,7 @@ $statusClass = [
     'running'  => 'bg-primary',
     'done'     => 'bg-success',
     'failed'   => 'bg-danger',
-    'deferred' => 'bg-warning text-dark',
+    'partial'  => 'bg-warning text-dark',
 ];
 ?>
 <form action="<?php echo Route::_('index.php?option=com_smanlaytics&view=syncjobs'); ?>" method="post" name="adminForm" id="adminForm">

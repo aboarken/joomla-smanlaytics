@@ -22,14 +22,16 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto;
 final class AccountContext
 {
     /**
-     * @param   array<string, mixed>  $params  Per-account settings.
+     * @param   array<string, mixed>  $params    Per-account settings.
+     * @param   string                $timezone  IANA time zone the platform reports the account in.
      */
     public function __construct(
         public readonly int $accountId,
         public readonly string $externalId,
         public readonly string $accountType,
         public readonly TokenSet $token,
-        public readonly array $params = []
+        public readonly array $params = [],
+        public readonly string $timezone = 'UTC'
     ) {
     }
 }

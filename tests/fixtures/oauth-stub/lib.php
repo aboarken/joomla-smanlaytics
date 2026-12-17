@@ -57,7 +57,9 @@ function stub_empty_state(): array
         'codes'   => [],
         'access'  => [],
         'refresh' => [],
-        'stats'   => ['codes_issued' => 0, 'codes_redeemed' => 0, 'refresh_grants' => 0, 'revocations' => 0, 'rejected' => [], 'redirect_uris' => []],
+        'stats'   => ['codes_issued' => 0, 'codes_redeemed' => 0, 'refresh_grants' => 0, 'revocations' => 0, 'rejected' => [], 'redirect_uris' => [], 'api_calls' => []],
+        // Injected failures: list of ['op' => …, 'status' => …, 'body' => […], 'retry_after' => …], consumed in order.
+        'fail'    => [],
     ];
 }
 

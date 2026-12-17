@@ -16,7 +16,6 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\Database\DatabaseAwareInterface;
 use Joomla\Database\DatabaseAwareTrait;
-use Joomla\Database\ParameterType;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 
@@ -45,10 +44,15 @@ return new class () implements ServiceProviderInterface {
                 /**
                  * Provider plugins shipped in this package.
                  */
-                private const BUNDLED_PLUGINS = ['youtube', 'facebook', 'instagram', 'threads', 'linkedin', 'pinterest', 'tiktok', 'x'];
+                private const BUNDLED_PLUGINS = ['youtube', 'facebook', 'instagram', 'threads', 'linkedin', 'pinterest', 'tiktok', 'x', 'snapchat'];
 
                 /**
-                 * Bundled plugins that were already installed before this install/update.
+                 * Other bundled plugins, by plugin group.
+                 */
+                private const OTHER_PLUGINS = ['task' => ['smanlaytics']];
+
+                /**
+                 * Bundled plugins that were already installed before this install/update, as "group/element".
                  *
                  * @var list<string>
                  */
@@ -80,7 +84,7 @@ return new class () implements ServiceProviderInterface {
                         return true;
                     }
 
-                    $new = array_values(array_diff(self::BUNDLED_PLUGINS, $this->existingPlugins));
+                    $new = array_values(array_diff($this->bundled(), $this->existingPlugins));
 
                     if (!$new) {
                         return true;
@@ -88,18 +92,38 @@ return new class () implements ServiceProviderInterface {
 
                     $db      = $this->getDatabase();
                     $extType = 'plugin';
-                    $folder  = 'smanlaytics';
-                    $query   = $db->createQuery()
-                        ->update($db->quoteName('#__extensions'))
-                        ->set($db->quoteName('enabled') . ' = 1')
-                        ->where($db->quoteName('type') . ' = :type')
-                        ->where($db->quoteName('folder') . ' = :folder')
-                        ->whereIn($db->quoteName('element'), $new, ParameterType::STRING)
-                        ->bind(':type', $extType)
-                        ->bind(':folder', $folder);
-                    $db->setQuery($query)->execute();
+
+                    foreach ($new as $plugin) {
+                        [$folder, $element] = explode('/', $plugin, 2);
+                        $query = $db->createQuery()
+                            ->update($db->quoteName('#__extensions'))
+                            ->set($db->quoteName('enabled') . ' = 1')
+                            ->where($db->quoteName('type') . ' = :type')
+                            ->where($db->quoteName('folder') . ' = :folder')
+                            ->where($db->quoteName('element') . ' = :element')
+                            ->bind(':type', $extType)
+                            ->bind(':folder', $folder)
+                            ->bind(':element', $element);
+                        $db->setQuery($query)->execute();
+                    }
 
                     return true;
+                }
+
+                /**
+                 * @return  list<string>  "group/element" of every bundled plugin
+                 */
+                private function bundled(): array
+                {
+                    $plugins = array_map(static fn (string $e): string => 'smanlaytics/' . $e, self::BUNDLED_PLUGINS);
+
+                    foreach (self::OTHER_PLUGINS as $folder => $elements) {
+                        foreach ($elements as $element) {
+                            $plugins[] = $folder . '/' . $element;
+                        }
+                    }
+
+                    return $plugins;
                 }
 
                 /**
@@ -109,17 +133,19 @@ return new class () implements ServiceProviderInterface {
                 {
                     $db      = $this->getDatabase();
                     $extType = 'plugin';
-                    $folder  = 'smanlaytics';
                     $query   = $db->createQuery()
-                        ->select($db->quoteName('element'))
+                        ->select($db->quoteName(['folder', 'element']))
                         ->from($db->quoteName('#__extensions'))
                         ->where($db->quoteName('type') . ' = :type')
-                        ->where($db->quoteName('folder') . ' = :folder')
-                        ->whereIn($db->quoteName('element'), self::BUNDLED_PLUGINS, ParameterType::STRING)
-                        ->bind(':type', $extType)
-                        ->bind(':folder', $folder);
+                        ->bind(':type', $extType);
 
-                    return array_values(array_map('strval', $db->setQuery($query)->loadColumn()));
+                    $installed = [];
+
+                    foreach ($db->setQuery($query)->loadObjectList() as $row) {
+                        $installed[] = $row->folder . '/' . $row->element;
+                    }
+
+                    return array_values(array_intersect($this->bundled(), $installed));
                 }
 
                 /**

@@ -211,10 +211,12 @@ final class ApiClient
         }
 
         // Shapes like {"error": "invalid_grant", "error_description": "..."} (OAuth) and
-        // {"error_type": "OAuthException", "code": 190, "error_message": "..."} (Threads).
+        // {"error_type": "OAuthException", "code": 190, "error_message": "..."} (Threads) and
+        // {"request_status": "ERROR", "error_code": "E9001", "display_message": "..."} (Snap).
         return [
-            \is_scalar($error) ? (string) $error : (string) ($data['code'] ?? $data['error_type'] ?? ''),
-            (string) ($data['error_description'] ?? $data['error_message'] ?? $data['message'] ?? $data['detail'] ?? ''),
+            \is_scalar($error) ? (string) $error : (string) ($data['code'] ?? $data['error_type'] ?? $data['error_code'] ?? ''),
+            (string) ($data['error_description'] ?? $data['error_message'] ?? $data['message'] ?? $data['detail']
+                ?? $data['display_message'] ?? $data['debug_message'] ?? ''),
         ];
     }
 }

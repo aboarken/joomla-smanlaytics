@@ -20,7 +20,7 @@
 			<option value="running">COM_SMANLAYTICS_STATUS_RUNNING</option>
 			<option value="done">COM_SMANLAYTICS_STATUS_DONE</option>
 			<option value="failed">COM_SMANLAYTICS_STATUS_FAILED</option>
-			<option value="deferred">COM_SMANLAYTICS_STATUS_DEFERRED</option>
+			<option value="partial">COM_SMANLAYTICS_STATUS_PARTIAL</option>
 		</field>
 		<field
 			name="job_type"

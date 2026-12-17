@@ -79,6 +79,13 @@ const PLATFORMS = {
     clientIdParam: 'client_key',
     scopeHints: [/user\.info\.stats/, /video\.list/],
   },
+  snapchat: {
+    name: 'Snapchat Ads',
+    endpoint: 'https://accounts.snapchat.com/login/oauth2/authorize',
+    params: { scope: 'snapchat-marketing-api' },
+    clientId: 'snap-client-id-123',
+    scopeHints: [/snapchat-marketing-api/],
+  },
   x: {
     name: 'X',
     endpoint: 'https://x.com/i/oauth2/authorize',
@@ -111,7 +118,7 @@ const check = async (name, fn) => {
 
   // Nothing may leave for Google during this test: any browser request to Google is aborted, and the
   // Connect form is submitted without following its redirect.
-  await page.route(/^https:\/\/([^/]*\.)?(google(apis)?|facebook|threads|instagram|linkedin|pinterest|tiktok)\.com\/|^https:\/\/x\.com\//, (route) => route.abort());
+  await page.route(/^https:\/\/([^/]*\.)?(google(apis)?|facebook|threads|instagram|linkedin|pinterest|tiktok|snapchat)\.com\/|^https:\/\/x\.com\//, (route) => route.abort());
 
   await page.goto(admin);
   await page.fill('#mod-login-username', 'admin');

@@ -227,3 +227,24 @@ One Pinterest unit test had a wrong expectation: a range clamped to 90 days fits
 
 - **TikTok refresh-token lifetime was lost.** TikTok names it `refresh_expires_in`, which the shared token parser did not read, so the expiry of the refresh token was never stored. The TikTok provider now maps it, and also maps a token error returned with HTTP 200 (`invalid_grant`) to "Reauthorisation required".
 - **Browser test matched the wrong platform.** Filtering rows by the text "X" matched every platform with an X in its row. Rows and cards are now matched by a heading that starts with the platform name.
+
+## Phase 4 Snapchat and Phase 5 analytics engine (version 0.9.0), 2026-12-17
+
+**No live Snapchat API was called.** Snapchat is marked *Experimental*. Reddit was not built (documentation not readable).
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | developers.snap.com: authentication, organizations, ad accounts, measurement, API patterns, errors, rate limits, Public Profile API. Reddit: only the archived 2015–2016 wiki was readable. | n/a | n/a |
+| Unit tests | Snapchat (11): scope, form client authentication, ad-account discovery skipping test accounts, email not kept, day boundaries in the account's time zone, finalised days only, micro-currency and milliseconds conversion, 7-day windows across a daylight-saving change, campaign paging with `next_link`, a foreign `next_link` ignored, lifetime campaign stats, an error in a 200 response, 401. Full suite: 161 tests, 631 assertions. | Pass | |
+| Update | 0.8.0 → 0.9.0: Snapchat and task plugins installed and enabled | Pass | Pass |
+| Synchronisation | `sync-flow.cjs` (15 checks): Sync Now, 90-day back-fill, values checked against the fixture formula, a missing value not stored as 0, posts over two pages, post metrics, audience, incremental run rewriting only the 3 trailing days, rate limit pausing the platform with no further calls, temporary failure retried after more than 4 minutes, permission failure giving "Partly done" with other data kept, platform text escaped, the three task types offered, scheduled sync created in the UI and run by `cli/joomla.php scheduler:run`, an account not due not queued, clean-up task, authorization failure marking the account and stopping scheduled runs, disconnect deleting all data | 15/15 | 15/15 |
+| Browser | `provider-connect.cjs` for 9 platforms | 36/36 | 36/36 |
+| Regression | 12 screens and Options, 27-check OAuth test, no PHP warnings | Pass | Pass |
+| Static analysis | PHPCS and PHPStan level 6 exit code 0 | Pass | |
+
+### Defects found and fixed
+
+- **Scheduled tasks could not use the account service from the CLI.** `AccountService` created the OAuth state manager, which needs a web session, as soon as it was built. It is now created on first use, so the scheduled sync task works from `cli/joomla.php`.
+- **Account time zones were not passed to providers.** The time zone was stored per account but not given to providers; Snapchat needs it to request whole days in each ad account's time zone.
+- **PHPStan could not load core scheduler classes** used by the task plugin; the test bootstrap now autoloads the core component namespaces it needs.
+- Test-side: the scheduler's task form requires an interval, the stub's user IDs are `stubuser1…`, and a date `LIKE` query in the test did not work on PostgreSQL.

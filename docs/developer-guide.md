@@ -24,7 +24,7 @@ build/build.php                  builds dist/pkg_smanlaytics.zip
 tests/e2e/admin-smoke.cjs        browser smoke test of every admin screen
 ```
 
-Provider plugins (`src/plugins/smanlaytics/<platform>`) are added in Phase 4 and the Task Scheduler plugin (`src/plugins/task/smanlaytics`) in Phase 5. Each is listed in `pkg_smanlaytics.xml` and is zipped separately by the build script.
+Provider plugins live in `src/plugins/smanlaytics/<platform>` and the Task Scheduler plugin in `src/plugins/task/smanlaytics`. Each is listed in `pkg_smanlaytics.xml` and is zipped separately by the build script.
 
 ## Conventions
 
@@ -64,6 +64,15 @@ public function onRegisterProviders(RegisterProvidersEvent $event): void
 ## Services
 
 `services/provider.php` registers the component's services; `SmanlayticsComponent` exposes them through typed getters (`getAccountService()`, `getProviderRegistry()`, `getTokenVault()`, …). MVC classes reach the component with `Helper\ComponentTrait::smanlaytics()`.
+
+Synchronisation (`Service/Sync`):
+
+- `SyncService` queues jobs (`queueDue()`, `queueAccounts()`), runs them within a time budget (`runQueue()`), refreshes expiring tokens and applies retention (`purge()`). Jobs are claimed with a conditional `UPDATE … WHERE status = 'queued'`, so two scheduler runs never run the same job; a job left `running` for 30 minutes is queued again.
+- `MetricStore` writes daily metrics, posts, post captures and audience rows. Rows are replaced by key (delete + insert in a transaction), which behaves the same on MySQL and PostgreSQL.
+- `RateLimitStore` records when a platform asked to slow down; jobs for that platform wait until then.
+- Error handling by `ApiException` category: `quota` pauses the platform, `temporary` retries with back-off, `auth` marks the connection's accounts "Reauthorisation required" (`AccountService::reportApiFailure()`), `permission` and `permanent` fail only the current step.
+
+`AccountService` creates the OAuth state manager lazily, because scheduled tasks can run from the CLI, which has no session.
 
 ## Versioning and schema updates
 
@@ -111,6 +120,14 @@ DB_EXEC="docker exec jdb mysql -N -ujoomla -pjoomla joomla -e" DB_PREFIX=joom_ J
 ```
 
 `MANAGER_PASS` is the password of a user `manager1` in the Manager group. Never install the stub provider plugin on a real site.
+
+## Synchronisation end-to-end test
+
+`tests/e2e/sync-flow.cjs` connects a stub account and checks Sync Now, back-fill and incremental runs, missing values, posts and audience, rate-limit, temporary, permission and authorization failures, the scheduled tasks run from the CLI, the clean-up task and disconnect. The stub serves analytics computed from the date (fixture values) and can be told to fail one call: `control.php?op=fail&api=daily&status=429&retry_after=600`. Set-up as for the OAuth test, plus `CONTAINER` (the Joomla container name):
+
+```bash
+DB_EXEC="docker exec jdb mysql -N -ujoomla -pjoomla joomla -e" CONTAINER=j6 JOOMLA_URL=http://localhost:8080 JOOMLA_PASS='…' STUB_ADDR=127.0.0.1:8443 node tests/e2e/sync-flow.cjs
+```
 
 ## Browser smoke test
 

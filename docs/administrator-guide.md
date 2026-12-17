@@ -48,7 +48,31 @@ Account actions:
 | **Test Connection** | Makes a lightweight API call with the stored token, refreshing the token first if it has expired. |
 | **Reauthorise** | Signs in at the platform again when access expired or was revoked. You must sign in as the same platform user as before. |
 | **Disconnect** | Deletes the account, its tokens and all analytics collected for it. If no other account uses the same authorisation, it is revoked at the platform (where the platform supports revocation) and deleted. |
+| **Sync Now** | Collects analytics for the selected accounts immediately (up to about 20 seconds per click; anything left over is finished by the scheduled task). Needs the *Run Synchronization* permission. |
 | **Unpublish** | Keeps the account and its data but excludes it from synchronisation. |
+
+## Synchronisation
+
+Analytics are collected by scheduled tasks. Create them once in **System → Scheduled Tasks → New**:
+
+| Task type | Suggested schedule | What it does |
+|---|---|---|
+| *Social Media Analytics - Synchronise accounts* | every 15 minutes | Queues every account whose synchronisation interval has passed (set per account, default 6 hours) and runs queued jobs until its **Time Limit** (default 120 s) is used. |
+| *Social Media Analytics - Refresh access tokens* | daily | Refreshes tokens that are close to expiry, so accounts keep working between synchronisations. |
+| *Social Media Analytics - Delete old data* | daily | Applies the retention options (old jobs and log entries, old daily post snapshots). |
+
+For reliable timing, run the scheduler from the server's cron (`php cli/joomla.php scheduler:run`) or a web cron, rather than relying on visitor traffic (Joomla's "lazy scheduler").
+
+What one synchronisation collects for an account:
+
+1. **Current values** (followers and other totals), stored for today.
+2. **Daily metrics** for the days not yet stored. The first run goes back **Initial History** days (default 90); later runs also fetch the last **Re-fetch Recent Days** (default 3) again, because platforms revise recent figures. Days a platform has not finalised yet are skipped and fetched later.
+3. **Posts** (newest first, up to 5 pages per run) and the current totals of posts published within the initial-history period.
+4. **Audience** breakdowns, where the platform provides them.
+
+Each part is saved as soon as it arrives. When a platform rejects one part (for example a missing permission), the job ends as **Partly done**, the error is shown on the account, and the other parts are kept. When a platform reports a **rate limit**, every job for that platform waits until the platform's reset time. **Temporary** errors are retried after 5, 15, 45… minutes, up to **Maximum Retry Attempts**. If the platform rejects the authorisation, the account is marked **Reauthorisation required** and is not synchronised until you reauthorise it.
+
+Figures a platform does not report are left empty, never stored as 0. See **Synchronization** for the job history and **Logs** for details.
 
 ## Encryption keys
 

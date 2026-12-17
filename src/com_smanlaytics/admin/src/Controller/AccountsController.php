@@ -15,6 +15,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\AdminController;
 use Joomla\CMS\Router\Route;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\SyncService;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -28,6 +29,11 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 class AccountsController extends AdminController
 {
     use ComponentTrait;
+
+    /**
+     * Time limit for "Sync now" in one request, kept below common PHP and proxy timeouts.
+     */
+    private const MANUAL_SYNC_SECONDS = 20;
 
     /**
      * @var string
@@ -101,6 +107,40 @@ class AccountsController extends AdminController
         }
 
         $this->setRedirect(Route::_('index.php?option=com_smanlaytics&view=accounts', false));
+    }
+
+    /**
+     * Synchronises the selected accounts now. Jobs that do not finish within the time limit stay
+     * queued and are picked up by the scheduled task.
+     */
+    public function sync(): void
+    {
+        $this->checkToken();
+
+        $user = $this->app->getIdentity();
+
+        if (!$user->authorise('smanlaytics.sync.run', 'com_smanlaytics')) {
+            throw new NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+        }
+
+        $ids = $this->selectedIds();
+
+        if (!$ids) {
+            $this->app->enqueueMessage(Text::_('JGLOBAL_NO_ITEM_SELECTED'), 'warning');
+            $this->setRedirect(Route::_('index.php?option=com_smanlaytics&view=accounts', false));
+
+            return;
+        }
+
+        $sync = $this->smanlaytics()->getSyncService();
+        $sync->queueAccounts($ids, SyncService::TRIGGER_MANUAL, (int) $user->id);
+        $result = $sync->runQueue(self::MANUAL_SYNC_SECONDS, $ids);
+
+        $this->app->enqueueMessage(
+            Text::sprintf('COM_SMANLAYTICS_SYNC_RESULT', $result['processed'], $result['failed'], $result['remaining']),
+            $result['failed'] > 0 ? 'warning' : 'message'
+        );
+        $this->setRedirect(Route::_('index.php?option=com_smanlaytics&view=syncjobs', false));
     }
 
     /**
