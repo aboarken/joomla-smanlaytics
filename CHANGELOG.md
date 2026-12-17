@@ -2,7 +2,7 @@
 
 All versions are development builds of `pkg_smanlaytics`. Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/providers/`).
 
-## Unreleased
+## 1.0.0-rc2 – validation tool
 - **Validate Integration** (Logs and Diagnostics): runs every API call of an integration against the live platform with a connected account and produces a shareable report without secrets.
 - Live validation guide for YouTube (`docs/validation/youtube-live.md`).
 
