@@ -7,7 +7,7 @@ A Joomla 6 administrator extension that collects analytics from social media pla
 ## Requirements
 
 - Joomla 6.0 or later (tested: 6.2.2)
-- PHP 8.3 or later (tested: 8.3); the sodium extension is recommended, Joomla's bundled `sodium_compat` is used otherwise
+- PHP 8.3 or later, as Joomla 6 requires (tested: 8.3, 8.4 and 8.5); the sodium extension is recommended, Joomla's bundled `sodium_compat` is used otherwise
 - A database Joomla 6 supports: MySQL 8.0.13+, MariaDB 10.6+ or PostgreSQL 14+ (tested: MySQL 8.0 and PostgreSQL 16; MariaDB not yet tested)
 - HTTPS for the administrator (platforms require HTTPS redirect URIs)
 

@@ -338,7 +338,8 @@ On both databases (Joomla 6.2.2 CLI installer, the same installer code as the br
 | Joomla 6.2.2 | Tested |
 | PHP 8.3 | Tested |
 | MySQL 8.0 / PostgreSQL 16 | Tested |
-| MariaDB, PHP 8.4, other Joomla 6.x | Not tested |
+| PHP 8.4 and 8.5 | Tested (see "PHP versions 8.1 to 8.5" below) |
+| MariaDB, other Joomla 6.x | Not tested |
 | Upload through the browser installer | Not tested (the CLI installer runs the same installer code) |
 | Live platform APIs | **Not tested** for any integration; see each provider's validation checklist |
 
@@ -351,3 +352,25 @@ On both databases (Joomla 6.2.2 CLI installer, the same installer code as the br
 | Unit tests, PHPCS, PHPStan level 6 | Pass | |
 
 The live YouTube validation itself is pending: it needs a Joomla site reachable from the channel owner's browser over HTTPS and the owner's Google sign-in (see `docs/validation/youtube-live.md`).
+
+## PHP versions 8.1 to 8.5, 2026-12-17
+
+Joomla 6 requires PHP 8.3 (`JOOMLA_MINIMUM_PHP = 8.3.0` in Joomla 6.2.2); the package declares the same minimum. On PHP 8.1 and 8.2 Joomla 6 itself stops with "unsupported PHP version" before any extension code runs, so only the syntax could be checked there.
+
+| Check | 8.1.34 | 8.2.37 | 8.3.38 | 8.4.29 | 8.5.14 |
+|---|---|---|---|---|---|
+| Syntax of all 188 PHP files (`php -l`) | Pass | Pass | Pass | Pass | Pass |
+| Joomla 6 runs | No (Joomla refuses) | No (Joomla refuses) | Yes | Yes | Yes |
+| Unit tests (176 tests, 670 assertions), with deprecations, warnings and notices shown | n/a | n/a | Pass, none | Pass, none | Pass, none |
+| PHPStan level 6 with that version's rules (`phpVersion`) | n/a | n/a | Pass | Pass | Pass |
+| Joomla 6.2.2 site (official `joomla:6-php<version>-apache` images, MySQL 8.0), debug on, error reporting maximum | n/a | n/a | 8.3.37 | 8.4.29 | 8.5.14 |
+| `provider-connect.cjs` | | | 36/36 | 36/36 | 36/36 |
+| `oauth-flow.cjs` | | | 27/27 | 27/27 | 27/27 |
+| `connect-security.cjs` | | | 9/9 | 9/9 | 9/9 |
+| `sync-flow.cjs` (including scheduled tasks run by the CLI on that PHP version) | | | 15/15 | 15/15 | 15/15 |
+| `analytics-flow.cjs` | | | 19/19 | 19/19 | 19/19 |
+| `validate-flow.cjs` | | | 6/6 | 6/6 | 6/6 |
+| `admin-smoke.cjs` (12 screens) | | | Pass | Pass | Pass |
+| PHP deprecations, warnings, notices or errors in the server log | | | none (6,147 requests) | none (3,914) | none (3,979) |
+
+The 8.4 and 8.5 sites ran on the same Joomla files and database as the 8.3 site, so exactly the same installation was tested on each version.
