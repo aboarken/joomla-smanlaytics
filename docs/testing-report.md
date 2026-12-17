@@ -209,3 +209,21 @@ See the [validation checklist](providers/facebook.md#validation-checklist). It n
 | Static analysis | PHPCS and PHPStan level 6 exit code 0 | Pass | |
 
 One Pinterest unit test had a wrong expectation: a range clamped to 90 days fits in one request. The test was corrected; the code was right.
+
+## Phase 4: TikTok and X integrations (version 0.8.0), 2026-12-17
+
+**No live TikTok or X API was called.** Both integrations are marked *Experimental*.
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | TikTok: developers.tiktok.com (Login Kit for Web, token management, scopes, Display API user info, video list and query, error handling). X: docs.x.com Markdown sources (OAuth 2.0 with PKCE, users/me, user posts, posts by IDs, post analytics, pricing, rate limits). | n/a | n/a |
+| Unit tests | TikTok (13): `client_key` and comma scopes, form client authentication, refresh-token lifetime from `refresh_expires_in`, refresh-token replacement, a token error inside a 200 response, revoke, discovery, profile-count snapshot, missing counts left out, video list cursor, video query in chunks of 20, `access_token_invalid` and an error inside a 200 API response. X (10): PKCE S256, Basic auth, revoke, discovery, snapshot from `public_metrics`, post paging with `next_token`, post metrics in chunks of 100, 401 and 429. Full suite: 150 tests, 583 assertions. | Pass | |
+| Update | 0.7.0 → 0.8.0: TikTok and X plugins installed and enabled, schema 0.8.0 | Pass | Pass |
+| Browser | `provider-connect.cjs` for 8 platforms (TikTok sends `client_key`; X sends a PKCE challenge) | 32/32 | 32/32 |
+| Regression | 12 screens and Options, 27-check OAuth test, no PHP warnings | Pass | Pass |
+| Static analysis | PHPCS and PHPStan level 6 exit code 0 | Pass | |
+
+### Defects found and fixed
+
+- **TikTok refresh-token lifetime was lost.** TikTok names it `refresh_expires_in`, which the shared token parser did not read, so the expiry of the refresh token was never stored. The TikTok provider now maps it, and also maps a token error returned with HTTP 200 (`invalid_grant`) to "Reauthorisation required".
+- **Browser test matched the wrong platform.** Filtering rows by the text "X" matched every platform with an X in its row. Rows and cards are now matched by a heading that starts with the platform name.

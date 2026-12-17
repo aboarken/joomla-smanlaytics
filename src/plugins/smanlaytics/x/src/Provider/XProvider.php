@@ -1,0 +1,288 @@
+<?php
+
+/**
+ * @package     Smanlaytics
+ * @subpackage  plg_smanlaytics_x
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace Smanlaytics\Plugin\Smanlaytics\X\Provider;
+
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\Capabilities;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ConnectionStatus;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DateRange;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricDefinition;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricKind;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricValue;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+
+// phpcs:disable PSR1.Files.SideEffects
+\defined('_JEXEC') or die;
+// phpcs:enable PSR1.Files.SideEffects
+
+/**
+ * X through the X API v2 (api.x.com) with OAuth 2.0 Authorization Code + PKCE.
+ *
+ * X bills API usage per request; this provider keeps calls to the minimum the dashboard needs.
+ * Verified against docs.x.com on 2026-12-17; see docs/providers/x.md.
+ *
+ * @since  0.8.0
+ */
+final class XProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+{
+    private const API = 'https://api.x.com/2';
+
+    /**
+     * /2/users/{id}/tweets: max_results 5–100; /2/tweets: up to 100 ids.
+     */
+    private const PAGE_SIZE = 100;
+
+    /**
+     * public_metrics of the user (UserPublicMetrics).
+     *
+     * @var array<string, string>
+     */
+    private const USER_GAUGES = [
+        'followers_count' => 'core.followers',
+        'following_count' => 'x.following_count',
+        'post_count'      => 'x.post_count',
+        'listed_count'    => 'x.listed_count',
+    ];
+
+    /**
+     * public_metrics of a post (PostPublicMetrics), lifetime values.
+     *
+     * @var array<string, string>
+     */
+    private const POST_METRICS = [
+        'impression_count' => 'core.impressions',
+        'like_count'       => 'core.reactions',
+        'reply_count'      => 'core.comments',
+        'repost_count'     => 'core.shares',
+        'quote_count'      => 'x.quotes',
+        'bookmark_count'   => 'core.saves',
+    ];
+
+    public function getKey(): string
+    {
+        return 'x';
+    }
+
+    public function getName(): string
+    {
+        return 'X';
+    }
+
+    public function getCapabilities(): Capabilities
+    {
+        return new Capabilities(
+            Capabilities::ORIGIN_ORGANIC,
+            ['tweet.read', 'users.read', 'offline.access'],
+            true,
+            true,
+            'https://docs.x.com/x-api/getting-started/about-x-api',
+            true
+        );
+    }
+
+    public function getAllowedHosts(): array
+    {
+        return ['api.x.com'];
+    }
+
+    protected function getAuthorizeEndpoint(): string
+    {
+        return 'https://x.com/i/oauth2/authorize';
+    }
+
+    protected function getTokenEndpoint(): string
+    {
+        return self::API . '/oauth2/token';
+    }
+
+    protected function getRevokeEndpoint(): string
+    {
+        return self::API . '/oauth2/revoke';
+    }
+
+    /**
+     * Confidential clients authenticate with HTTP Basic (client ID and secret).
+     */
+    protected function getTokenEndpointAuthMethod(): string
+    {
+        return self::AUTH_CLIENT_SECRET_BASIC;
+    }
+
+    public function getIdentity(AppCredentials $app, TokenSet $token): ProviderIdentity
+    {
+        $me = $this->me($token);
+
+        return new ProviderIdentity((string) ($me['id'] ?? ''), (string) ($me['username'] ?? ''));
+    }
+
+    /**
+     * One authorization covers the signed-in X account.
+     */
+    public function discoverAccounts(AppCredentials $app, TokenSet $token): array
+    {
+        $me = $this->me($token);
+
+        if (empty($me['id'])) {
+            return [];
+        }
+
+        return [new AccountDescriptor(
+            (string) $me['id'],
+            'account',
+            (string) ($me['name'] ?? $me['username'] ?? $me['id']),
+            isset($me['username']) ? '@' . $me['username'] : '',
+            str_starts_with((string) ($me['profile_image_url'] ?? ''), 'https://') ? (string) $me['profile_image_url'] : '',
+            null,
+            'UTC'
+        )];
+    }
+
+    public function validateConnection(AppCredentials $app, AccountContext $account): ConnectionStatus
+    {
+        $me = $this->me($account->token);
+
+        return ($me['id'] ?? '') === $account->externalId
+            ? new ConnectionStatus(true, (string) ($me['username'] ?? ''))
+            : new ConnectionStatus(false, 'The authorization belongs to a different X account.');
+    }
+
+    public function getMetricDefinitions(): array
+    {
+        $definitions = [];
+
+        foreach (self::USER_GAUGES as $field => $key) {
+            $definitions[] = new MetricDefinition($key, MetricKind::Gauge, 'public_metrics.' . $field);
+        }
+
+        foreach (self::POST_METRICS as $field => $key) {
+            $definitions[] = new MetricDefinition($key, MetricKind::Counter, 'public_metrics.' . $field);
+        }
+
+        return $definitions;
+    }
+
+    public function getReportingTimezone(): string
+    {
+        return 'UTC';
+    }
+
+    public function getDataLatencyDays(): int
+    {
+        return 0;
+    }
+
+    /**
+     * X offers no account-level daily analytics (only per-post analytics); history is built from
+     * daily snapshots and per-post values.
+     */
+    public function fetchAccountMetrics(AppCredentials $app, AccountContext $account, DateRange $range): array
+    {
+        return [];
+    }
+
+    public function fetchAccountSnapshot(AppCredentials $app, AccountContext $account): array
+    {
+        $metrics = $this->me($account->token)['public_metrics'] ?? [];
+        $today   = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+        $values  = [];
+
+        foreach (self::USER_GAUGES as $field => $key) {
+            if (is_numeric($metrics[$field] ?? null)) {
+                $values[] = new MetricValue($key, $today, (float) $metrics[$field], MetricKind::Gauge, 'public_metrics.' . $field);
+            }
+        }
+
+        return $values;
+    }
+
+    public function fetchPosts(AppCredentials $app, AccountContext $account, ?string $cursor): PostPage
+    {
+        $query = ['max_results' => self::PAGE_SIZE, 'post.fields' => 'created_at,text'];
+        $state = $cursor !== null ? json_decode($cursor, true) : null;
+
+        if (\is_array($state) && isset($state['token'])) {
+            $query['pagination_token'] = (string) $state['token'];
+        }
+
+        $url   = self::API . '/users/' . rawurlencode($account->externalId) . '/tweets';
+        $data  = $this->api()->get($url, $query, $this->bearer($account->token))->json();
+        $items = [];
+
+        foreach ($data['data'] ?? [] as $post) {
+            $items[] = new PostItem(
+                (string) $post['id'],
+                'post',
+                mb_substr(trim((string) ($post['text'] ?? '')), 0, 200),
+                '',
+                isset($post['created_at']) ? new \DateTimeImmutable((string) $post['created_at']) : null
+            );
+        }
+
+        $next = $data['meta']['next_token'] ?? null;
+
+        return new PostPage($items, \is_string($next) && $next !== '' ? json_encode(['token' => $next]) ?: null : null);
+    }
+
+    /**
+     * Public metrics of up to 100 posts per request (GET /2/tweets?ids=…).
+     */
+    public function fetchPostMetrics(AppCredentials $app, AccountContext $account, array $externalIds): array
+    {
+        $result = [];
+
+        foreach (array_chunk(array_values(array_unique($externalIds)), self::PAGE_SIZE) as $chunk) {
+            $query = ['ids' => implode(',', $chunk), 'post.fields' => 'public_metrics'];
+            $data  = $this->api()->get(self::API . '/tweets', $query, $this->bearer($account->token))->json();
+
+            foreach ($data['data'] ?? [] as $post) {
+                $metrics = $post['public_metrics'] ?? [];
+                $values  = [];
+
+                foreach (self::POST_METRICS as $field => $key) {
+                    if (is_numeric($metrics[$field] ?? null)) {
+                        $values[$key] = (float) $metrics[$field];
+                    }
+                }
+
+                $result[] = new PostMetrics((string) $post['id'], $values);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Not offered by the X API v2.
+     */
+    public function fetchAudience(AppCredentials $app, AccountContext $account, DateRange $range): array
+    {
+        return [];
+    }
+
+    /**
+     * @return  array<mixed>
+     */
+    private function me(TokenSet $token): array
+    {
+        $query = ['user.fields' => 'public_metrics,username,name,profile_image_url'];
+        $data  = $this->api()->get(self::API . '/users/me', $query, $this->bearer($token))->json();
+
+        return \is_array($data['data'] ?? null) ? $data['data'] : [];
+    }
+}

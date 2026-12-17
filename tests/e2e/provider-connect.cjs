@@ -71,7 +71,25 @@ const PLATFORMS = {
     clientId: '9988776655443322',
     scopeHints: [/threads_basic/, /threads_manage_insights/],
   },
+  tiktok: {
+    name: 'TikTok',
+    endpoint: 'https://www.tiktok.com/v2/auth/authorize/',
+    params: { scope: 'user.info.basic,user.info.profile,user.info.stats,video.list' },
+    clientId: 'awtiktokkey123',
+    clientIdParam: 'client_key',
+    scopeHints: [/user\.info\.stats/, /video\.list/],
+  },
+  x: {
+    name: 'X',
+    endpoint: 'https://x.com/i/oauth2/authorize',
+    params: { scope: 'tweet.read users.read offline.access', code_challenge_method: 'S256' },
+    clientId: 'eC1jbGllbnQtaWQ',
+    pkce: true,
+    scopeHints: [/tweet\.read/, /offline\.access/],
+  },
 };
+// Matches a heading that starts with the platform name, so "X" does not match "Facebook Pages Experimental".
+const startsWith = (name) => new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`);
 const selected = (process.env.PROVIDERS || Object.keys(PLATFORMS).join(',')).split(',');
 
 const results = [];
@@ -93,7 +111,7 @@ const check = async (name, fn) => {
 
   // Nothing may leave for Google during this test: any browser request to Google is aborted, and the
   // Connect form is submitted without following its redirect.
-  await page.route(/^https:\/\/([^/]*\.)?(google(apis)?|facebook|threads|instagram|linkedin|pinterest)\.com\//, (route) => route.abort());
+  await page.route(/^https:\/\/([^/]*\.)?(google(apis)?|facebook|threads|instagram|linkedin|pinterest|tiktok)\.com\/|^https:\/\/x\.com\//, (route) => route.abort());
 
   await page.goto(admin);
   await page.fill('#mod-login-username', 'admin');
@@ -106,7 +124,7 @@ const check = async (name, fn) => {
 
     await check(`${p.name} is listed as installed and marked Experimental`, async () => {
       await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
-      const row = page.locator('#platformsList tbody tr', { hasText: p.name });
+      const row = page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) });
       const text = await row.innerText();
       assert.match(text, /Experimental/);
       assert.match(text, /Enabled/);
@@ -114,7 +132,7 @@ const check = async (name, fn) => {
 
     let redirectUri = '';
     await check(`${p.name}: credentials form shows the redirect URI and the requested scopes`, async () => {
-      await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: p.name }).locator('a', { hasText: 'Configure' }).click()]);
+      await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) }).locator('a', { hasText: 'Configure' }).click()]);
       redirectUri = await page.inputValue('#smanlaytics-redirect-uri');
       assert.match(redirectUri, /\/administrator\/index\.php\?option=com_smanlaytics&task=oauth\.callback$/);
       const text = await page.locator('#platform-form').innerText();
@@ -131,7 +149,7 @@ const check = async (name, fn) => {
     let state = '';
     await check(`${p.name}: Connect sends a correct authorization request`, async () => {
       await page.goto(`${admin}?option=com_smanlaytics&view=connect`);
-      const card = page.locator('.card', { hasText: p.name });
+      const card = page.locator('.card', { has: page.locator('.card-title', { hasText: startsWith(p.name) }) });
       assert.match(await card.innerText(), /Experimental/);
       const token = await page.evaluate(() => window.Joomla.getOptions('csrf.token'));
       const response = await page.request.post(admin, {
@@ -143,13 +161,17 @@ const check = async (name, fn) => {
       assert.equal(url.origin + url.pathname, p.endpoint);
       const q = url.searchParams;
       assert.equal(q.get('response_type'), 'code');
-      assert.equal(q.get('client_id'), p.clientId);
+      assert.equal(q.get(p.clientIdParam || 'client_id'), p.clientId);
       assert.equal(q.get('redirect_uri'), redirectUri);
       for (const [name, value] of Object.entries(p.params)) {
         assert.equal(q.get(name), value, name);
       }
       assert.match(q.get('state'), /^[a-f0-9]{64}$/);
-      assert.equal(q.get('code_challenge'), null);
+      if (p.pkce) {
+        assert.match(q.get('code_challenge'), /^[A-Za-z0-9_-]{43}$/);
+      } else {
+        assert.equal(q.get('code_challenge'), null);
+      }
       assert.equal(q.get('client_secret'), null);
       state = q.get('state');
     });
