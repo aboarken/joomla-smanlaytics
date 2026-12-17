@@ -59,12 +59,21 @@ class ExportController extends BaseController
 
         if ($this->format() === 'xlsx') {
             $sections = array_merge($builder->build('overview', $filter), [$daily]);
-            $this->send($name . '.xlsx', XlsxWriter::build($this->sheets($sections)), self::XLSX);
+            $this->sendWorkbook($name . '.xlsx', $sections);
 
             return;
         }
 
-        $this->send($name . '.csv', CsvWriter::build(array_merge([$daily['head']], $daily['rows'])), self::CSV);
+        $this->sendHeaders($name . '.csv', self::CSV, null);
+        $out = fopen('php://output', 'wb');
+
+        if ($out === false) {
+            throw new \RuntimeException('Cannot write the export.');
+        }
+
+        CsvWriter::stream($this->withHead($daily), $out);
+        fclose($out);
+        $this->app->close();
     }
 
     /**
@@ -88,7 +97,7 @@ class ExportController extends BaseController
         $name     = 'smanlaytics-' . $slug . '-' . $filter->startDate() . '-' . $filter->endDate();
 
         if ($this->format() === 'xlsx') {
-            $this->send($name . '.xlsx', XlsxWriter::build($this->sheets($sections)), self::XLSX);
+            $this->sendWorkbook($name . '.xlsx', $sections);
 
             return;
         }
@@ -108,7 +117,7 @@ class ExportController extends BaseController
     /**
      * The filter of a saved report, in the administrator's time zone.
      */
-    public function reportFilter(object $report): AnalyticsFilter
+    private function reportFilter(object $report): AnalyticsFilter
     {
         $config = json_decode((string) $report->config, true);
         $app    = $this->app;
@@ -147,11 +156,22 @@ class ExportController extends BaseController
     }
 
     /**
-     * @param   list<array{title: string, head: list<string>, rows: list<list<string|int|float|null>>}>  $sections
+     * @param   array{head: list<string>, rows: iterable<list<string|int|float|null>>}  $section
      *
-     * @return  array<string, list<list<string|int|float|null>>>
+     * @return  \Generator<int, list<string|int|float|null>>
      */
-    private function sheets(array $sections): array
+    private function withHead(array $section): \Generator
+    {
+        yield $section['head'];
+        yield from $section['rows'];
+    }
+
+    /**
+     * Writes the workbook to a temporary file and sends it.
+     *
+     * @param   list<array{title: string, head: list<string>, rows: iterable<list<string|int|float|null>>}>  $sections
+     */
+    private function sendWorkbook(string $filename, array $sections): void
     {
         $sheets = [];
 
@@ -162,26 +182,58 @@ class ExportController extends BaseController
                 $title .= ' ';
             }
 
-            $sheets[$title] = array_merge([$section['head']], $section['rows']);
+            $sheets[$title] = $this->withHead($section);
         }
 
-        return $sheets;
+        $path = tempnam(sys_get_temp_dir(), 'smx');
+
+        if ($path === false) {
+            throw new \RuntimeException('Cannot create a temporary file for the export.');
+        }
+
+        try {
+            XlsxWriter::write($sheets, $path);
+            $this->sendHeaders($filename, self::XLSX, (int) filesize($path));
+            readfile($path);
+        } finally {
+            @unlink($path);
+        }
+
+        $this->app->close();
     }
 
     private function send(string $filename, string $body, string $type): void
+    {
+        $this->sendHeaders($filename, $type, \strlen($body));
+        echo $body;
+        $this->app->close();
+    }
+
+    /**
+     * The file name is built from fixed text, dates and [a-z0-9-] only, so it cannot break the header.
+     */
+    private function sendHeaders(string $filename, string $type, ?int $length): void
     {
         $app = $this->app;
 
         if (!$app instanceof CMSApplication) {
             throw new \RuntimeException('Exports need the administrator application.');
         }
+
         $app->setHeader('Content-Type', $type, true);
         $app->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"', true);
-        $app->setHeader('Content-Length', (string) \strlen($body), true);
+
+        if ($length !== null) {
+            $app->setHeader('Content-Length', (string) $length, true);
+        }
+
         $app->setHeader('Cache-Control', 'no-store, private', true);
         $app->setHeader('X-Content-Type-Options', 'nosniff', true);
         $app->sendHeaders();
-        echo $body;
-        $app->close();
+
+        // Send rows as they are produced instead of collecting them in output buffers.
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
     }
 }

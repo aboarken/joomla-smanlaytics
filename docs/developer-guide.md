@@ -79,6 +79,7 @@ Analytics (`Service/Analytics`, `Service/Export`, `Helper`):
 - `ReportBuilder` turns a report type and filter into titled tables; the print view, CSV and Excel all use the same tables. `CsvWriter` (BOM, RFC 4180, formula neutralisation) and `XlsxWriter` (inline strings only, so no formulas; built with `Joomla\Archive\Zip`) write the files. `ExportController` checks the form token and the *Export Reports* permission.
 - `Helper\ChartBuilder` produces the display data for `layouts/chart.php` (chart definition plus the same numbers as a table); `layouts/filters.php` is the shared filter bar. `media/js/charts.js` only draws what the page passes in `Joomla.getOptions('com_smanlaytics.charts')`.
 - Chart colours are CSS custom properties in `media/css/admin.css`, one fixed slot per platform (`Helper\Presentation::PLATFORM_SLOTS`). The light and dark steps were checked with a palette validator (lightness band, chroma, colour-vision-deficiency separation of adjacent slots, contrast) against white and Atum's dark surfaces #212529 and #0f151d: all checks pass in dark mode; in light mode four slots are below 3:1 contrast against white, which is why every chart has a legend (two or more series) and a table view.
+- A plugin in `pkg_smanlaytics.xml` is identified by its element in the `id` attribute (`<file type="plugin" id="youtube" group="smanlaytics">`); Joomla uses it to find the plugin when the package is uninstalled.
 - Inside a subquery that is embedded as text, use inlined integer lists instead of `whereIn()`/`bind()`: bound values of a subquery object are lost when it is cast to a string.
 
 `AccountService` creates the OAuth state manager lazily, because scheduled tasks can run from the CLI, which has no session.
@@ -141,6 +142,10 @@ DB_EXEC="docker exec jdb mysql -N -ujoomla -pjoomla joomla -e" CONTAINER=j6 JOOM
 ## Analytics end-to-end test
 
 `tests/e2e/analytics-flow.cjs` connects two stub accounts, synchronises them, and checks the Overview totals, account counts, growth and engagement rate against the fixture formula, the chart definitions (gaps, carried-forward followers, colours), table views, filters and custom dates, the Analytics and Content Performance screens, CSV and Excel downloads (opened with openpyxl), the token check, formula neutralisation, saved reports and the print view, audience breakdowns, cache invalidation and dark mode. Same environment as the synchronisation test; `SHOTS=<dir>` saves screenshots, `KEEP=1` leaves the data in place.
+
+## Security regression test
+
+`tests/e2e/connect-security.cjs` covers the findings of the Phase 7 security review: account selections bound to the session that signed in, pending accounts, accounts of other authorizations not taken over, edit-layout bypass and non-routable helpers. Same environment as the OAuth test.
 
 ## Browser smoke test
 

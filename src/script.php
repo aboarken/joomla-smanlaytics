@@ -81,6 +81,8 @@ return new class () implements ServiceProviderInterface {
                     $this->removeFiles();
 
                     if ($type === 'uninstall') {
+                        $this->removeScheduledTasks();
+
                         return true;
                     }
 
@@ -108,6 +110,25 @@ return new class () implements ServiceProviderInterface {
                     }
 
                     return true;
+                }
+
+                /**
+                 * Deletes the scheduled tasks of this package; without the task plugin they could not run.
+                 */
+                private function removeScheduledTasks(): void
+                {
+                    $db      = $this->getDatabase();
+                    $pattern = 'smanlaytics.%';
+                    $query   = $db->createQuery()
+                        ->delete($db->quoteName('#__scheduler_tasks'))
+                        ->where($db->quoteName('type') . ' LIKE :pattern')
+                        ->bind(':pattern', $pattern);
+
+                    try {
+                        $db->setQuery($query)->execute();
+                    } catch (\RuntimeException) {
+                        // The Task Scheduler may have been removed; nothing to clean up then.
+                    }
                 }
 
                 /**

@@ -29,24 +29,99 @@ use Joomla\Archive\Zip;
 final class XlsxWriter
 {
     /**
-     * @param   array<string, list<list<string|int|float|null>>>  $sheets  Sheet name => rows (first row: header).
+     * @param   array<string, iterable<list<string|int|float|null>>>  $sheets  Sheet name => rows (first row: header).
      */
     public static function build(array $sheets): string
+    {
+        $path = self::tempFile();
+
+        try {
+            self::write($sheets, $path);
+
+            return (string) file_get_contents($path);
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    /**
+     * Writes the workbook to a file. Worksheets are written row by row to temporary files, so large
+     * exports do not have to fit in memory; they are zipped with ZipArchive where available.
+     *
+     * @param   array<string, iterable<list<string|int|float|null>>>  $sheets
+     */
+    public static function write(array $sheets, string $path): void
     {
         if (!$sheets) {
             $sheets = ['Sheet1' => [['']]];
         }
 
-        $names   = [];
-        $files   = [];
-        $index   = 0;
+        $names      = [];
+        $sheetFiles = [];
+        $index      = 0;
 
-        foreach ($sheets as $name => $rows) {
-            $index++;
-            $names[$index] = self::sheetName((string) $name, $names);
-            $files[]       = ['name' => 'xl/worksheets/sheet' . $index . '.xml', 'data' => self::sheet($rows)];
+        try {
+            foreach ($sheets as $name => $rows) {
+                $index++;
+                $names[$index]      = self::sheetName((string) $name, $names);
+                $sheetFiles[$index] = self::tempFile();
+                self::writeSheet($rows, $sheetFiles[$index]);
+            }
+
+            $parts = self::parts($names);
+
+            if (class_exists(\ZipArchive::class)) {
+                $zip = new \ZipArchive();
+
+                if ($zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+                    throw new \RuntimeException('The workbook could not be written.');
+                }
+
+                foreach ($parts as $name => $data) {
+                    $zip->addFromString($name, $data);
+                }
+
+                foreach ($sheetFiles as $i => $file) {
+                    $zip->addFile($file, 'xl/worksheets/sheet' . $i . '.xml');
+                }
+
+                if (!$zip->close()) {
+                    throw new \RuntimeException('The workbook could not be written.');
+                }
+
+                return;
+            }
+
+            $time  = time();
+            $files = [];
+
+            foreach ($sheetFiles as $i => $file) {
+                $files[] = ['name' => 'xl/worksheets/sheet' . $i . '.xml', 'data' => (string) file_get_contents($file), 'time' => $time];
+            }
+
+            foreach ($parts as $name => $data) {
+                $files[] = ['name' => $name, 'data' => $data, 'time' => $time];
+            }
+
+            if (!(new Zip())->create($path, $files)) {
+                throw new \RuntimeException('The workbook could not be written.');
+            }
+        } finally {
+            foreach ($sheetFiles as $file) {
+                @unlink($file);
+            }
         }
+    }
 
+    /**
+     * The package parts other than the worksheets.
+     *
+     * @param   array<int, string>  $names
+     *
+     * @return  array<string, string>
+     */
+    private static function parts(array $names): array
+    {
         $sheetEntries = '';
         $relEntries   = '';
         $typeEntries  = '';
@@ -59,52 +134,47 @@ final class XlsxWriter
 
         $stylesId = \count($names) + 1;
 
-        $files[] = ['name' => '[Content_Types].xml', 'data' => self::XML
-            . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-            . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-            . '<Default Extension="xml" ContentType="application/xml"/>'
-            . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
-            . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
-            . $typeEntries . '</Types>'];
-        $files[] = ['name' => '_rels/.rels', 'data' => self::XML
-            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-            . '<Relationship Id="rId1" Type="' . self::REL . 'officeDocument" Target="xl/workbook.xml"/>'
-            . '</Relationships>'];
-        $files[] = ['name' => 'xl/workbook.xml', 'data' => self::XML
-            . '<workbook xmlns="' . self::MAIN . '" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<sheets>' . $sheetEntries . '</sheets></workbook>'];
-        $files[] = ['name' => 'xl/_rels/workbook.xml.rels', 'data' => self::XML
-            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' . $relEntries
-            . '<Relationship Id="rId' . $stylesId . '" Type="' . self::REL . 'styles" Target="styles.xml"/>'
-            . '</Relationships>'];
-        $files[] = ['name' => 'xl/styles.xml', 'data' => self::XML
-            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
-            . '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
-            . '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
-            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-            . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
-            . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
-            . '</styleSheet>'];
+        return [
+            '[Content_Types].xml' => self::XML
+                . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                . '<Default Extension="xml" ContentType="application/xml"/>'
+                . '<Override PartName="/xl/workbook.xml" ContentType="' . self::OOXML . 'sheet.main+xml"/>'
+                . '<Override PartName="/xl/styles.xml" ContentType="' . self::OOXML . 'styles+xml"/>'
+                . $typeEntries . '</Types>',
+            '_rels/.rels' => self::XML
+                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                . '<Relationship Id="rId1" Type="' . self::REL . 'officeDocument" Target="xl/workbook.xml"/>'
+                . '</Relationships>',
+            'xl/workbook.xml' => self::XML
+                . '<workbook xmlns="' . self::MAIN . '" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                . '<sheets>' . $sheetEntries . '</sheets></workbook>',
+            'xl/_rels/workbook.xml.rels' => self::XML
+                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' . $relEntries
+                . '<Relationship Id="rId' . $stylesId . '" Type="' . self::REL . 'styles" Target="styles.xml"/>'
+                . '</Relationships>',
+            'xl/styles.xml' => self::XML
+                . '<styleSheet xmlns="' . self::MAIN . '">'
+                . '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+                . '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+                . '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+                . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+                . '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+                . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
+                . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+                . '</styleSheet>',
+        ];
+    }
 
+    private static function tempFile(): string
+    {
         $path = tempnam(sys_get_temp_dir(), 'smx');
 
         if ($path === false) {
             throw new \RuntimeException('Cannot create a temporary file for the export.');
         }
 
-        try {
-            $time = time();
-
-            if (!(new Zip())->create($path, array_map(static fn (array $f): array => $f + ['time' => $time], $files))) {
-                throw new \RuntimeException('The workbook could not be written.');
-            }
-
-            return (string) file_get_contents($path);
-        } finally {
-            @unlink($path);
-        }
+        return $path;
     }
 
     private const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
@@ -114,19 +184,29 @@ final class XlsxWriter
     private const OOXML = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
 
     /**
-     * @param   list<list<string|int|float|null>>  $rows
+     * @param   iterable<list<string|int|float|null>>  $rows
      */
-    private static function sheet(array $rows): string
+    private static function writeSheet(iterable $rows, string $file): void
     {
-        $data = '';
+        $out = fopen($file, 'wb');
 
-        foreach ($rows as $r => $row) {
-            $rowNumber = $r + 1;
-            $data     .= '<row r="' . $rowNumber . '">';
+        if ($out === false) {
+            throw new \RuntimeException('Cannot write a temporary worksheet.');
+        }
+
+        fwrite($out, self::XML . '<worksheet xmlns="' . self::MAIN . '">'
+            . '<sheetViews><sheetView workbookViewId="0">'
+            . '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>');
+
+        $r = 0;
+
+        foreach ($rows as $row) {
+            $rowNumber = ++$r;
+            $data      = '<row r="' . $rowNumber . '">';
 
             foreach (array_values($row) as $c => $value) {
                 $ref   = self::column($c) . $rowNumber;
-                $style = $r === 0 ? ' s="1"' : '';
+                $style = $rowNumber === 1 ? ' s="1"' : '';
 
                 if ((\is_int($value) || \is_float($value)) && is_finite((float) $value)) {
                     $data .= '<c r="' . $ref . '"' . $style . '><v>' . $value . '</v></c>';
@@ -136,14 +216,11 @@ final class XlsxWriter
                 }
             }
 
-            $data .= '</row>';
+            fwrite($out, $data . '</row>');
         }
 
-        return self::XML
-            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<sheetViews><sheetView workbookViewId="0">'
-            . '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-            . '<sheetData>' . $data . '</sheetData></worksheet>';
+        fwrite($out, '</sheetData></worksheet>');
+        fclose($out);
     }
 
     /**

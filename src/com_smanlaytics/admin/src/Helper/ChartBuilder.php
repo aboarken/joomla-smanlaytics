@@ -26,6 +26,49 @@ use Joomla\CMS\Language\Text;
 final class ChartBuilder
 {
     /**
+     * Lines per chart: the validated palette has eight distinguishable colours.
+     */
+    private const MAX_SERIES = 8;
+
+    /**
+     * Keeps the largest series and folds the rest into one "Other" line (summed per day). Rates
+     * cannot be summed, so for them the rest is left out of the chart (the table still lists it).
+     *
+     * @param   list<array{label: string, slot: int, data: list<float|null>}>  $datasets
+     *
+     * @return  list<array{label: string, slot: int, data: list<float|null>, other?: bool}>
+     */
+    private static function fold(array $datasets, string $kind): array
+    {
+        if (\count($datasets) <= self::MAX_SERIES) {
+            return $datasets;
+        }
+
+        usort($datasets, static fn (array $a, array $b): int => array_sum(array_filter($b['data'], 'is_numeric'))
+            <=> array_sum(array_filter($a['data'], 'is_numeric')));
+
+        if ($kind === 'ratio') {
+            return \array_slice($datasets, 0, self::MAX_SERIES);
+        }
+
+        $kept  = \array_slice($datasets, 0, self::MAX_SERIES - 1);
+        $rest  = \array_slice($datasets, self::MAX_SERIES - 1);
+        $other = array_fill(0, \count($rest[0]['data']), null);
+
+        foreach ($rest as $d) {
+            foreach ($d['data'] as $i => $v) {
+                if ($v !== null) {
+                    $other[$i] = ($other[$i] ?? 0.0) + $v;
+                }
+            }
+        }
+
+        $kept[] = ['label' => Text::sprintf('COM_SMANLAYTICS_CHART_OTHER_N', \count($rest)), 'slot' => 0, 'data' => $other, 'other' => true];
+
+        return $kept;
+    }
+
+    /**
      * Line chart of a daily series (AnalyticsService::series()).
      *
      * @param   array{dates: list<string>, kind: string,
@@ -52,11 +95,14 @@ final class ChartBuilder
             $head[] = $name;
         }
 
-        // Several accounts of one platform share its colour; give them the next free slots instead,
-        // in a fixed order, so lines stay distinguishable.
-        if (\count($datasets) > 1 && \count(array_unique(array_column($datasets, 'slot'))) < \count($datasets)) {
-            foreach ($datasets as $i => &$d) {
-                $d['slot'] = $i < 8 ? $i + 1 : 0;
+        // The table lists every series; the chart shows at most MAX_SERIES distinguishable lines.
+        $chartSets = self::fold($datasets, $series['kind']);
+
+        // Several accounts of one platform share its colour; give them the slots in a fixed order
+        // instead, so lines stay distinguishable. "Other" stays neutral.
+        if (\count($chartSets) > 1 && \count(array_unique(array_column($chartSets, 'slot'))) < \count($chartSets)) {
+            foreach ($chartSets as $i => &$d) {
+                $d['slot'] = !empty($d['other']) ? 0 : $i + 1;
             }
             unset($d);
         }
@@ -77,7 +123,7 @@ final class ChartBuilder
             'id'    => $id,
             'title' => $title,
             'note'  => $note,
-            'spec'  => ['type' => 'line', 'labels' => $labels, 'datasets' => $datasets, 'percent' => $percent],
+            'spec'  => ['type' => 'line', 'labels' => $labels, 'datasets' => $chartSets, 'percent' => $percent],
             'table' => ['head' => $head, 'rows' => $rows],
         ];
     }

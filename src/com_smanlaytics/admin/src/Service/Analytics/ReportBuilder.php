@@ -91,34 +91,12 @@ final class ReportBuilder
     }
 
     /**
-     * Every stored value in long format, for data exports.
+     * Every stored value in long format, for data exports. Rows are produced one at a time.
      *
-     * @return  array{title: string, head: list<string>, rows: list<list<string|int|float|null>>}
+     * @return  array{title: string, head: list<string>, rows: iterable<list<string|int|float|null>>}
      */
     public function dailyLong(AnalyticsFilter $filter): array
     {
-        $accounts = $this->analytics->accounts($filter);
-        $rows     = [];
-
-        foreach ($this->analytics->dailyRows($filter) as $r) {
-            $account = $accounts[(int) $r->account_id] ?? null;
-
-            if ($account === null) {
-                continue;
-            }
-
-            $rows[] = [
-                substr((string) $r->metric_date, 0, 10),
-                Presentation::platformLabel($account['provider']),
-                $account['name'],
-                (string) $r->metric_key,
-                Presentation::metricLabel((string) $r->metric_key),
-                (float) $r->value,
-                (string) $r->kind,
-                (string) $r->origin,
-            ];
-        }
-
         return [
             'title' => Text::_('COM_SMANLAYTICS_REPORT_SECTION_DAILY_DATA'),
             'head'  => [
@@ -131,8 +109,39 @@ final class ReportBuilder
                 Text::_('COM_SMANLAYTICS_HEADING_KIND'),
                 Text::_('COM_SMANLAYTICS_HEADING_ORIGIN'),
             ],
-            'rows'  => $rows,
+            'rows'  => $this->dailyLongRows($filter),
         ];
+    }
+
+    /**
+     * @return  \Generator<int, list<string|float>>
+     */
+    private function dailyLongRows(AnalyticsFilter $filter): \Generator
+    {
+        $accounts  = $this->analytics->accounts($filter);
+        $platforms = [];
+        $labels    = [];
+
+        foreach ($this->analytics->dailyRows($filter) as $r) {
+            $account = $accounts[(int) $r->account_id] ?? null;
+
+            if ($account === null) {
+                continue;
+            }
+
+            $key = (string) $r->metric_key;
+
+            yield [
+                substr((string) $r->metric_date, 0, 10),
+                $platforms[$account['provider']] ??= Presentation::platformLabel($account['provider']),
+                $account['name'],
+                $key,
+                $labels[$key] ??= Presentation::metricLabel($key),
+                (float) $r->value,
+                (string) $r->kind,
+                (string) $r->origin,
+            ];
+        }
     }
 
     /**

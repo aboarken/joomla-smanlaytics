@@ -38,7 +38,8 @@ foreach ($pkgManifest->files->file as $file) {
 
     $dir = match ($type) {
         'component' => $src . '/' . $id,
-        'plugin'    => $src . '/plugins/' . $file['group'] . '/' . preg_replace('/^plg_[a-z]+_/', '', $id),
+        // For plugins the id is the plugin element (Joomla uses it to find the plugin on uninstall).
+        'plugin'    => $src . '/plugins/' . $file['group'] . '/' . $id,
         default     => throw new RuntimeException("Unsupported child type $type"),
     };
 

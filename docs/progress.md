@@ -8,7 +8,7 @@
 | 4 Platform integrations | 🔄 9 of 10 built | YouTube, Facebook Pages, Instagram, Threads, LinkedIn, Pinterest, TikTok, X and Snapchat (paid) built, *Experimental*, waiting for live validation. **Reddit on hold**: its current documentation could not be read ([providers/reddit.md](providers/reddit.md)) |
 | 5 Analytics engine | ✅ Done, 0.9.0 | Synchronisation service, scheduled tasks, Sync Now, rate-limit pauses and retries, retention. Dashboard caching moves to Phase 6 with the dashboard queries it caches |
 | 6 Visualization & reports | ✅ Done, 0.10.0 | Overview dashboard, Analytics explorer, Content Performance metrics and ranking, Audience Insights, saved reports, CSV/Excel export, printable reports (PDF through the browser, decision D3), caching |
-| 7 Release | Not started | |
+| 7 Release | ✅ Release candidate 1.0.0-rc1 | Security review and fixes, performance test, install/upgrade/uninstall test on both databases, documentation. Final 1.0.0 after live validation of the integrations |
 
 ## Phase 2 deliverables
 
@@ -139,3 +139,16 @@ Meta says newly created apps can't use "Instagram API with Instagram Login", and
 
 - Server-side PDF generation (dompdf) was not added; reports print to PDF from the browser, as agreed (D3).
 - A gauge (followers) has no value in a period without a snapshot. With daily synchronisation every day has one; a report for a period in which no synchronisation ran shows no follower value rather than an older one.
+
+## Phase 7: release candidate (1.0.0-rc1)
+
+- Independent security review of all controllers, models, templates, services and providers; findings fixed and covered by `tests/e2e/connect-security.cjs`.
+- Performance test with 50 accounts and a year of data; exports made streaming.
+- Lifecycle test on MySQL and PostgreSQL: uninstall leaves nothing behind, 0.2.0 → 1.0.0-rc1 gives the same schema as a fresh install, downgrades are refused.
+- `docs/troubleshooting.md`, `CHANGELOG.md`, README installation steps.
+
+### What is needed for 1.0.0
+
+1. Run each integration's validation checklist (`docs/providers/<platform>.md`) with a real developer app and test account, and record the results in the testing report. Integrations that pass lose the *Experimental* label.
+2. Reddit: obtain the current API documentation (see `docs/providers/reddit.md`).
+3. Optionally: test on MariaDB and PHP 8.4, and upload the package through the browser installer once.

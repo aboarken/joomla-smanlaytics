@@ -42,6 +42,11 @@ class HtmlView extends AbstractHtmlView
 
     public function display($tpl = null): void
     {
+        // The controller's edit task also checks this; the view checks again so it cannot be reached directly.
+        if (!$this->getCurrentUser()->authorise('smanlaytics.credentials.manage', 'com_smanlaytics')) {
+            throw new \Joomla\CMS\Access\Exception\NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+        }
+
         /** @var \Smanlaytics\Component\Smanlaytics\Administrator\Model\PlatformModel $model */
         $model      = $this->getModel();
         $this->form = $model->getForm();

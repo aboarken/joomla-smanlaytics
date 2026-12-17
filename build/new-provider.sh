@@ -17,7 +17,7 @@ cp "$dst/language/en-GB/plg_smanlaytics_$key.sys.ini" "$dst/language/en-GB/plg_s
 php -r '
 [$_, $root, $key, $class] = $argv;
 $p = "$root/src/pkg_smanlaytics.xml"; $s = file_get_contents($p);
-$s = str_replace("\t</files>", "\t\t<file type=\"plugin\" id=\"plg_smanlaytics_$key\" group=\"smanlaytics\">plg_smanlaytics_$key.zip</file>\n\t</files>", $s);
+$s = str_replace("\t</files>", "\t\t<file type=\"plugin\" id=\"$key\" group=\"smanlaytics\">plg_smanlaytics_$key.zip</file>\n\t</files>", $s);
 file_put_contents($p, $s);
 $p = "$root/src/script.php"; $s = file_get_contents($p);
 $s = preg_replace("/(BUNDLED_PLUGINS = \[[^\]]*)\]/", "$1, \x27$key\x27]", $s, 1);

@@ -26,17 +26,37 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Service\Export;
 final class CsvWriter
 {
     /**
-     * @param   list<list<string|int|float|null>>  $rows  The first row is the header.
+     * @param   iterable<list<string|int|float|null>>  $rows  The first row is the header.
      */
-    public static function build(array $rows): string
+    public static function build(iterable $rows): string
     {
-        $out = "\xEF\xBB\xBF";
+        $handle = fopen('php://temp', 'w+b');
 
-        foreach ($rows as $row) {
-            $out .= implode(',', array_map([self::class, 'cell'], $row)) . "\r\n";
+        if ($handle === false) {
+            throw new \RuntimeException('Cannot open a buffer for the CSV export.');
         }
 
+        self::stream($rows, $handle);
+        rewind($handle);
+        $out = (string) stream_get_contents($handle);
+        fclose($handle);
+
         return $out;
+    }
+
+    /**
+     * Writes rows one by one, so large exports do not have to fit in memory.
+     *
+     * @param   iterable<list<string|int|float|null>>  $rows
+     * @param   resource                               $handle
+     */
+    public static function stream(iterable $rows, $handle): void
+    {
+        fwrite($handle, "\xEF\xBB\xBF");
+
+        foreach ($rows as $row) {
+            fwrite($handle, implode(',', array_map([self::class, 'cell'], $row)) . "\r\n");
+        }
     }
 
     public static function cell(string|int|float|null $value): string

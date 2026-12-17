@@ -274,6 +274,11 @@ final class AccountService
     {
         $account = $this->loadAccount($accountId);
 
+        // Pending accounts are activated only by choosing them after signing in.
+        if ($account->status === self::STATUS_PENDING) {
+            return new ConnectionStatus(false, Text::_('COM_SMANLAYTICS_ERROR_ACCOUNT_PENDING'));
+        }
+
         try {
             [$provider, $app, $context] = $this->getAccountContext($accountId);
             $status = $provider->validateConnection($app, $context);
@@ -575,6 +580,13 @@ final class AccountService
             'modified_by'   => $userId,
         ];
 
+        // An account of another, working authorization stays there: connecting must not take over (and
+        // possibly revoke) another administrator's authorization. A broken one (reauthorisation required)
+        // is replaced, so an account can be recovered with a different login.
+        if ($existing && (int) $existing->connection_id !== $connectionId && !$this->connectionIsBroken((int) $existing->connection_id)) {
+            return false;
+        }
+
         if ($existing) {
             $oldConnections[(int) $existing->connection_id] = true;
             $row = (object) ($fields + ['id' => (int) $existing->id]);
@@ -615,6 +627,19 @@ final class AccountService
         }
 
         return $isNew;
+    }
+
+    private function connectionIsBroken(int $connectionId): bool
+    {
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName('status'))
+            ->from($this->db->quoteName('#__smanlaytics_connections'))
+            ->where($this->db->quoteName('id') . ' = :id')
+            ->bind(':id', $connectionId, ParameterType::INTEGER);
+        $status = $this->db->setQuery($query)->loadResult();
+
+        // A missing connection (deleted) counts as broken.
+        return $status === null || $status === false || $status === self::STATUS_REAUTH_REQUIRED;
     }
 
     private function setAccountStatus(int $accountId, string $status, string $errorCode, string $errorMessage): void

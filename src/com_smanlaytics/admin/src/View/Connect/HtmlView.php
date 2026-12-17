@@ -11,7 +11,9 @@
 namespace Smanlaytics\Component\Smanlaytics\Administrator\View\Connect;
 
 use Joomla\CMS\Access\Exception\NotAllowed;
+use Joomla\CMS\Application\CMSWebApplicationInterface;
 use Joomla\CMS\Factory;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PendingSelection;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Toolbar\Toolbar;
 use Smanlaytics\Component\Smanlaytics\Administrator\View\AbstractHtmlView;
@@ -51,7 +53,13 @@ class HtmlView extends AbstractHtmlView
         $model = $this->getModel();
 
         if ($this->getLayout() === 'select') {
-            $this->connectionId   = Factory::getApplication()->getInput()->getInt('connection', 0);
+            $app                = Factory::getApplication();
+            $this->connectionId = $app->getInput()->getInt('connection', 0);
+
+            if (!$app instanceof CMSWebApplicationInterface || !PendingSelection::isAllowed($app->getSession(), $this->connectionId)) {
+                throw new NotAllowed(Text::_('COM_SMANLAYTICS_ERROR_SELECTION_NOT_YOURS'), 403);
+            }
+
             $this->pending        = $model->getPendingAccounts($this->connectionId);
             $this->connectionName = $model->getConnectionName($this->connectionId);
         } else {

@@ -15,6 +15,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Router\Route;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PendingSelection;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -100,6 +101,8 @@ class OauthController extends BaseController
         }
 
         if ($result->pendingAccounts > 0) {
+            // Only this session may choose among the accounts found by this sign-in.
+            PendingSelection::allow($this->session(), $result->connectionId);
             $this->setRedirect(Route::_('index.php?option=com_smanlaytics&view=connect&layout=select&connection=' . $result->connectionId, false));
 
             return;
@@ -123,8 +126,21 @@ class OauthController extends BaseController
         $this->authorise();
 
         $connectionId = $this->input->post->getInt('connection', 0);
-        $selected     = array_values(array_filter(array_map('intval', (array) $this->input->post->get('cid', [], 'array'))));
-        $count        = $this->smanlaytics()->getAccountService()->confirmPending($connectionId, $selected);
+        $session      = $this->session();
+
+        if (!PendingSelection::isAllowed($session, $connectionId)) {
+            $this->setRedirect(
+                Route::_('index.php?option=com_smanlaytics&view=accounts', false),
+                Text::_('COM_SMANLAYTICS_ERROR_SELECTION_NOT_YOURS'),
+                'error'
+            );
+
+            return;
+        }
+
+        $selected = array_values(array_filter(array_map('intval', (array) $this->input->post->get('cid', [], 'array'))));
+        $count    = $this->smanlaytics()->getAccountService()->confirmPending($connectionId, $selected);
+        PendingSelection::forget($session, $connectionId);
 
         $this->setRedirect(
             Route::_('index.php?option=com_smanlaytics&view=accounts', false),
@@ -146,5 +162,14 @@ class OauthController extends BaseController
         $args = array_map(static fn ($arg): string => htmlspecialchars((string) $arg, ENT_QUOTES, 'UTF-8'), $e->args);
 
         $this->setRedirect(Route::_($url, false), Text::sprintf($e->getMessage(), ...$args), 'error');
+    }
+
+    private function session(): \Joomla\Session\SessionInterface
+    {
+        if (!$this->app instanceof \Joomla\CMS\Application\CMSWebApplicationInterface) {
+            throw new \RuntimeException('Connecting accounts needs a web session.');
+        }
+
+        return $this->app->getSession();
     }
 }

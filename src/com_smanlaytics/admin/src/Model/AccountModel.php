@@ -38,7 +38,15 @@ class AccountModel extends AdminModel
      */
     public function getForm($data = [], $loadData = true)
     {
-        return $this->loadForm('com_smanlaytics.account', 'account', ['control' => 'jform', 'load_data' => $loadData]);
+        $form = $this->loadForm('com_smanlaytics.account', 'account', ['control' => 'jform', 'load_data' => $loadData]);
+
+        // As in core components: without "Edit State" the published field can be seen but not changed.
+        if ($form && !$this->canEditState((object) [])) {
+            $form->setFieldAttribute('state', 'disabled', 'true');
+            $form->setFieldAttribute('state', 'filter', 'unset');
+        }
+
+        return $form;
     }
 
     /**

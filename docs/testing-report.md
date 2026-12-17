@@ -269,3 +269,75 @@ One Pinterest unit test had a wrong expectation: a range clamped to 90 days fits
 - **Ratios were all shown as percentages**: average view duration (seconds), Instagram Reels watch time (milliseconds) and YouTube view percentage (already ×100) are now shown in their own units; only fractional rates are shown as percentages.
 - **Chart readability** (found in the screenshot review): duplicate axis labels from compact notation (8.4k, 8.4k); a single day between two gaps was invisible; line charts were forced to start at zero, flattening follower changes.
 - **Overview account counts** used all accounts instead of the accounts selected by the filter.
+
+## Phase 7: release candidate (version 1.0.0-rc1), 2026-12-17
+
+### Security
+
+An independent review read every controller, model, view, template, layout, service and provider, compared against the Joomla 6.2.2 source. It found no issue exploitable without a logged-in administrator. Findings and outcome:
+
+| # | Finding | Outcome |
+|---|---|---|
+| 1 | The account selection after signing in was addressed by a sequential number: another administrator with the Connect permission could view, confirm or discard it (and so remove and revoke that sign-in), activate pending accounts through Test Connection, or take over accounts of another working authorization by connecting with their own platform login | Fixed: the selection is bound to the session that signed in; Test Connection refuses pending accounts; accounts of a working authorization are not moved (only those of a broken one are). Tested in `connect-security.cjs` |
+| 2 | The account form let a user with *Edit* but not *Edit State* change the published state | Fixed: the field is disabled and filtered, as in core components |
+| 3 | The check that edit forms are opened through their edit task could be bypassed with `layout=_:edit` (the same pattern exists in core) | Fixed: the layout is normalised like the view does it, and the platform and account edit views check permissions themselves. Tested |
+| 4 | A public helper of the export controller was routable as a task (no effect beyond an error) | Fixed: made private. Tested |
+| 5 | Platform error texts are shown to all component users, while the log needs *View Logs* | Accepted: the texts are escaped and pass through the log sanitiser; they are needed to act on account errors |
+| 6 | Meta (Facebook, Instagram) and Threads requests carry the access token as a query parameter | Kept: this is how Meta's and Threads' documentation specify it. Requests are HTTPS-only, URLs are never logged, and the log sanitiser removes `access_token=` values |
+
+Areas the review found without issue: CSRF and permission checks on every task, SQL (all values bound or quoted, ordering whitelisted), output escaping (including links and chart data), secret handling (write-only client secret, encrypted tokens bound to their account, sanitised logs), outgoing requests (HTTPS, per-platform host allowlist, no redirects followed, provider paging links checked), export file names and formula neutralisation, OAuth state and PKCE, installer scripts.
+
+### Performance
+
+Synthetic data (removed afterwards): 50 accounts, 365 days × 15 metrics (273,750 daily values), 25,000 posts, 375,000 post captures; MySQL 8.0, PHP 8.3 with `memory_limit` 128 MB, Docker on a shared machine.
+
+| Screen or action | Without cache | Cached |
+|---|---|---|
+| Overview, last 30 days | 0.56 s | 0.19 s |
+| Overview, last 90 days | 0.60–0.79 s | 0.18 s |
+| Overview, 365 days | 1.0 s | 0.21 s |
+| Analytics, 365 days per platform | 1.1 s | 0.16 s |
+| Analytics, 90 days per account (50 accounts) | 0.48 s | 0.20 s |
+| Content Performance, ranked (25,000 posts) | 0.36 s | 0.39 s |
+| CSV export, 365 days (273,750 rows, 24 MB) | 1.5 s | |
+| Excel export, 365 days (273,751 rows, 7.2 MB) | 8.7 s | |
+
+Daily metric queries use the primary key (`account_id, metric_key, metric_date`) as a range scan. **Defect found:** the first export of this data ran out of memory (128 MB), because all rows were collected in arrays; exports now stream (CSV row by row, Excel sheets written to temporary files), and the full workbook was verified to contain all rows. **Readability:** a chart with 50 accounts now shows the seven largest and "Other"; its table lists all 50.
+
+### Install, upgrade and uninstall
+
+On both databases (Joomla 6.2.2 CLI installer, the same installer code as the browser upload):
+
+| Step | MySQL 8.0 | PostgreSQL 16 |
+|---|---|---|
+| Uninstall: no tables, extension records, menu items, assets, action-log entry or files left (the test-only stub plugin excepted) | Pass | Pass |
+| Install 0.2.0, then upgrade directly to 1.0.0-rc1: all update scripts run, schema 1.0.0-rc1, all plugins enabled | Pass | Pass |
+| Upgraded schema identical to a fresh install (129 columns; indexes 51 / 28 entries) | Pass | Pass |
+| Installing 0.2.0 over 1.0.0-rc1 refused | Pass | Pass |
+| Scheduled tasks of the package removed on uninstall, core tasks kept | Pass | |
+
+**Defect found:** uninstalling the package left all plugins installed, because the package manifest named plugins `plg_smanlaytics_<name>`, while Joomla identifies a plugin in a package by its element (`<name>`). Fixed; existing installations are fixed by updating, because the uninstall reads the installed copy of the manifest.
+
+### Final regression (1.0.0-rc1)
+
+| Suite | MySQL | PostgreSQL |
+|---|---|---|
+| Unit tests (176 tests, 670 assertions), PHPCS, PHPStan level 6 | Pass | |
+| `connect-security.cjs` | 9/9 | 9/9 |
+| `analytics-flow.cjs` | 19/19 | 19/19 |
+| `sync-flow.cjs` | 15/15 | 15/15 |
+| `oauth-flow.cjs` | 27/27 | 27/27 |
+| `provider-connect.cjs` (9 platforms) | 36/36 | 36/36 |
+| `admin-smoke.cjs` (all screens and Options) | Pass | Pass |
+| PHP warnings, notices or errors in the server log during the runs | none | none |
+
+### Compatibility
+
+| Item | Status |
+|---|---|
+| Joomla 6.2.2 | Tested |
+| PHP 8.3 | Tested |
+| MySQL 8.0 / PostgreSQL 16 | Tested |
+| MariaDB, PHP 8.4, other Joomla 6.x | Not tested |
+| Upload through the browser installer | Not tested (the CLI installer runs the same installer code) |
+| Live platform APIs | **Not tested** for any integration; see each provider's validation checklist |

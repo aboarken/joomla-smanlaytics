@@ -1,0 +1,36 @@
+# Changelog
+
+All versions are development builds of `pkg_smanlaytics`. Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/providers/`).
+
+## 1.0.0-rc1 – release candidate
+- Security review findings fixed: account selections after signing in are tied to the session that signed in; pending accounts cannot be activated through Test Connection; connecting no longer takes over (and possibly revokes) accounts of another working authorization; edit forms check permissions in the view and cannot be opened with layout `_:edit`; the published state of accounts needs *Edit State*; an internal export helper is no longer routable.
+- Exports stream rows (a year of data for 50 accounts in under 2 s as CSV, under 10 s as Excel, within 128 MB).
+- Charts with more than eight series fold the rest into "Other"; the table lists all.
+- Uninstall removes all plugins and the package's scheduled tasks.
+- Troubleshooting guide.
+
+## 0.10.0 – visualisation, reports and exports
+- Overview dashboard, Analytics explorer, Content Performance metrics and ranking, Audience Insights.
+- Saved reports with print view (PDF through the browser), CSV and Excel export; streamed exports.
+- Kind-aware aggregation with account coverage; cached results; light/dark chart palette.
+- Fixed: package uninstall left the plugins installed; scheduled tasks are now removed on uninstall.
+
+## 0.9.0 – synchronisation engine, Snapchat Ads
+- Scheduled synchronisation, token refresh and clean-up tasks; Sync Now; rate-limit pauses; retries.
+- Snapchat Ads (paid data) provider. Reddit on hold (documentation not readable).
+
+## 0.8.0 – TikTok and X providers
+
+## 0.7.0 – LinkedIn Pages and Pinterest providers
+
+## 0.6.0 – Instagram and Threads providers
+
+## 0.5.0 – Facebook Pages provider
+
+## 0.4.0 – analytics data contract and YouTube provider
+
+## 0.3.0 – account management
+- OAuth 2.0 connect, reauthorise and disconnect with state and PKCE; encrypted token storage; audit logging.
+
+## 0.2.0 – component foundation
+- Installable package, database schema for MySQL and PostgreSQL, administrator screens, ACL.
