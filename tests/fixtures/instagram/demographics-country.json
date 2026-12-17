@@ -1,0 +1,1 @@
+{"data": [{"name": "follower_demographics", "period": "lifetime", "total_value": {"breakdowns": [{"dimension_keys": ["country"], "results": [{"dimension_values": ["DE"], "value": 120}, {"dimension_values": ["US"], "value": 80}]}]}}]}

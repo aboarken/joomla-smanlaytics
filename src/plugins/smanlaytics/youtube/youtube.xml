@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="smanlaytics" method="upgrade">
+	<name>plg_smanlaytics_youtube</name>
+	<author>Smanlaytics Project</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2026 Smanlaytics Project</copyright>
+	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
+	<version>1.0.0-rc3</version>
+	<description>PLG_SMANLAYTICS_YOUTUBE_XML_DESCRIPTION</description>
+	<namespace path="src">Smanlaytics\Plugin\Smanlaytics\Youtube</namespace>
+	<files>
+		<folder plugin="youtube">services</folder>
+		<folder>src</folder>
+	</files>
+	<languages>
+		<language tag="en-GB">language/en-GB/plg_smanlaytics_youtube.ini</language>
+		<language tag="en-GB">language/en-GB/plg_smanlaytics_youtube.sys.ini</language>
+	</languages>
+</extension>

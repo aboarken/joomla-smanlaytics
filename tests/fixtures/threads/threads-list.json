@@ -1,0 +1,4 @@
+{"data": [
+  {"id": "18000000000000002", "media_type": "TEXT_POST", "permalink": "https://www.threads.com/@example.threads/post/AbC", "text": "Hello Threads", "timestamp": "2026-12-02T18:00:00+0000", "is_quote_post": false},
+  {"id": "18000000000000001", "media_type": "REPOST_FACADE", "permalink": "https://www.threads.com/@other/post/XyZ", "timestamp": "2026-12-01T10:00:00+0000", "is_quote_post": false}
+], "paging": {"cursors": {"before": "BEFORE", "after": "AFTER"}}}

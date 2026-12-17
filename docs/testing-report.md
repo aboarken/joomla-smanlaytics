@@ -1,0 +1,353 @@
+# Testing and Compatibility Report
+
+## Phase 2: component foundation (version 0.2.0), 2026-12-16
+
+### Environment
+
+| Item | Version |
+|---|---|
+| Joomla | 6.2.2 (official Docker image `joomla:6-php8.3-apache`) |
+| PHP | 8.3.37 (native sodium) |
+| MySQL | 8.0.46 |
+| PostgreSQL | 16 |
+| Browser | Chromium (Playwright), headless |
+| Joomla settings | Debug on, error reporting *Maximum* |
+
+### Results
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| Install | Package installs through the Joomla CLI installer (same code path as Extension Manager) | Pass | Pass |
+| Install | All 11 tables created, schema version recorded, package/component rows, admin menu and submenu created | Pass | Pass |
+| Re-install | Same version installed over itself, data kept | Pass | Pass |
+| Update | 0.2.0 → 0.2.1 build with an extra index in `updates/<db>/0.2.1.sql`: schema version 0.2.1, index created, existing rows kept | Pass | Pass |
+| Downgrade | Installing 0.2.0 over 0.2.1 is refused | Pass (after fix, see below) | Pass |
+| Uninstall | No tables, `#__extensions`, `#__menu`, `#__assets` or orphan `#__schemas` rows, and no files or media left | Pass | Pass |
+| Screens | All 10 screens and Options: HTTP 200, correct page, no PHP messages, no untranslated keys, no console errors (empty and populated) | Pass | Pass |
+| Lists | Each sortable column ascending and descending, with a search filter, on all 5 list screens (38 combinations) | Pass | Pass |
+| Output escaping | Account name containing `<b>`, log message containing `<script>` shown as text | Pass | n/a |
+| URL safety | A stored `javascript:` permalink is not rendered as a link (only `https://` links are) | Pass | n/a |
+| ACL | Manager with default permissions is denied (Joomla default for third-party components) | Pass | n/a |
+| ACL | Manager granted `core.manage`: main screens open, Logs and Diagnostics denied (403) | Pass | n/a |
+| ACL | Manager also granted `smanlaytics.logs.view`: Logs and Diagnostics open | Pass | n/a |
+| ACL | `core.manage` explicitly denied overrides `smanlaytics.logs.view` | Pass | n/a |
+| Server logs | No PHP warnings, notices or deprecations from the component | Pass | Pass |
+| Static analysis | PHPCS PSR-12: no issues. PHPStan level 6 against Joomla 6.2.2 sources: no errors. | Pass | |
+
+The test rows used for the populated-screen tests were inserted directly into the test databases. They are not part of the extension and are never shipped.
+
+### Defects found and fixed during Phase 2
+
+1. **Installer scripts fatal on PHP 8.3**: redeclaring `$minimumPhp` and `$minimumJoomla` with default values conflicts with `InstallerScriptTrait`. Fixed by assigning them in a constructor.
+2. **Downgrade not detected**: `InstallerScriptTrait::checkDowngrade()` did not find the installed manifest when the extension was installed from a package, so 0.2.0 replaced 0.2.1 and left a newer schema behind. Fixed by reading the installed version from `#__extensions` in both installer scripts.
+3. **Dashboard and Platforms returned HTTP 500**: an unquoted asset name in two views. Fixed. A stricter smoke test now asserts the final URL and page title, because Joomla's welcome tour had masked a redirect.
+4. **Options page title untranslated**: added `COM_SMANLAYTICS_CONFIGURATION`.
+5. **Synchronization screen filters hidden**: Joomla's search tools only show the filter panel when there is a search field. Added a search field.
+
+### Not yet tested (later phases)
+
+- The Extension Manager upload form in the browser (the CLI installer uses the same `Installer` class).
+- OAuth, token encryption, provider APIs, synchronization, exports. None of these exist yet.
+- MariaDB and PHP 8.4.
+
+## Phase 3: accounts, OAuth and security (version 0.3.0), 2026-12-17
+
+Same environment as Phase 2: Joomla 6.2.2, PHP 8.3.37, MySQL 8.0.46, PostgreSQL 16, Chromium through Playwright, debug on and error reporting set to *Maximum*.
+
+### How the OAuth flow was tested
+
+No credentials for a real platform were available. The complete flow was therefore run against a **local stub OAuth 2.0 server**, `tests/fixtures/oauth-stub`, served over HTTPS with a test certificate authority that the Joomla containers trust. A **test-only provider plugin**, `tests/fixtures/plg_smanlaytics_stubprovider`, implements it on the component's real `AbstractOAuth2Provider`, so the code under test is the code that real providers will use. Neither fixture is part of `pkg_smanlaytics`.
+
+The stub server enforces:
+- the exact redirect URI
+- PKCE S256
+- single-use authorization codes
+- client authentication
+- bearer tokens with expiry
+- refresh-token rotation
+- RFC 7009 revocation
+
+Each real platform will be validated against its own API in Phase 4.
+
+### Results
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| Update | 0.2.0 → 0.3.0 with existing data: `connections` table created, `tokens` table rebuilt, `accounts.connection_id` added, rows kept, `com_smanlaytics` registered in the User Actions Log | Pass | n/a (fresh install) |
+| Install | Fresh 0.3.0 install, including User Actions Log registration and "Events To Log" | Pass (re-install) | Pass |
+| Uninstall | All 12 tables, the `#__action_logs_extensions` row, extension rows, menus and files removed | Pass (Phase 2) | Pass |
+| Unit tests | 55 tests, 147 assertions (PHPUnit 12): TokenVault, KeyProvider, OAuth state and PKCE (including the RFC 7636 test vector), LogSanitizer, ApiClient URL policy and error classification, OAuth2 base provider, TokenSet | Pass | |
+| End-to-end | 27 checks in `tests/e2e/oauth-flow.cjs` (list below) | 27/27 | 27/27 |
+| Screens | All 12 screens and Options, with no PHP messages and no untranslated keys | Pass | Pass |
+| Static analysis | PHPStan level 6 against Joomla 6.2.2: no errors. **Correction (0.4.0): PHPCS was reported clean, but it had 16 line-length warnings** (0 errors) that a truncated output hid. They were fixed in 0.4.0. | Pass / see correction | |
+
+End-to-end checks:
+
+1. The stub provider is listed as an installed integration.
+2. Connecting is refused while the platform has no credentials.
+3. Enabling a platform without a client secret is rejected.
+4. Credentials are saved; the secret is encrypted at rest and never sent back to the browser.
+5. Saving with an empty secret keeps the stored secret.
+6. Connect requires a CSRF token.
+7. Denying consent shows an error and stores nothing.
+8. Consent, then PKCE code exchange, then the account selection page.
+9. Pending accounts are not listed as connected.
+10. Selecting one account connects it and discards the other.
+11. Replaying the OAuth callback is rejected.
+12. A forged `state` value is rejected.
+13. Tokens are encrypted at rest (no plaintext token anywhere in the tokens table).
+14. A second connect reuses the authorization and offers only new accounts.
+15. Test Connection works with both the authorization's token and an account-specific token.
+16. An expired access token is refreshed automatically and the rotated refresh token is stored.
+17. A revoked authorization marks every account of that authorization "reauthorisation required".
+18. Reauthorising as a different platform user is refused.
+19. Reauthorising as the original user restores all of its accounts.
+20. Account settings save; read-only fields cannot be changed by editing the form in the browser.
+21. An edit form cannot be opened without going through its edit task.
+22. Disconnect deletes accounts, tokens and the authorization, and calls revocation at the platform.
+23. Connect, reauthorise, disconnect and credential changes appear, translated, in the Joomla User Actions Log.
+24. Neither the client secret nor any token appeared in any admin HTML response or in the component's log table.
+25. A Manager without *Connect Accounts* gets 403 on the Connect screen.
+26. That Manager also gets 403 when starting a connection, even with a valid CSRF token.
+27. A Manager without *Manage API Credentials* gets 403 on the platform credentials form.
+
+### Key change (manual, MySQL)
+
+After the site secret in `configuration.php` was changed:
+
+1. **Client secret.** Test Connection and Connect reported that the stored client secret cannot be decrypted and asked for it to be entered again.
+2. **Stored tokens.** After the secret was re-entered, the old tokens failed to decrypt. The message said the key changed, and the account status became `reauth_required`.
+3. **Sessions.** Changing the secret also signs out every administrator, because Joomla derives the session name from the secret.
+
+### Defects found and fixed during Phase 3
+
+1. **PHPStan: readonly property bound by reference.** A readonly property was passed to `bind()`, which takes its value by reference. That fails at runtime. Fixed.
+2. **Unformatted Test Connection message.** The message showed a raw `%s` instead of the platform name, because the message arguments were lost between the service and the controller. Fixed.
+3. **Accounts list showed the raw provider key** for providers outside the built-in catalog. It now shows the provider's declared name.
+4. **Token expiry was blank** for accounts that use their authorization's token; the list only joined account-level tokens. It now shows the effective token's expiry. A duplicate "Status" column heading was renamed "Connection".
+5. **Test-suite issues, not component defects:**
+   - an e2e request listener was used up by an earlier request
+   - opcache revalidation (2 s) and the session reset after a secret change had to be accounted for in the key-change test
+
+### Not yet tested
+
+- **Real platform APIs.** Each is validated with its own developer app in Phase 4.
+- **A key file instead of the site secret.** This is unit-tested only, not tried on a running site.
+- **Scheduled refresh in the background.** That arrives with the Task Scheduler plugin in Phase 5; Phase 3 refreshes tokens on demand.
+
+## Phase 4: YouTube integration (version 0.4.0), 2026-12-17
+
+**No live YouTube or Google API was called.** No Google Cloud credentials were available. The integration is therefore marked *Experimental*.
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | Endpoints, scopes, metric names, rounding, time zone and quota checked on developers.google.com; sources in `docs/providers/youtube.md` | n/a | n/a |
+| Unit tests | 14 YouTube tests on constructed responses in the documented format: authorization parameters, code exchange, identity, discovery, daily metric mapping and derived metrics, no invented impressions or reach, empty reports, snapshot, paging through the uploads playlist with a cursor, 50-ID chunking, hidden counts left out, audience breakdowns, revocation, 403 handling. The full suite is now 69 tests, 245 assertions. | Pass | |
+| Update | 0.3.0 → 0.4.0: the YouTube plugin is installed and enabled; schema at 0.4.0 | Pass | Pass |
+| Plugin choice kept | An administrator disables YouTube, the package is installed again, and the plugin stays disabled | Pass | Pass |
+| Browser | `tests/e2e/youtube-connect.cjs`: Experimental badge, credentials form with redirect URI and scopes, Connect produces the correct Google authorization URL (read from the redirect, not followed), a Google "access denied" callback is handled and nothing is stored | 4/4 | 4/4 |
+| Regression | Screen smoke test (12 screens and Options), the 27-check OAuth end-to-end test | Pass | Pass |
+| Static analysis | PHPCS PSR-12 exit code 0 (no errors, no warnings); PHPStan level 6 exit code 0 | Pass | |
+
+### Defects found and fixed
+
+1. **PHPCS warnings misreported in Phase 3** (see the correction above). From now on, checks are judged by the tool's exit code.
+2. **A YouTube plugin added by an update stayed disabled**, because Joomla installs plugins disabled. The package installer now enables a bundled provider plugin the first time it is installed.
+3. **Readable account label.** With only the `openid` scope, Google's userinfo response has no name, so the authorization would have been labelled with a numeric Google ID. The channel title is used instead.
+4. **Test issue.** The first version of the YouTube browser test let the browser follow the redirect to `accounts.google.com`. That one run may have opened Google's sign-in page with a fake client ID; no credentials or user data were involved. The test now reads the redirect without following it and blocks any browser request to Google.
+
+### Pending: live validation
+
+See the [validation checklist](providers/youtube.md#validation-checklist). It needs a Google Cloud OAuth client and a channel you own.
+
+## Phase 4: Facebook Pages integration (version 0.5.0), 2026-12-17
+
+**No live Meta API was called.** No Meta app credentials were available. The integration is marked *Experimental*. Open points from contradictions in Meta's documentation are listed in `docs/providers/facebook.md`.
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | Graph API v27.0 endpoints, permissions, active and deprecated metrics, limits and error codes checked on developers.facebook.com | n/a | n/a |
+| Unit tests | 17 Facebook tests on constructed responses in the documented format, covering: authorization URL, the two-step exchange to a long-lived token, no refresh, app-scoped identity, ANALYZE filter and paging in Page discovery, Pacific-day mapping of `end_time`, reactions by type, derived follower change, deprecated metrics not requested, 90-day windows, a withdrawn metric skipped without losing the others, error 190 → reauthorise, error 4 → quota, snapshot, post paging, post metrics with and without insights, per-permission revocation, no audience requests. Full suite: 86 tests, 312 assertions. | Pass | |
+| Update | 0.4.0 → 0.5.0: the Facebook plugin is installed and enabled; YouTube and the stub keep their state | Pass | Pass |
+| Browser | `tests/e2e/provider-connect.cjs` for YouTube and Facebook: Experimental badge, credentials form, correct authorization URL (redirect not followed), "access denied" handled | 8/8 | 8/8 |
+| Regression | All 12 screens and Options; the 27-check OAuth test; no PHP warnings in the server logs | Pass | Pass |
+| Static analysis | PHPCS exit code 0, PHPStan level 6 exit code 0 | Pass | |
+
+### Pending: live validation
+
+See the [validation checklist](providers/facebook.md#validation-checklist). It needs a Meta app and a Page with at least 100 likes on which you have the ANALYZE task.
+
+## Phase 4: Instagram and Threads integrations (version 0.6.0), 2026-12-17
+
+**No live Meta API was called.** Both integrations are marked *Experimental*.
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | Instagram (all three login options, permissions, current and deprecated metrics, limits) and Threads (OAuth, tokens, insights, limits) checked on developers.facebook.com; sources in `docs/providers/` | n/a | n/a |
+| Unit tests | Instagram (12): Facebook Login scopes, Page → Instagram account discovery, per-day totals, `reach` as unique, optional metrics rejected without losing the rest, 90-day history limit, snapshot, media paging, metrics per media type, albums, stories with too few viewers, demographics breakdown format, error mapping. Threads (11): two-step token, refresh with the access token, 7-day refresh window, string user ID, profile-view series plus per-day totals at Pacific midnight, clicks summed, 2024-04-13 floor, followers, reposts marked, in-development post metrics optional, both error formats. Facebook revocation test updated. Full suite: 109 tests, 427 assertions. | Pass | |
+| Update | 0.5.0 → 0.6.0: Instagram and Threads plugins installed and enabled | Pass | Pass |
+| Browser | `provider-connect.cjs` for YouTube, Facebook, Instagram and Threads | 16/16 | 16/16 |
+| Regression | All 12 screens and Options. The 27-check OAuth test passes, including the rewritten refresh decision (refresh, revoked-token and reauthorisation paths). No PHP warnings in the server logs. | Pass | Pass |
+| Static analysis | PHPCS exit code 0, PHPStan level 6 exit code 0 | Pass | |
+
+### Defects found and fixed
+
+1. **Revocation across shared Meta apps.** Disconnecting the last Facebook Page revoked `pages_show_list` and `pages_read_engagement`, which an Instagram integration on the same Meta app also needs. Facebook now revokes only the permissions it alone uses.
+2. **Refresh timing.** Tokens that can only be refreshed while still valid (Threads) would have been refreshed too late (within 2 minutes of expiry). Providers now declare a refresh window.
+
+## Phase 4: LinkedIn and Pinterest integrations (version 0.7.0), 2026-12-17
+
+**No live LinkedIn or Pinterest API was called.** Both integrations are marked *Experimental*.
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | LinkedIn: learn.microsoft.com (OAuth, Community Management API, versioning, statistics, posts, limits). Pinterest: official OpenAPI v5.32.0 plus the rendered authentication and rate-limit guides. | n/a | n/a |
+| Unit tests | LinkedIn (9): scopes, tokens with and without a refresh token, version headers, administered organizations via `organizationTarget`, Rest.li day intervals (organic share statistics, organic and paid follower gains), the 2-day follower lag, follower count, demographic facets, posts and per-post statistics for shares and ugcPosts, 401 and 426. Pinterest (9): scopes, Basic auth with `continuous_refresh`, refresh-token rotation, revoking both tokens, discovery, READY-only daily analytics with `content_type=ORGANIC`, 90-day clamp, Pins with lifetime metrics, snapshot, 401 and 429. Full suite: 127 tests, 497 assertions. | Pass | |
+| Update | 0.6.0 → 0.7.0: LinkedIn and Pinterest plugins installed and enabled | Pass | Pass |
+| Browser | `provider-connect.cjs` for 6 platforms | 24/24 | 24/24 |
+| Regression | 12 screens and Options, 27-check OAuth test, no PHP warnings | Pass | Pass |
+| Static analysis | PHPCS and PHPStan level 6 exit code 0 | Pass | |
+
+One Pinterest unit test had a wrong expectation: a range clamped to 90 days fits in one request. The test was corrected; the code was right.
+
+## Phase 4: TikTok and X integrations (version 0.8.0), 2026-12-17
+
+**No live TikTok or X API was called.** Both integrations are marked *Experimental*.
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | TikTok: developers.tiktok.com (Login Kit for Web, token management, scopes, Display API user info, video list and query, error handling). X: docs.x.com Markdown sources (OAuth 2.0 with PKCE, users/me, user posts, posts by IDs, post analytics, pricing, rate limits). | n/a | n/a |
+| Unit tests | TikTok (13): `client_key` and comma scopes, form client authentication, refresh-token lifetime from `refresh_expires_in`, refresh-token replacement, a token error inside a 200 response, revoke, discovery, profile-count snapshot, missing counts left out, video list cursor, video query in chunks of 20, `access_token_invalid` and an error inside a 200 API response. X (10): PKCE S256, Basic auth, revoke, discovery, snapshot from `public_metrics`, post paging with `next_token`, post metrics in chunks of 100, 401 and 429. Full suite: 150 tests, 583 assertions. | Pass | |
+| Update | 0.7.0 → 0.8.0: TikTok and X plugins installed and enabled, schema 0.8.0 | Pass | Pass |
+| Browser | `provider-connect.cjs` for 8 platforms (TikTok sends `client_key`; X sends a PKCE challenge) | 32/32 | 32/32 |
+| Regression | 12 screens and Options, 27-check OAuth test, no PHP warnings | Pass | Pass |
+| Static analysis | PHPCS and PHPStan level 6 exit code 0 | Pass | |
+
+### Defects found and fixed
+
+- **TikTok refresh-token lifetime was lost.** TikTok names it `refresh_expires_in`, which the shared token parser did not read, so the expiry of the refresh token was never stored. The TikTok provider now maps it, and also maps a token error returned with HTTP 200 (`invalid_grant`) to "Reauthorisation required".
+- **Browser test matched the wrong platform.** Filtering rows by the text "X" matched every platform with an X in its row. Rows and cards are now matched by a heading that starts with the platform name.
+
+## Phase 4 Snapchat and Phase 5 analytics engine (version 0.9.0), 2026-12-17
+
+**No live Snapchat API was called.** Snapchat is marked *Experimental*. Reddit was not built (documentation not readable).
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | developers.snap.com: authentication, organizations, ad accounts, measurement, API patterns, errors, rate limits, Public Profile API. Reddit: only the archived 2015–2016 wiki was readable. | n/a | n/a |
+| Unit tests | Snapchat (11): scope, form client authentication, ad-account discovery skipping test accounts, email not kept, day boundaries in the account's time zone, finalised days only, micro-currency and milliseconds conversion, 7-day windows across a daylight-saving change, campaign paging with `next_link`, a foreign `next_link` ignored, lifetime campaign stats, an error in a 200 response, 401. Full suite: 161 tests, 631 assertions. | Pass | |
+| Update | 0.8.0 → 0.9.0: Snapchat and task plugins installed and enabled | Pass | Pass |
+| Synchronisation | `sync-flow.cjs` (15 checks): Sync Now, 90-day back-fill, values checked against the fixture formula, a missing value not stored as 0, posts over two pages, post metrics, audience, incremental run rewriting only the 3 trailing days, rate limit pausing the platform with no further calls, temporary failure retried after more than 4 minutes, permission failure giving "Partly done" with other data kept, platform text escaped, the three task types offered, scheduled sync created in the UI and run by `cli/joomla.php scheduler:run`, an account not due not queued, clean-up task, authorization failure marking the account and stopping scheduled runs, disconnect deleting all data | 15/15 | 15/15 |
+| Browser | `provider-connect.cjs` for 9 platforms | 36/36 | 36/36 |
+| Regression | 12 screens and Options, 27-check OAuth test, no PHP warnings | Pass | Pass |
+| Static analysis | PHPCS and PHPStan level 6 exit code 0 | Pass | |
+
+### Defects found and fixed
+
+- **Scheduled tasks could not use the account service from the CLI.** `AccountService` created the OAuth state manager, which needs a web session, as soon as it was built. It is now created on first use, so the scheduled sync task works from `cli/joomla.php`.
+- **Account time zones were not passed to providers.** The time zone was stored per account but not given to providers; Snapchat needs it to request whole days in each ad account's time zone.
+- **PHPStan could not load core scheduler classes** used by the task plugin; the test bootstrap now autoloads the core component namespaces it needs.
+- Test-side: the scheduler's task form requires an interval, the stub's user IDs are `stubuser1…`, and a date `LIKE` query in the test did not work on PostgreSQL.
+
+## Phase 6: visualisation, reports and exports (version 0.10.0), 2026-12-17
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| Unit tests | Date presets in the administrator's time zone (all presets, time-zone day boundary, custom ranges ordered, capped and validated, fallback), report periods, filter cache keys, CSV quoting and formula neutralisation, XLSX structure (well-formed XML, typed numbers, no formulas, escaped text, sheet names). Full suite: 176 tests, 670 assertions. The XLSX output was also opened with openpyxl and LibreOffice. | Pass | |
+| Update | 0.9.0 → 0.10.0 | Pass | Pass |
+| Analytics | `analytics-flow.cjs` (19 checks): totals equal to the fixture formula for 30 days, 7 days, one account and a custom range; "N of M accounts" coverage; latest-value and change for followers; engagement rate; chart data with gaps for missing days and carried-forward followers; table views; two accounts of one platform in different colours; top posts escaped and ranked; CSV and Excel exports (contents checked, opened with openpyxl); export refused without token; saved report created, viewed with charts, exported as CSV (formula neutralised) and Excel (three sheets, no formulas); Content Performance metric columns and ranking; Audience per account; cached results cleared by a synchronisation; dark mode redraw; no console errors | 19/19 | 19/19 |
+| Regression | Sync 15/15, OAuth 27/27, connect 36/36, smoke (all screens), no PHP warnings | Pass | Pass |
+| Visual check | Overview, Analytics, Audience and a report in light and dark mode (screenshots reviewed) | Pass | |
+| Static analysis | PHPCS and PHPStan level 6 exit code 0 | Pass | |
+
+### Defects found and fixed
+
+- **Audience and Content Performance failed with SQL errors** when they had data: a subquery used `whereIn()`, whose bound values are lost when the subquery is embedded as text. Integer lists in subqueries are now inlined.
+- **Audience breakdowns did not show for periods ending yesterday**: a breakdown captured on day D covers data up to D - 1; periods now include captures up to the day after their end.
+- **The account list of the report form raised PHP warnings**: the SQL field needed explicit key and value columns.
+- **An ORDER BY was built from an array**, producing invalid SQL on the Audience screen.
+- **Ratios were all shown as percentages**: average view duration (seconds), Instagram Reels watch time (milliseconds) and YouTube view percentage (already ×100) are now shown in their own units; only fractional rates are shown as percentages.
+- **Chart readability** (found in the screenshot review): duplicate axis labels from compact notation (8.4k, 8.4k); a single day between two gaps was invisible; line charts were forced to start at zero, flattening follower changes.
+- **Overview account counts** used all accounts instead of the accounts selected by the filter.
+
+## Phase 7: release candidate (version 1.0.0-rc1), 2026-12-17
+
+### Security
+
+An independent review read every controller, model, view, template, layout, service and provider, compared against the Joomla 6.2.2 source. It found no issue exploitable without a logged-in administrator. Findings and outcome:
+
+| # | Finding | Outcome |
+|---|---|---|
+| 1 | The account selection after signing in was addressed by a sequential number: another administrator with the Connect permission could view, confirm or discard it (and so remove and revoke that sign-in), activate pending accounts through Test Connection, or take over accounts of another working authorization by connecting with their own platform login | Fixed: the selection is bound to the session that signed in; Test Connection refuses pending accounts; accounts of a working authorization are not moved (only those of a broken one are). Tested in `connect-security.cjs` |
+| 2 | The account form let a user with *Edit* but not *Edit State* change the published state | Fixed: the field is disabled and filtered, as in core components |
+| 3 | The check that edit forms are opened through their edit task could be bypassed with `layout=_:edit` (the same pattern exists in core) | Fixed: the layout is normalised like the view does it, and the platform and account edit views check permissions themselves. Tested |
+| 4 | A public helper of the export controller was routable as a task (no effect beyond an error) | Fixed: made private. Tested |
+| 5 | Platform error texts are shown to all component users, while the log needs *View Logs* | Accepted: the texts are escaped and pass through the log sanitiser; they are needed to act on account errors |
+| 6 | Meta (Facebook, Instagram) and Threads requests carry the access token as a query parameter | Kept: this is how Meta's and Threads' documentation specify it. Requests are HTTPS-only, URLs are never logged, and the log sanitiser removes `access_token=` values |
+
+Areas the review found without issue: CSRF and permission checks on every task, SQL (all values bound or quoted, ordering whitelisted), output escaping (including links and chart data), secret handling (write-only client secret, encrypted tokens bound to their account, sanitised logs), outgoing requests (HTTPS, per-platform host allowlist, no redirects followed, provider paging links checked), export file names and formula neutralisation, OAuth state and PKCE, installer scripts.
+
+### Performance
+
+Synthetic data (removed afterwards): 50 accounts, 365 days × 15 metrics (273,750 daily values), 25,000 posts, 375,000 post captures; MySQL 8.0, PHP 8.3 with `memory_limit` 128 MB, Docker on a shared machine.
+
+| Screen or action | Without cache | Cached |
+|---|---|---|
+| Overview, last 30 days | 0.56 s | 0.19 s |
+| Overview, last 90 days | 0.60–0.79 s | 0.18 s |
+| Overview, 365 days | 1.0 s | 0.21 s |
+| Analytics, 365 days per platform | 1.1 s | 0.16 s |
+| Analytics, 90 days per account (50 accounts) | 0.48 s | 0.20 s |
+| Content Performance, ranked (25,000 posts) | 0.36 s | 0.39 s |
+| CSV export, 365 days (273,750 rows, 24 MB) | 1.5 s | |
+| Excel export, 365 days (273,751 rows, 7.2 MB) | 8.7 s | |
+
+Daily metric queries use the primary key (`account_id, metric_key, metric_date`) as a range scan. **Defect found:** the first export of this data ran out of memory (128 MB), because all rows were collected in arrays; exports now stream (CSV row by row, Excel sheets written to temporary files), and the full workbook was verified to contain all rows. **Readability:** a chart with 50 accounts now shows the seven largest and "Other"; its table lists all 50.
+
+### Install, upgrade and uninstall
+
+On both databases (Joomla 6.2.2 CLI installer, the same installer code as the browser upload):
+
+| Step | MySQL 8.0 | PostgreSQL 16 |
+|---|---|---|
+| Uninstall: no tables, extension records, menu items, assets, action-log entry or files left (the test-only stub plugin excepted) | Pass | Pass |
+| Install 0.2.0, then upgrade directly to 1.0.0-rc1: all update scripts run, schema 1.0.0-rc1, all plugins enabled | Pass | Pass |
+| Upgraded schema identical to a fresh install (129 columns; indexes 51 / 28 entries) | Pass | Pass |
+| Installing 0.2.0 over 1.0.0-rc1 refused | Pass | Pass |
+| Scheduled tasks of the package removed on uninstall, core tasks kept | Pass | |
+
+**Defect found:** uninstalling the package left all plugins installed, because the package manifest named plugins `plg_smanlaytics_<name>`, while Joomla identifies a plugin in a package by its element (`<name>`). Fixed; existing installations are fixed by updating, because the uninstall reads the installed copy of the manifest.
+
+### Final regression (1.0.0-rc1)
+
+| Suite | MySQL | PostgreSQL |
+|---|---|---|
+| Unit tests (176 tests, 670 assertions), PHPCS, PHPStan level 6 | Pass | |
+| `connect-security.cjs` | 9/9 | 9/9 |
+| `analytics-flow.cjs` | 19/19 | 19/19 |
+| `sync-flow.cjs` | 15/15 | 15/15 |
+| `oauth-flow.cjs` | 27/27 | 27/27 |
+| `provider-connect.cjs` (9 platforms) | 36/36 | 36/36 |
+| `admin-smoke.cjs` (all screens and Options) | Pass | Pass |
+| PHP warnings, notices or errors in the server log during the runs | none | none |
+
+### Compatibility
+
+| Item | Status |
+|---|---|
+| Joomla 6.2.2 | Tested |
+| PHP 8.3 | Tested |
+| MySQL 8.0 / PostgreSQL 16 | Tested |
+| MariaDB, PHP 8.4, other Joomla 6.x | Not tested |
+| Upload through the browser installer | Not tested (the CLI installer runs the same installer code) |
+| Live platform APIs | **Not tested** for any integration; see each provider's validation checklist |
+
+## Validation tool (after 1.0.0-rc1), 2026-12-17
+
+| Test | MySQL | PostgreSQL |
+|---|---|---|
+| `validate-flow.cjs` (6 checks) | 6/6 | 6/6 |
+| Regression: OAuth 27/27, sync 15/15, security 9/9, smoke | Pass | Pass |
+| Unit tests, PHPCS, PHPStan level 6 | Pass | |
+
+The live YouTube validation itself is pending: it needs a Joomla site reachable from the channel owner's browser over HTTPS and the owner's Google sign-in (see `docs/validation/youtube-live.md`).

@@ -1,0 +1,32 @@
+<?php
+
+/**
+ * @package     Smanlaytics
+ * @subpackage  com_smanlaytics
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace Smanlaytics\Component\Smanlaytics\Administrator\Service\Account;
+
+// phpcs:disable PSR1.Files.SideEffects
+\defined('_JEXEC') or die;
+// phpcs:enable PSR1.Files.SideEffects
+
+/**
+ * An account operation failed for a reason the administrator should see.
+ * The message is a language key; details are in the activity log.
+ *
+ * @since  0.3.0
+ */
+class AccountException extends \RuntimeException
+{
+    /**
+     * @param   list<string|int>  $args  sprintf arguments for the language string.
+     */
+    public function __construct(string $languageKey, public readonly array $args = [], ?\Throwable $previous = null)
+    {
+        parent::__construct($languageKey, 0, $previous);
+    }
+}

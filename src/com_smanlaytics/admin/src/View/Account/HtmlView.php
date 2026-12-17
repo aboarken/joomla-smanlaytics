@@ -1,0 +1,94 @@
+<?php
+
+/**
+ * @package     Smanlaytics
+ * @subpackage  com_smanlaytics
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace Smanlaytics\Component\Smanlaytics\Administrator\View\Account;
+
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\MVC\View\GenericDataException;
+use Joomla\CMS\Toolbar\ToolbarHelper;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
+use Smanlaytics\Component\Smanlaytics\Administrator\View\AbstractHtmlView;
+
+// phpcs:disable PSR1.Files.SideEffects
+\defined('_JEXEC') or die;
+// phpcs:enable PSR1.Files.SideEffects
+
+/**
+ * Account edit view.
+ *
+ * @since  0.3.0
+ */
+class HtmlView extends AbstractHtmlView
+{
+    use ComponentTrait;
+
+    /**
+     * @var \Joomla\CMS\Form\Form
+     */
+    protected $form;
+
+    /**
+     * @var object
+     */
+    protected $item;
+
+    public function display($tpl = null): void
+    {
+        // The controller's edit task also checks this; the view checks again so it cannot be reached directly.
+        if (!$this->getCurrentUser()->authorise('core.edit', 'com_smanlaytics')) {
+            throw new \Joomla\CMS\Access\Exception\NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+        }
+
+        /** @var \Smanlaytics\Component\Smanlaytics\Administrator\Model\AccountModel $model */
+        $model      = $this->getModel();
+        $this->form = $model->getForm();
+        $this->item = $model->getItem();
+
+        if (\count($errors = $model->getErrors()) || !$this->item || !$this->item->id) {
+            throw new GenericDataException(implode("\n", $errors) ?: Text::_('JGLOBAL_RESOURCE_NOT_FOUND'), 404);
+        }
+
+        $this->prepare();
+
+        Factory::getApplication()->getInput()->set('hidemainmenu', true);
+
+        $this->addToolbar();
+
+        $this->form->addControlField('task');
+
+        parent::display($tpl);
+    }
+
+    protected function prepare(): void
+    {
+    }
+
+    protected function getTitleKey(): string
+    {
+        return 'COM_SMANLAYTICS_TITLE_ACCOUNT_EDIT';
+    }
+
+    protected function getTitleIcon(): string
+    {
+        return 'users';
+    }
+
+    protected function addToolbar(): void
+    {
+        $toolbar = $this->getToolbar();
+
+        ToolbarHelper::title(Text::_($this->getTitleKey()), $this->getTitleIcon());
+
+        $toolbar->apply('account.apply');
+        $toolbar->save('account.save');
+        $toolbar->cancel('account.cancel', 'JTOOLBAR_CLOSE');
+    }
+}

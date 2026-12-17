@@ -1,0 +1,7 @@
+{
+  "data": [
+    {"id": "111111111111111", "name": "Example Page", "access_token": "EAAPageTokenA", "category": "Brand", "tasks": ["ANALYZE", "ADVERTISE", "MODERATE", "CREATE_CONTENT", "MANAGE"]},
+    {"id": "222222222222222", "name": "Moderated Only", "access_token": "EAAPageTokenB", "category": "Community", "tasks": ["MODERATE"]}
+  ],
+  "paging": {"cursors": {"before": "QVFIUa", "after": "QVFIUb"}, "next": "https://graph.facebook.com/v27.0/1234567890123456/accounts?after=QVFIUb"}
+}

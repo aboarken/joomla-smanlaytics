@@ -1,0 +1,9 @@
+{
+  "kind": "youtubeAnalytics#resultTable",
+  "columnHeaders": [
+    {"name": "ageGroup", "columnType": "DIMENSION", "dataType": "STRING"},
+    {"name": "gender", "columnType": "DIMENSION", "dataType": "STRING"},
+    {"name": "viewerPercentage", "columnType": "METRIC", "dataType": "FLOAT"}
+  ],
+  "rows": [["age18-24", "female", 22.5], ["age25-34", "male", 30.1]]
+}

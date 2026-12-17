@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form addfieldprefix="Smanlaytics\Component\Smanlaytics\Administrator\Field">
+	<fields name="filter">
+		<field
+			name="search"
+			type="text"
+			inputmode="search"
+			label="COM_SMANLAYTICS_FILTER_SEARCH_LABEL"
+			hint="JSEARCH_FILTER"
+		/>
+		<field
+			name="provider"
+			type="provider"
+			label="COM_SMANLAYTICS_FIELD_PROVIDER_LABEL"
+			class="js-select-submit-on-change"
+			>
+			<option value="">COM_SMANLAYTICS_FILTER_SELECT_PROVIDER</option>
+		</field>
+		<field
+			name="rank_by"
+			type="list"
+			label="COM_SMANLAYTICS_FILTER_RANK_BY"
+			class="js-select-submit-on-change"
+			validate="options"
+			>
+			<option value="">COM_SMANLAYTICS_FILTER_RANK_BY_NONE</option>
+			<option value="core.video_views">COM_SMANLAYTICS_METRIC_CORE_VIDEO_VIEWS</option>
+			<option value="core.impressions">COM_SMANLAYTICS_METRIC_CORE_IMPRESSIONS</option>
+			<option value="core.reactions">COM_SMANLAYTICS_METRIC_CORE_REACTIONS</option>
+			<option value="core.comments">COM_SMANLAYTICS_METRIC_CORE_COMMENTS</option>
+			<option value="core.shares">COM_SMANLAYTICS_METRIC_CORE_SHARES</option>
+			<option value="core.saves">COM_SMANLAYTICS_METRIC_CORE_SAVES</option>
+		</field>
+	</fields>
+	<fields name="list">
+		<field
+			name="fullordering"
+			type="list"
+			label="JGLOBAL_SORT_BY"
+			class="js-select-submit-on-change"
+			default="p.published_at DESC"
+			validate="options"
+			>
+			<option value="">JGLOBAL_SORT_BY</option>
+			<option value="p.published_at ASC">COM_SMANLAYTICS_HEADING_PUBLISHED_ASC</option>
+			<option value="p.published_at DESC">COM_SMANLAYTICS_HEADING_PUBLISHED_DESC</option>
+			<option value="p.title ASC">COM_SMANLAYTICS_HEADING_TITLE_ASC</option>
+			<option value="p.title DESC">COM_SMANLAYTICS_HEADING_TITLE_DESC</option>
+			<option value="a.name ASC">COM_SMANLAYTICS_HEADING_ACCOUNT_ASC</option>
+			<option value="a.name DESC">COM_SMANLAYTICS_HEADING_ACCOUNT_DESC</option>
+			<option value="p.id ASC">JGRID_HEADING_ID_ASC</option>
+			<option value="p.id DESC">JGRID_HEADING_ID_DESC</option>
+		</field>
+		<field
+			name="limit"
+			type="limitbox"
+			label="JGLOBAL_LIST_LIMIT"
+			default="25"
+			class="js-select-submit-on-change"
+		/>
+	</fields>
+</form>

@@ -1,0 +1,98 @@
+/* com_smanlaytics administrator styles. Uses Bootstrap / Atum CSS variables so light and dark mode both work. */
+.smanlaytics-stat__label {
+  font-size: .875rem;
+  color: var(--bs-secondary-color, #6c757d);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+.smanlaytics-stat__value {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.smanlaytics-stat__value--small {
+  font-size: 1.125rem;
+}
+
+.smanlaytics-chart {
+  position: relative;
+  min-height: 280px;
+}
+
+/*
+ * Chart colours. Slots 1-8: the validated categorical palette (light steps on white, dark steps for
+ * the Atum dark surfaces #212529 / #0f151d; all checks pass, see docs/developer-guide.md). Slot 0 is
+ * neutral for platforms without a slot. Light slots 2-5 are below 3:1 against white, so every chart
+ * has a legend (two or more series) and a table view.
+ */
+.smanlaytics-chart-card,
+.smanlaytics-report {
+  --smanlaytics-series-0: #8a8a8a;
+  --smanlaytics-series-1: #257de0;
+  --smanlaytics-series-2: #f47230;
+  --smanlaytics-series-3: #00b894;
+  --smanlaytics-series-4: #f2a600;
+  --smanlaytics-series-5: #ee7fac;
+  --smanlaytics-series-6: #008a17;
+  --smanlaytics-series-7: #6a4ce2;
+  --smanlaytics-series-8: #ec4647;
+  --smanlaytics-ink: #191919;
+  --smanlaytics-ink-secondary: #666666;
+  --smanlaytics-grid: #e7e7e7;
+  --smanlaytics-axis: #c2c2c2;
+  --smanlaytics-surface: #ffffff;
+}
+
+[data-color-scheme="dark"] .smanlaytics-chart-card {
+  --smanlaytics-series-0: #8f8f8f;
+  --smanlaytics-series-1: #338ced;
+  --smanlaytics-series-2: #e76624;
+  --smanlaytics-series-3: #00a888;
+  --smanlaytics-series-4: #d28e05;
+  --smanlaytics-series-5: #e24d8b;
+  --smanlaytics-series-6: #0aac23;
+  --smanlaytics-series-7: #9887ef;
+  --smanlaytics-series-8: #eb6263;
+  --smanlaytics-ink: #efefef;
+  --smanlaytics-ink-secondary: #9c9c9c;
+  --smanlaytics-grid: #303030;
+  --smanlaytics-axis: #474747;
+  --smanlaytics-surface: #212529;
+}
+
+.smanlaytics-numbers td,
+.smanlaytics-numbers th {
+  font-variant-numeric: tabular-nums;
+}
+
+.smanlaytics-kpi .card-body {
+  padding: 1rem;
+}
+
+.smanlaytics-kpi__note {
+  font-size: .8125rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.smanlaytics-swatch {
+  display: inline-block;
+  width: .75rem;
+  height: .75rem;
+  border-radius: 2px;
+  margin-inline-end: .375rem;
+  vertical-align: baseline;
+  background: var(--smanlaytics-series-0);
+}
+
+@media print {
+  .smanlaytics-noprint {
+    display: none !important;
+  }
+
+  .smanlaytics-report .card {
+    break-inside: avoid;
+  }
+}

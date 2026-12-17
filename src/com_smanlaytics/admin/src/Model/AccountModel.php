@@ -1,0 +1,86 @@
+<?php
+
+/**
+ * @package     Smanlaytics
+ * @subpackage  com_smanlaytics
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace Smanlaytics\Component\Smanlaytics\Administrator\Model;
+
+use Joomla\CMS\Application\CMSWebApplicationInterface;
+use Joomla\CMS\Factory;
+use Joomla\CMS\MVC\Model\AdminModel;
+
+// phpcs:disable PSR1.Files.SideEffects
+\defined('_JEXEC') or die;
+// phpcs:enable PSR1.Files.SideEffects
+
+/**
+ * Settings of one connected account. Deletion goes through AccountService::disconnect().
+ *
+ * @since  0.3.0
+ */
+class AccountModel extends AdminModel
+{
+    /**
+     * @var string
+     */
+    protected $text_prefix = 'COM_SMANLAYTICS_ACCOUNT';
+
+    /**
+     * @param   array<string, mixed>  $data
+     * @param   boolean               $loadData
+     *
+     * @return  \Joomla\CMS\Form\Form|false
+     */
+    public function getForm($data = [], $loadData = true)
+    {
+        $form = $this->loadForm('com_smanlaytics.account', 'account', ['control' => 'jform', 'load_data' => $loadData]);
+
+        // As in core components: without "Edit State" the published field can be seen but not changed.
+        if ($form && !$this->canEditState((object) [])) {
+            $form->setFieldAttribute('state', 'disabled', 'true');
+            $form->setFieldAttribute('state', 'filter', 'unset');
+        }
+
+        return $form;
+    }
+
+    /**
+     * @return  mixed
+     */
+    protected function loadFormData()
+    {
+        $app  = Factory::getApplication();
+        $data = $app instanceof CMSWebApplicationInterface ? $app->getUserState('com_smanlaytics.edit.account.data', []) : [];
+
+        if (empty($data)) {
+            $data = $this->getItem();
+        }
+
+        $this->preprocessData('com_smanlaytics.account', $data);
+
+        return $data;
+    }
+
+    /**
+     * Accounts are removed with "Disconnect", which also deletes their data and tokens.
+     *
+     * @param   object  $record
+     */
+    protected function canDelete($record)
+    {
+        return false;
+    }
+
+    /**
+     * @param   object  $record
+     */
+    protected function canEditState($record)
+    {
+        return $this->getCurrentUser()->authorise('core.edit.state', 'com_smanlaytics');
+    }
+}

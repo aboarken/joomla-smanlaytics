@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="component" method="upgrade">
+	<name>com_smanlaytics</name>
+	<author>Smanlaytics Project</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2026 Smanlaytics Project</copyright>
+	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
+	<version>1.0.0-rc3</version>
+	<description>COM_SMANLAYTICS_XML_DESCRIPTION</description>
+	<namespace path="src">Smanlaytics\Component\Smanlaytics</namespace>
+	<scriptfile>script.php</scriptfile>
+
+	<install>
+		<sql>
+			<file driver="mysql" charset="utf8">sql/install.mysql.utf8.sql</file>
+			<file driver="postgresql" charset="utf8">sql/install.postgresql.utf8.sql</file>
+		</sql>
+	</install>
+	<uninstall>
+		<sql>
+			<file driver="mysql" charset="utf8">sql/uninstall.mysql.utf8.sql</file>
+			<file driver="postgresql" charset="utf8">sql/uninstall.postgresql.utf8.sql</file>
+		</sql>
+	</uninstall>
+	<update>
+		<schemas>
+			<schemapath type="mysql">sql/updates/mysql</schemapath>
+			<schemapath type="postgresql">sql/updates/postgresql</schemapath>
+		</schemas>
+	</update>
+
+	<media destination="com_smanlaytics" folder="media">
+		<filename>joomla.asset.json</filename>
+		<folder>css</folder>
+		<folder>js</folder>
+	</media>
+
+	<administration>
+		<menu img="class:chart">COM_SMANLAYTICS</menu>
+		<submenu>
+			<menu link="option=com_smanlaytics&amp;view=dashboard" view="dashboard" img="class:chart">COM_SMANLAYTICS_SUBMENU_DASHBOARD</menu>
+			<menu link="option=com_smanlaytics&amp;view=accounts" view="accounts" img="class:users">COM_SMANLAYTICS_SUBMENU_ACCOUNTS</menu>
+			<menu link="option=com_smanlaytics&amp;view=platforms" view="platforms" img="class:plug">COM_SMANLAYTICS_SUBMENU_PLATFORMS</menu>
+			<menu link="option=com_smanlaytics&amp;view=analytics" view="analytics" img="class:chart">COM_SMANLAYTICS_SUBMENU_ANALYTICS</menu>
+			<menu link="option=com_smanlaytics&amp;view=posts" view="posts" img="class:file">COM_SMANLAYTICS_SUBMENU_POSTS</menu>
+			<menu link="option=com_smanlaytics&amp;view=audience" view="audience" img="class:users">COM_SMANLAYTICS_SUBMENU_AUDIENCE</menu>
+			<menu link="option=com_smanlaytics&amp;view=reports" view="reports" img="class:list">COM_SMANLAYTICS_SUBMENU_REPORTS</menu>
+			<menu link="option=com_smanlaytics&amp;view=syncjobs" view="syncjobs" img="class:refresh">COM_SMANLAYTICS_SUBMENU_SYNC</menu>
+			<menu link="option=com_config&amp;view=component&amp;component=com_smanlaytics" view="options" img="class:cog">COM_SMANLAYTICS_SUBMENU_SETTINGS</menu>
+			<menu link="option=com_smanlaytics&amp;view=logs" view="logs" img="class:info">COM_SMANLAYTICS_SUBMENU_LOGS</menu>
+		</submenu>
+		<files folder="admin">
+			<filename>access.xml</filename>
+			<filename>config.xml</filename>
+			<folder>forms</folder>
+			<folder>layouts</folder>
+			<folder>services</folder>
+			<folder>sql</folder>
+			<folder>src</folder>
+			<folder>tmpl</folder>
+		</files>
+		<languages folder="admin">
+			<language tag="en-GB">language/en-GB/com_smanlaytics.ini</language>
+			<language tag="en-GB">language/en-GB/com_smanlaytics.sys.ini</language>
+		</languages>
+	</administration>
+</extension>

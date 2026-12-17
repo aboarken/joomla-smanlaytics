@@ -1,0 +1,621 @@
+<?php
+
+/**
+ * @package     Smanlaytics
+ * @subpackage  com_smanlaytics
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics;
+
+use Joomla\Database\DatabaseDriver;
+use Joomla\Database\DatabaseInterface;
+use Joomla\Database\ParameterType;
+use Joomla\Database\QueryInterface;
+
+// phpcs:disable PSR1.Files.SideEffects
+\defined('_JEXEC') or die;
+// phpcs:enable PSR1.Files.SideEffects
+
+/**
+ * Reads stored analytics for dashboards, charts and reports.
+ *
+ * Values are combined according to what they measure (the metric kind stored with each value):
+ *
+ * - counter (impressions, reactions, views …): summed over the days of the range;
+ * - gauge (followers …): the latest value in the range; growth is the last minus the first value;
+ * - unique (reach …): the average daily value, because daily unique counts cannot be added up;
+ * - ratio (rates): never combined across accounts or days.
+ *
+ * Totals across accounts are only formed for normalized metrics ("core.*"); each total says how many
+ * accounts contributed, so a total is never presented as covering accounts that do not report it.
+ * Paid (advertising) values are left out unless the filter includes them.
+ *
+ * @since  0.10.0
+ */
+final class AnalyticsService
+{
+    /**
+     * Metric kinds whose values can be combined into totals.
+     */
+    private const COMBINABLE = ['counter', 'gauge', 'unique'];
+
+    /**
+     * @param   (\Closure(string): mixed)|null           $cacheGet    Returns the cached string, or false.
+     * @param   (\Closure(string, string): mixed)|null   $cachePut
+     * @param   (\Closure(): mixed)|null                 $cacheClear
+     */
+    public function __construct(
+        private readonly DatabaseInterface $db,
+        private readonly ?\Closure $cacheGet = null,
+        private readonly ?\Closure $cachePut = null,
+        private readonly ?\Closure $cacheClear = null
+    ) {
+    }
+
+    /**
+     * Discards cached results; called whenever stored analytics change.
+     */
+    public function flush(): void
+    {
+        if ($this->cacheClear !== null) {
+            ($this->cacheClear)();
+        }
+    }
+
+    /**
+     * Accounts the filter covers (connected accounts only; unpublished accounts keep their history).
+     *
+     * @return  array<int, array{id: int, provider: string, name: string, timezone: string}>
+     */
+    public function accounts(AnalyticsFilter $filter): array
+    {
+        return $this->remember('accounts', $filter, [], function () use ($filter): array {
+            $pending = 'pending';
+            $query   = $this->db->createQuery()
+                ->select($this->db->quoteName(['id', 'provider', 'name', 'timezone']))
+                ->from($this->db->quoteName('#__smanlaytics_accounts'))
+                ->where($this->db->quoteName('status') . ' <> :pending')
+                ->bind(':pending', $pending)
+                ->order($this->db->quoteName('provider') . ', ' . $this->db->quoteName('name'));
+
+            if ($filter->providers) {
+                $query->whereIn($this->db->quoteName('provider'), $filter->providers, ParameterType::STRING);
+            }
+
+            if ($filter->accountIds) {
+                $query->whereIn($this->db->quoteName('id'), $filter->accountIds);
+            }
+
+            $accounts = [];
+
+            foreach ($this->db->setQuery($query)->loadObjectList() as $row) {
+                $accounts[(int) $row->id] = [
+                    'id'       => (int) $row->id,
+                    'provider' => (string) $row->provider,
+                    'name'     => (string) $row->name,
+                    'timezone' => (string) $row->timezone,
+                ];
+            }
+
+            return $accounts;
+        });
+    }
+
+    /**
+     * Metrics stored for the covered accounts in the range.
+     *
+     * @return  list<array{key: string, kind: string, origin: string, accounts: int}>
+     */
+    public function metrics(AnalyticsFilter $filter): array
+    {
+        return $this->remember('metrics', $filter, [], function () use ($filter): array {
+            $query = $this->metricQuery($filter);
+
+            if ($query === null) {
+                return [];
+            }
+
+            $query->select([
+                $this->db->quoteName('metric_key'),
+                $this->db->quoteName('kind'),
+                $this->db->quoteName('origin'),
+                'COUNT(DISTINCT ' . $this->db->quoteName('account_id') . ') AS ' . $this->db->quoteName('accounts'),
+            ])
+                ->group($this->db->quoteName(['metric_key', 'kind', 'origin']))
+                ->order($this->db->quoteName('metric_key'));
+
+            return array_map(static fn (object $r): array => [
+                'key'      => (string) $r->metric_key,
+                'kind'     => (string) $r->kind,
+                'origin'   => (string) $r->origin,
+                'accounts' => (int) $r->accounts,
+            ], $this->db->setQuery($query)->loadObjectList());
+        });
+    }
+
+    /**
+     * Per account and metric: the combined value for the range.
+     *
+     * @param   list<string>  $keys  Empty: every metric.
+     *
+     * @return  array<int, array<string, array{kind: string, origin: string, value: float, first: float, last: float, points: int}>>
+     */
+    public function perAccount(AnalyticsFilter $filter, array $keys = []): array
+    {
+        return $this->remember('perAccount', $filter, $keys, function () use ($filter, $keys): array {
+            $query = $this->metricQuery($filter, $keys);
+
+            if ($query === null) {
+                return [];
+            }
+
+            $query->select($this->db->quoteName(['account_id', 'metric_key', 'metric_date', 'value', 'kind', 'origin']))
+                ->order($this->db->quoteName(['account_id', 'metric_key', 'metric_date']));
+
+            $result = [];
+
+            foreach ($this->rows($query) as $row) {
+                $account = (int) $row->account_id;
+                $key     = (string) $row->metric_key;
+                $value   = (float) $row->value;
+
+                if (!isset($result[$account][$key])) {
+                    $result[$account][$key] = [
+                        'kind'   => (string) $row->kind,
+                        'origin' => (string) $row->origin,
+                        'value'  => 0.0,
+                        'first'  => $value,
+                        'last'   => $value,
+                        'points' => 0,
+                        'sum'    => 0.0,
+                    ];
+                }
+
+                $entry           = &$result[$account][$key];
+                $entry['last']   = $value;
+                $entry['points']++;
+                $entry['sum']   += $value;
+                unset($entry);
+            }
+
+            foreach ($result as &$metrics) {
+                foreach ($metrics as &$m) {
+                    $m['value'] = match ($m['kind']) {
+                        'counter' => $m['sum'],
+                        'gauge'   => $m['last'],
+                        'unique'  => $m['sum'] / max(1, $m['points']),
+                        default   => $m['last'],
+                    };
+                    unset($m['sum']);
+                }
+                unset($m);
+            }
+            unset($metrics);
+
+            return $result;
+        });
+    }
+
+    /**
+     * Totals across the covered accounts, for normalized metrics only.
+     *
+     * @return  array<string, array{kind: string, value: float, accounts: int, growth: float|null, growthAccounts: int}>
+     */
+    public function totals(AnalyticsFilter $filter): array
+    {
+        $totals = [];
+
+        foreach ($this->perAccount($filter) as $metrics) {
+            foreach ($metrics as $key => $m) {
+                if (!str_starts_with($key, 'core.') || !\in_array($m['kind'], self::COMBINABLE, true)) {
+                    continue;
+                }
+
+                $totals[$key] ??= ['kind' => $m['kind'], 'value' => 0.0, 'accounts' => 0, 'growth' => null, 'growthAccounts' => 0];
+                $totals[$key]['value'] += $m['value'];
+                $totals[$key]['accounts']++;
+
+                if ($m['kind'] === 'gauge' && $m['points'] >= 2) {
+                    $totals[$key]['growth'] = ($totals[$key]['growth'] ?? 0.0) + ($m['last'] - $m['first']);
+                    $totals[$key]['growthAccounts']++;
+                }
+            }
+        }
+
+        ksort($totals);
+
+        return $totals;
+    }
+
+    /**
+     * Engagement rate: engagements divided by impressions, over the accounts that report both.
+     *
+     * @return  array{rate: float, accounts: int}|null
+     */
+    public function engagementRate(AnalyticsFilter $filter): ?array
+    {
+        $engagements = 0.0;
+        $impressions = 0.0;
+        $accounts    = 0;
+
+        foreach ($this->perAccount($filter, ['core.engagements', 'core.impressions']) as $metrics) {
+            if (isset($metrics['core.engagements'], $metrics['core.impressions']) && $metrics['core.impressions']['value'] > 0) {
+                $engagements += $metrics['core.engagements']['value'];
+                $impressions += $metrics['core.impressions']['value'];
+                $accounts++;
+            }
+        }
+
+        return $accounts > 0 ? ['rate' => $engagements / $impressions, 'accounts' => $accounts] : null;
+    }
+
+    /**
+     * One metric per platform: the combined value and the number of accounts reporting it.
+     *
+     * @return  array<string, array{value: float, accounts: int}>
+     */
+    public function byPlatform(AnalyticsFilter $filter, string $key): array
+    {
+        $accounts = $this->accounts($filter);
+        $result   = [];
+
+        foreach ($this->perAccount($filter, [$key]) as $accountId => $metrics) {
+            if (!isset($metrics[$key], $accounts[$accountId]) || !\in_array($metrics[$key]['kind'], self::COMBINABLE, true)) {
+                continue;
+            }
+
+            $provider = $accounts[$accountId]['provider'];
+            $result[$provider] ??= ['value' => 0.0, 'accounts' => 0];
+            $result[$provider]['value'] += $metrics[$key]['value'];
+            $result[$provider]['accounts']++;
+        }
+
+        arsort($result);
+
+        return $result;
+    }
+
+    /**
+     * Daily values of one metric, grouped by platform, by account or as one total line.
+     *
+     * Gauges (followers) are carried forward per account between snapshots, so a group's line does
+     * not dip on a day one account was not synchronised; before an account's first value in the range
+     * it contributes nothing. Ratios are only returned per account.
+     *
+     * @return  array{dates: list<string>, kind: string, series: array<string, array{label: string, provider: string, values: list<float|null>}>}
+     */
+    public function series(AnalyticsFilter $filter, string $key, string $groupBy = 'platform'): array
+    {
+        return $this->remember('series', $filter, [$key, $groupBy], function () use ($filter, $key, $groupBy): array {
+            $dates = [];
+
+            for ($d = $filter->start; $d <= $filter->end; $d = $d->modify('+1 day')) {
+                $dates[] = $d->format('Y-m-d');
+            }
+
+            $empty    = ['dates' => $dates, 'kind' => '', 'series' => []];
+            $accounts = $this->accounts($filter);
+            $query    = $this->metricQuery($filter, [$key]);
+
+            if ($query === null) {
+                return $empty;
+            }
+
+            $query->select($this->db->quoteName(['account_id', 'metric_date', 'value', 'kind']));
+
+            $byAccount = [];
+            $kind      = '';
+
+            foreach ($this->rows($query) as $row) {
+                $byAccount[(int) $row->account_id][substr((string) $row->metric_date, 0, 10)] = (float) $row->value;
+                $kind = (string) $row->kind;
+            }
+
+            if (!$byAccount) {
+                return $empty;
+            }
+
+            if ($kind === 'ratio') {
+                $groupBy = 'account';
+            }
+
+            $series = [];
+
+            foreach ($byAccount as $accountId => $values) {
+                if (!isset($accounts[$accountId])) {
+                    continue;
+                }
+
+                $account = $accounts[$accountId];
+                [$group, $label] = match ($groupBy) {
+                    'account' => ['a' . $accountId, $account['name']],
+                    'total'   => ['total', ''],
+                    default   => [$account['provider'], $account['provider']],
+                };
+
+                $series[$group] ??= [
+                    'label'    => $label,
+                    'provider' => $groupBy === 'total' ? '' : $account['provider'],
+                    'values'   => array_fill(0, \count($dates), null),
+                ];
+                $carry = null;
+
+                foreach ($dates as $i => $date) {
+                    $value = $values[$date] ?? null;
+
+                    if ($kind === 'gauge') {
+                        $value = $value ?? $carry;
+                        $carry = $value;
+                    }
+
+                    if ($value !== null) {
+                        $series[$group]['values'][$i] = ($series[$group]['values'][$i] ?? 0.0) + $value;
+                    }
+                }
+            }
+
+            ksort($series);
+
+            return ['dates' => $dates, 'kind' => $kind, 'series' => $series];
+        });
+    }
+
+    /**
+     * Posts published in the range, ranked by the latest stored value of one metric.
+     *
+     * @return  list<array{id: int, title: string, permalink: string, post_type: string, published_at: string,
+     *                     provider: string, account: string, value: float}>
+     */
+    public function topPosts(AnalyticsFilter $filter, string $key, int $limit = 10): array
+    {
+        return $this->remember('topPosts', $filter, [$key, $limit], function () use ($filter, $key, $limit): array {
+            $accountIds = array_keys($this->accounts($filter));
+
+            if (!$accountIds) {
+                return [];
+            }
+
+            $from   = $filter->startDate() . ' 00:00:00';
+            $to     = $filter->end->modify('+1 day')->format('Y-m-d') . ' 00:00:00';
+            $latest = $this->db->createQuery()
+                ->select([$this->db->quoteName('post_id'), $this->maxAs('capture_date', 'captured')])
+                ->from($this->db->quoteName('#__smanlaytics_post_metrics'))
+                ->where($this->db->quoteName('metric_key') . ' = :key1')
+                ->group($this->db->quoteName('post_id'));
+
+            $query = $this->db->createQuery()
+                ->select([
+                    $this->db->quoteName('p.id'),
+                    $this->db->quoteName('p.title'),
+                    $this->db->quoteName('p.permalink'),
+                    $this->db->quoteName('p.post_type'),
+                    $this->db->quoteName('p.published_at'),
+                    $this->db->quoteName('a.provider'),
+                    $this->db->quoteName('a.name', 'account'),
+                    $this->db->quoteName('pm.value'),
+                ])
+                ->from($this->db->quoteName('#__smanlaytics_posts', 'p'))
+                ->join('INNER', $this->db->quoteName('#__smanlaytics_accounts', 'a'), $this->equals('a.id', 'p.account_id'))
+                ->join('INNER', '(' . $latest . ') ' . $this->db->quoteName('l'), $this->equals('l.post_id', 'p.id'))
+                ->join(
+                    'INNER',
+                    $this->db->quoteName('#__smanlaytics_post_metrics', 'pm'),
+                    $this->db->quoteName('pm.post_id') . ' = ' . $this->db->quoteName('p.id')
+                        . ' AND ' . $this->db->quoteName('pm.capture_date') . ' = ' . $this->db->quoteName('l.captured')
+                        . ' AND ' . $this->db->quoteName('pm.metric_key') . ' = :key2'
+                )
+                ->whereIn($this->db->quoteName('p.account_id'), $accountIds)
+                ->where($this->db->quoteName('p.published_at') . ' >= :from')
+                ->where($this->db->quoteName('p.published_at') . ' < :to')
+                ->order($this->db->quoteName('pm.value') . ' DESC')
+                ->bind(':key1', $key)
+                ->bind(':key2', $key)
+                ->bind(':from', $from)
+                ->bind(':to', $to)
+                ->setLimit(max(1, min(100, $limit)));
+
+            return array_map(static fn (object $r): array => [
+                'id'           => (int) $r->id,
+                'title'        => (string) $r->title,
+                'permalink'    => (string) $r->permalink,
+                'post_type'    => (string) $r->post_type,
+                'published_at' => (string) $r->published_at,
+                'provider'     => (string) $r->provider,
+                'account'      => (string) $r->account,
+                'value'        => (float) $r->value,
+            ], $this->db->setQuery($query)->loadObjectList());
+        });
+    }
+
+    /**
+     * Post metrics stored for posts of the covered accounts.
+     *
+     * @return  list<string>
+     */
+    public function postMetricKeys(AnalyticsFilter $filter): array
+    {
+        return $this->remember('postMetricKeys', $filter, [], function () use ($filter): array {
+            $accountIds = array_keys($this->accounts($filter));
+
+            if (!$accountIds) {
+                return [];
+            }
+
+            $query = $this->db->createQuery()
+                ->select('DISTINCT ' . $this->db->quoteName('pm.metric_key'))
+                ->from($this->db->quoteName('#__smanlaytics_post_metrics', 'pm'))
+                ->join('INNER', $this->db->quoteName('#__smanlaytics_posts', 'p'), $this->equals('p.id', 'pm.post_id'))
+                ->whereIn($this->db->quoteName('p.account_id'), $accountIds)
+                ->order($this->db->quoteName('pm.metric_key'));
+
+            return array_values(array_map('strval', $this->db->setQuery($query)->loadColumn()));
+        });
+    }
+
+    /**
+     * The latest audience breakdown of each covered account for the range (captured by the day after its end).
+     *
+     * @return  array<int, array{captured: string, rows: list<array{dimension: string, value: string, metric: string, amount: float}>}>
+     */
+    public function audience(AnalyticsFilter $filter): array
+    {
+        return $this->remember('audience', $filter, [], function () use ($filter): array {
+            $accountIds = array_keys($this->accounts($filter));
+
+            if (!$accountIds) {
+                return [];
+            }
+
+            // A breakdown captured on day D describes the platform's data up to D - 1 (synchronisation
+            // asks for complete days), so a period ending on day E uses captures up to E + 1.
+            $end    = $filter->end->modify('+1 day')->format('Y-m-d');
+            $latest = $this->db->createQuery()
+                ->select([$this->db->quoteName('account_id'), $this->maxAs('capture_date', 'captured')])
+                ->from($this->db->quoteName('#__smanlaytics_audience'))
+                ->where($this->db->quoteName('capture_date') . ' <= :end')
+                // Integers inlined: bound values of a subquery are lost when it is embedded as text.
+                ->where($this->db->quoteName('account_id') . ' IN (' . implode(',', array_map('intval', $accountIds)) . ')')
+                ->group($this->db->quoteName('account_id'));
+
+            $query = $this->db->createQuery()
+                ->select($this->db->quoteName(['au.account_id', 'au.capture_date', 'au.dimension', 'au.dim_value', 'au.metric_key', 'au.value']))
+                ->from($this->db->quoteName('#__smanlaytics_audience', 'au'))
+                ->join(
+                    'INNER',
+                    '(' . $latest . ') ' . $this->db->quoteName('l'),
+                    $this->db->quoteName('l.account_id') . ' = ' . $this->db->quoteName('au.account_id')
+                        . ' AND ' . $this->db->quoteName('l.captured') . ' = ' . $this->db->quoteName('au.capture_date')
+                )
+                ->order(implode(', ', $this->db->quoteName(['au.account_id', 'au.dimension', 'au.metric_key'])))
+                ->order($this->db->quoteName('au.value') . ' DESC')
+                ->bind(':end', $end);
+
+            $result = [];
+
+            foreach ($this->db->setQuery($query)->loadObjectList() as $r) {
+                $id = (int) $r->account_id;
+                $result[$id] ??= ['captured' => substr((string) $r->capture_date, 0, 10), 'rows' => []];
+                $result[$id]['rows'][] = [
+                    'dimension' => (string) $r->dimension,
+                    'value'     => (string) $r->dim_value,
+                    'metric'    => (string) $r->metric_key,
+                    'amount'    => (float) $r->value,
+                ];
+            }
+
+            return $result;
+        });
+    }
+
+    /**
+     * Daily values in long format (date, account, metric, value), for exports.
+     *
+     * @return  \Generator<int, object>
+     */
+    public function dailyRows(AnalyticsFilter $filter): \Generator
+    {
+        $query = $this->metricQuery($filter);
+
+        if ($query === null) {
+            return;
+        }
+
+        $query->select($this->db->quoteName(['metric_date', 'account_id', 'metric_key', 'value', 'kind', 'origin']))
+            ->order($this->db->quoteName(['metric_date', 'account_id', 'metric_key']));
+
+        yield from $this->rows($query);
+    }
+
+    /**
+     * Base query on the daily metrics of the covered accounts in the range; null if no account is covered.
+     *
+     * @param   list<string>  $keys
+     */
+    private function metricQuery(AnalyticsFilter $filter, array $keys = []): ?QueryInterface
+    {
+        $accountIds = array_keys($this->accounts($filter));
+
+        if (!$accountIds) {
+            return null;
+        }
+
+        $start = $filter->startDate();
+        $end   = $filter->endDate();
+        $query = $this->db->createQuery()
+            ->from($this->db->quoteName('#__smanlaytics_metrics_daily'))
+            ->whereIn($this->db->quoteName('account_id'), $accountIds)
+            ->where($this->db->quoteName('metric_date') . ' >= :start')
+            ->where($this->db->quoteName('metric_date') . ' <= :end')
+            ->bind(':start', $start)
+            ->bind(':end', $end);
+
+        if ($keys) {
+            $query->whereIn($this->db->quoteName('metric_key'), $keys, ParameterType::STRING);
+        }
+
+        if (!$filter->includePaid) {
+            $organic = 'organic';
+            $query->where($this->db->quoteName('origin') . ' = :organic')->bind(':organic', $organic);
+        }
+
+        return $query;
+    }
+
+    private function maxAs(string $column, string $alias): string
+    {
+        return 'MAX(' . $this->db->quoteName($column) . ') AS ' . $this->db->quoteName($alias);
+    }
+
+    private function equals(string $left, string $right): string
+    {
+        return $this->db->quoteName($left) . ' = ' . $this->db->quoteName($right);
+    }
+
+    /**
+     * Rows of a query, streamed where the driver supports it (large exports stay out of memory).
+     *
+     * @return  iterable<object>
+     */
+    private function rows(QueryInterface $query): iterable
+    {
+        $this->db->setQuery($query);
+
+        return $this->db instanceof DatabaseDriver ? $this->db->getIterator() : $this->db->loadObjectList();
+    }
+
+    /**
+     * Returns a cached result when caching is on, otherwise computes it.
+     *
+     * @template T of array
+     *
+     * @param   array<mixed>     $args
+     * @param   callable(): T    $compute
+     *
+     * @return  T
+     */
+    private function remember(string $name, AnalyticsFilter $filter, array $args, callable $compute): array
+    {
+        if ($this->cacheGet === null || $this->cachePut === null) {
+            return $compute();
+        }
+
+        $id     = $name . '.' . sha1($filter->key() . '|' . json_encode($args));
+        $cached = ($this->cacheGet)($id);
+
+        if (\is_string($cached)) {
+            $data = json_decode($cached, true);
+
+            if (\is_array($data)) {
+                return $data;
+            }
+        }
+
+        $data = $compute();
+        ($this->cachePut)($id, (string) json_encode($data, JSON_PRESERVE_ZERO_FRACTION));
+
+        return $data;
+    }
+}

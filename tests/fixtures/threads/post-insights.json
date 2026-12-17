@@ -1,0 +1,6 @@
+{"data": [
+  {"name": "likes", "period": "lifetime", "values": [{"value": 40}]},
+  {"name": "replies", "period": "lifetime", "values": [{"value": 5}]},
+  {"name": "reposts", "period": "lifetime", "values": [{"value": 3}]},
+  {"name": "quotes", "period": "lifetime", "values": [{"value": 1}]}
+]}

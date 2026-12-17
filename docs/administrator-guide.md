@@ -1,0 +1,178 @@
+# Administrator Guide
+
+This guide covers version 0.4.0. Setup instructions for each platform are added with its integration (Phase 4).
+
+## Installation
+
+1. Upload `pkg_smanlaytics.zip` in **System → Install → Extensions**.
+2. The installer stops with a message if PHP is older than 8.3 or Joomla is older than 6.0.
+3. Installing an older version over a newer one is refused.
+
+Re-uploading the same or a newer package updates the extension. Your settings and stored data are kept.
+
+## Uninstallation
+
+Uninstall **Social Media Analytics Package** in **System → Manage → Extensions**. The component cannot be uninstalled separately from the package. Uninstalling deletes every `#__smanlaytics_*` table, including all collected history and stored credentials.
+
+## Screens
+
+| Menu item | Purpose |
+|---|---|
+| Overview | Setup checklist, account health, sync status |
+| Social Accounts | Connected accounts, their status, last successful sync, token expiry |
+| Platform Integrations | Supported platforms, whether their plugin is installed, whether app credentials are entered |
+| Analytics | Charts and comparisons (once data exists) |
+| Content Performance | Posts, videos and other content with their metrics |
+| Audience Insights | Demographic and geographic breakdowns, where a platform provides them |
+| Reports | Saved reports and exports |
+| Synchronization | Sync job queue and history |
+| Settings | Component Options |
+| Logs and Diagnostics | Sanitized sync/API log and environment checks |
+
+Every screen shows an explicit empty state until real data exists. The extension never displays sample or estimated figures.
+
+## Connecting accounts
+
+1. **Check the platform's provider plugin is enabled.** It belongs to the *Social Media Analytics* plugin group and is installed with the package. Platform setup guides are in `docs/providers/`, for example [YouTube](providers/youtube.md).
+2. **Create a developer app on the platform.** Register the **OAuth Redirect URI** shown under **Platform Integrations** as the app's redirect or callback URL. It is the same URL for every platform, for example:
+   `https://www.example.com/administrator/index.php?option=com_smanlaytics&task=oauth.callback`
+   Most platforms require HTTPS for this URL.
+3. **Enter the app credentials.** In **Platform Integrations → Configure**, enter the app's client ID and client secret and enable the platform. The secret is stored encrypted and never displayed again; leave the field empty to keep it.
+4. **Connect.** In **Social Accounts → Connect Account**, choose the platform, sign in at the platform and approve the requested permissions.
+5. **Choose accounts.** Back on the site, select the pages, channels or profiles to add. Any you don't select are not stored, and an unconfirmed selection expires after one hour.
+
+Account actions:
+
+| Action | What it does |
+|---|---|
+| **Test Connection** | Makes a lightweight API call with the stored token, refreshing the token first if it has expired. |
+| **Reauthorise** | Signs in at the platform again when access expired or was revoked. You must sign in as the same platform user as before. |
+| **Disconnect** | Deletes the account, its tokens and all analytics collected for it. If no other account uses the same authorisation, it is revoked at the platform (where the platform supports revocation) and deleted. |
+| **Sync Now** | Collects analytics for the selected accounts immediately (up to about 20 seconds per click; anything left over is finished by the scheduled task). Needs the *Run Synchronization* permission. |
+| **Unpublish** | Keeps the account and its data but excludes it from synchronisation. |
+
+## Synchronisation
+
+Analytics are collected by scheduled tasks. Create them once in **System → Scheduled Tasks → New**:
+
+| Task type | Suggested schedule | What it does |
+|---|---|---|
+| *Social Media Analytics - Synchronise accounts* | every 15 minutes | Queues every account whose synchronisation interval has passed (set per account, default 6 hours) and runs queued jobs until its **Time Limit** (default 120 s) is used. |
+| *Social Media Analytics - Refresh access tokens* | daily | Refreshes tokens that are close to expiry, so accounts keep working between synchronisations. |
+| *Social Media Analytics - Delete old data* | daily | Applies the retention options (old jobs and log entries, old daily post snapshots). |
+
+For reliable timing, run the scheduler from the server's cron (`php cli/joomla.php scheduler:run`) or a web cron, rather than relying on visitor traffic (Joomla's "lazy scheduler").
+
+What one synchronisation collects for an account:
+
+1. **Current values** (followers and other totals), stored for today.
+2. **Daily metrics** for the days not yet stored. The first run goes back **Initial History** days (default 90); later runs also fetch the last **Re-fetch Recent Days** (default 3) again, because platforms revise recent figures. Days a platform has not finalised yet are skipped and fetched later.
+3. **Posts** (newest first, up to 5 pages per run) and the current totals of posts published within the initial-history period.
+4. **Audience** breakdowns, where the platform provides them.
+
+Each part is saved as soon as it arrives. When a platform rejects one part (for example a missing permission), the job ends as **Partly done**, the error is shown on the account, and the other parts are kept. When a platform reports a **rate limit**, every job for that platform waits until the platform's reset time. **Temporary** errors are retried after 5, 15, 45… minutes, up to **Maximum Retry Attempts**. If the platform rejects the authorisation, the account is marked **Reauthorisation required** and is not synchronised until you reauthorise it.
+
+Figures a platform does not report are left empty, never stored as 0. See **Synchronization** for the job history and **Logs** for details.
+
+## Reading the figures
+
+**Filters.** Overview, Analytics and Audience Insights share one filter bar: period (today, yesterday, last 7, 30 or 90 days, this month, last month, or a custom range), platform, account, and whether paid (advertising) data is included. The selection is kept while you move between these screens. "Last N days" means the N complete days up to yesterday, because platforms report a day only after it has ended.
+
+**How values are combined.** Each stored value has a kind, and is combined accordingly:
+
+| Kind | Examples | Value for a period | Across accounts |
+|---|---|---|---|
+| Total | impressions, likes, views | sum of the days | added up |
+| Latest | followers | the value on the last day of the period with a snapshot; "change" is last minus first | added up |
+| Average per day | reach (unique people) | average of the daily values; daily unique counts cannot be added | added up (people following several accounts are counted more than once) |
+| Rate | engagement rate, average view duration | as the platform reports it | never combined; shown per account |
+
+The Overview only combines **normalised metrics** (followers, impressions, engagements …), and every figure says how many of the selected accounts report it. A platform that does not report a metric is left out, never counted as 0. Platforms define metrics differently (for example, what counts as an engagement); compare trends rather than absolute numbers across platforms. Platform-specific metrics are on the **Analytics** screen.
+
+**Engagement rate** on the Overview is engagements divided by impressions, over the accounts that report both.
+
+**Followers** are snapshots taken at each synchronisation. Between two snapshots the chart shows the last known value; before the first snapshot in the period there is no value.
+
+**Charts.** Every chart has a **Show data as a table** link with the same numbers. Colours stay with a platform whatever else is shown; platforms without a fixed colour are grey. Charts follow the administrator's light or dark colour scheme.
+
+**Content Performance** lists posts with their latest stored lifetime metrics, and can rank them by one metric (**Rank by**). **Audience Insights** shows each account's latest breakdown (country, age, gender, job function …) separately; breakdowns are never added up across accounts.
+
+**Caching.** Results are cached for **Options → Dashboard Cache** minutes (0 turns caching off). The cache is cleared whenever a synchronisation stores data or an account is disconnected.
+
+## Validating an integration
+
+**Logs and Diagnostics → Validate Integration** runs every API call of an integration with a connected account and shows what the platform returned: a forced token refresh, the connection check, current values, the last 7 complete days of daily metrics, the first page of posts, the metrics of 5 posts and the audience breakdown. Compare the figures with the platform's own analytics. Only the refreshed token is stored. The report below the result contains no tokens or secrets and can be shared. It needs the *View Logs* and *Run Synchronization* permissions. A step-by-step guide for YouTube is in `docs/validation/youtube-live.md`.
+
+## Reports and exports
+
+- **Export CSV / Export Excel** on the Analytics screen downloads every stored daily value for the current filter (date, platform, account, metric, value, kind, origin). Excel also gets summary sheets.
+- **Reports → New** saves a report definition: type (overview, platform comparison, account, engagement, follower growth), period (daily = yesterday, weekly = last 7 days, monthly = last calendar month, last 30 or 90 days, or a custom range), and optional platform, account and paid-data filters. A saved report always covers its period counted back from the day you open it.
+- **View** shows the report with charts and tables. **Print / Save as PDF** uses the browser's print dialog; choose "Save as PDF" as the printer to create a PDF.
+- **CSV** downloads the report's tables one after another; **Excel** puts each table on its own sheet.
+
+Text from platforms (post titles, account names) that a spreadsheet would run as a formula is written as plain text. Exports need the *Export Reports* permission; creating and editing reports needs *Manage Reports*.
+
+## Encryption keys
+
+Tokens and client secrets are encrypted with a key derived from the **site secret** in `configuration.php`. You can use a key file instead:
+
+1. Create the key file outside the web root, for example: `php -r "echo base64_encode(random_bytes(32));" > /var/lib/joomla-keys/smanlaytics.key`
+2. Make the file readable by the web server only.
+3. Enter its absolute path in **Options → Security → Encryption Key File**.
+
+Changing the site secret or the key file makes every stored token and secret unreadable. After such a change:
+- Diagnostics still passes, because it checks the new key.
+- Each platform asks for its client secret again.
+- Each account changes to "Reauthorisation required".
+
+Changing the site secret also signs out every administrator.
+
+## Permissions
+
+Like every third-party component, Social Media Analytics is available only to **Administrator** and **Super User** groups after installation, because Joomla's global configuration grants *Access Administration Interface* (`core.manage`) only to Administrators. To give another group access, open **Options → Permissions**. Component-specific actions:
+
+| Action | Allows |
+|---|---|
+| Access Administration Interface | Opening the component |
+| Connect Accounts | Connecting, reauthorising and testing accounts |
+| Disconnect Accounts | Disconnecting accounts and deleting their data |
+| Manage API Credentials | Entering or replacing platform client IDs and secrets |
+| Run Synchronization | Starting manual syncs, retrying failed jobs |
+| Manage Reports | Creating, editing and deleting saved reports |
+| Export Reports | CSV, Excel and PDF export |
+| View Logs and Diagnostics | The Logs and Diagnostics screens |
+
+A Deny at any level overrides an Allow, so explicitly denying *Access Administration Interface* blocks the whole component, including Logs.
+
+## Audit trail
+
+Connecting, reauthorising and disconnecting accounts, and changes to platform credentials, are recorded in **Users → User Actions Log**. *Social Media Analytics* is added to **User Actions Log → Options → Events To Log** on installation; remove it there to stop recording. The component's own **Logs** screen records synchronisation and API messages. Tokens and secrets are removed from these messages before they are stored.
+
+## Options
+
+| Option | Default | Notes |
+|---|---|---|
+| Default Date Range | Last 30 days | |
+| Include Paid Data in Totals | No | Advertising data, such as Snapchat Ads, is always labelled paid. |
+| Re-fetch Recent Days | 3 | Platforms revise recent figures. |
+| Initial History (days) | 90 | Platforms may provide less. |
+| Maximum Retry Attempts | 5 | |
+| API Request Timeout | 30 s | |
+| Keep Logs (days) | 90 | |
+| Keep Daily Post Snapshots (days) | 365 | The latest value of every post is always kept. |
+| Dashboard Cache (minutes) | 15 | |
+| Encryption Key File | (empty) | If empty, the key is derived from the site secret in `configuration.php`. Changing this, or the site secret, makes stored tokens unreadable, and all accounts must be reauthorised. |
+| Debug Logging | No | Tokens and secrets are never logged. |
+
+## Diagnostics
+
+**Logs and Diagnostics → Diagnostics** checks:
+- PHP and Joomla versions
+- libsodium
+- the site secret
+- HTTPS (needed for OAuth redirect URLs)
+- an HTTP transport
+- all database tables
+- the Task Scheduler and its triggers
+- the synchronization task plugin
+- enabled provider plugins

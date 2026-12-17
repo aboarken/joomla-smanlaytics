@@ -1,0 +1,1 @@
+-- 0.2.0: initial schema (see install.mysql.utf8.sql). Nothing to update.

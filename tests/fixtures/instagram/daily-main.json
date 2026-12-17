@@ -1,0 +1,10 @@
+{"data": [
+  {"name": "reach", "period": "day", "total_value": {"value": 224}, "id": "17841405822304914/insights/reach/day"},
+  {"name": "views", "period": "day", "total_value": {"value": 610}},
+  {"name": "likes", "period": "day", "total_value": {"value": 40}},
+  {"name": "shares", "period": "day", "total_value": {"value": 5}},
+  {"name": "saves", "period": "day", "total_value": {"value": 7}},
+  {"name": "total_interactions", "period": "day", "total_value": {"value": 60}},
+  {"name": "accounts_engaged", "period": "day", "total_value": {"value": 31}},
+  {"name": "profile_links_taps", "period": "day", "total_value": {"value": 2}}
+]}

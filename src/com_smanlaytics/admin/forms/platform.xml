@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fieldset name="credentials">
+		<field name="id" type="hidden" default="0" filter="integer" />
+		<field
+			name="enabled"
+			type="radio"
+			label="JENABLED"
+			layout="joomla.form.field.radio.switcher"
+			default="0"
+			filter="integer"
+			>
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+		<field
+			name="client_id"
+			type="text"
+			label="COM_SMANLAYTICS_FIELD_CLIENT_ID_LABEL"
+			description="COM_SMANLAYTICS_FIELD_CLIENT_ID_DESC"
+			maxlength="255"
+			autocomplete="off"
+			filter="trim"
+		/>
+		<field
+			name="client_secret"
+			type="password"
+			label="COM_SMANLAYTICS_FIELD_CLIENT_SECRET_LABEL"
+			description="COM_SMANLAYTICS_FIELD_CLIENT_SECRET_DESC"
+			autocomplete="new-password"
+			filter="raw"
+		/>
+	</fieldset>
+	<fields name="settings">
+		<fieldset name="settings" label="COM_SMANLAYTICS_FIELDSET_PROVIDER_SETTINGS" />
+	</fields>
+</form>

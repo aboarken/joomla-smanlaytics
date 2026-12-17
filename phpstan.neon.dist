@@ -1,0 +1,16 @@
+# Static analysis against a Joomla 6 source tree.
+# Set JOOMLA_ROOT to an extracted Joomla 6 installation package, e.g.
+#   JOOMLA_ROOT=/path/to/joomla vendor/bin/phpstan analyse
+parameters:
+    level: 6
+    paths:
+        - src
+    excludePaths:
+        - src/com_smanlaytics/admin/tmpl/*
+    bootstrapFiles:
+        - tests/phpstan-bootstrap.php
+    scanDirectories:
+        - %env.JOOMLA_ROOT%/libraries/src
+        - %env.JOOMLA_ROOT%/administrator/components/com_scheduler/src
+        - %env.JOOMLA_ROOT%/administrator/components/com_actionlogs/src
+    treatPhpDocTypesAsCertain: false

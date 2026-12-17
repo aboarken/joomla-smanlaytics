@@ -1,0 +1,200 @@
+/**
+ * Platform integrations: credentials, the Connect button, and the authorization request each
+ * provider sends to its platform. Nothing reaches a platform: the Connect form is submitted without
+ * following its redirect, and any browser request to a platform host is aborted.
+ *
+ * A real end-to-end check needs developer apps; see each docs/providers/<platform>.md, "Validation checklist".
+ *
+ * Environment: JOOMLA_URL, JOOMLA_PASS (user "admin"), DB_EXEC, DB_PREFIX (see oauth-flow.cjs),
+ * PROVIDERS (comma-separated keys, default: all below).
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+'use strict';
+
+const { chromium } = require('playwright');
+const { execSync } = require('child_process');
+const assert = require('assert/strict');
+
+const base = (process.env.JOOMLA_URL || 'http://localhost:8080').replace(/\/$/, '');
+const admin = `${base}/administrator/index.php`;
+const P = process.env.DB_PREFIX || 'joom_';
+const sql = (s) => execSync(`${process.env.DB_EXEC} ${JSON.stringify(s)}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  .split('\n').map((l) => l.trim()).filter(Boolean);
+
+// Expected authorization request per platform, from the platform's documentation.
+const PLATFORMS = {
+  youtube: {
+    name: 'YouTube',
+    endpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+    params: {
+      scope: 'openid https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly',
+      access_type: 'offline',
+      prompt: 'consent',
+    },
+    clientId: 'test-client.apps.googleusercontent.com',
+    scopeHints: [/youtube\.readonly/, /yt-analytics\.readonly/],
+  },
+  facebook: {
+    name: 'Facebook Pages',
+    endpoint: 'https://www.facebook.com/v27.0/dialog/oauth',
+    params: { scope: 'pages_show_list,pages_read_engagement,pages_read_user_content,read_insights' },
+    clientId: '1122334455667788',
+    scopeHints: [/read_insights/, /pages_read_engagement/],
+  },
+  instagram: {
+    name: 'Instagram',
+    endpoint: 'https://www.facebook.com/v27.0/dialog/oauth',
+    params: { scope: 'instagram_basic,instagram_manage_insights,pages_show_list,pages_read_engagement' },
+    clientId: '1122334455667799',
+    scopeHints: [/instagram_basic/, /instagram_manage_insights/],
+  },
+  linkedin: {
+    name: 'LinkedIn Pages',
+    endpoint: 'https://www.linkedin.com/oauth/v2/authorization',
+    params: { scope: 'openid profile rw_organization_admin r_organization_social' },
+    clientId: '78abcdlinkedin',
+    scopeHints: [/rw_organization_admin/, /r_organization_social/],
+  },
+  pinterest: {
+    name: 'Pinterest',
+    endpoint: 'https://www.pinterest.com/oauth/',
+    params: { scope: 'user_accounts:read,boards:read,pins:read' },
+    clientId: '1234567',
+    scopeHints: [/user_accounts:read/, /pins:read/],
+  },
+  threads: {
+    name: 'Threads',
+    endpoint: 'https://threads.com/oauth/authorize',
+    params: { scope: 'threads_basic,threads_manage_insights' },
+    clientId: '9988776655443322',
+    scopeHints: [/threads_basic/, /threads_manage_insights/],
+  },
+  tiktok: {
+    name: 'TikTok',
+    endpoint: 'https://www.tiktok.com/v2/auth/authorize/',
+    params: { scope: 'user.info.basic,user.info.profile,user.info.stats,video.list' },
+    clientId: 'awtiktokkey123',
+    clientIdParam: 'client_key',
+    scopeHints: [/user\.info\.stats/, /video\.list/],
+  },
+  snapchat: {
+    name: 'Snapchat Ads',
+    endpoint: 'https://accounts.snapchat.com/login/oauth2/authorize',
+    params: { scope: 'snapchat-marketing-api' },
+    clientId: 'snap-client-id-123',
+    scopeHints: [/snapchat-marketing-api/],
+  },
+  x: {
+    name: 'X',
+    endpoint: 'https://x.com/i/oauth2/authorize',
+    params: { scope: 'tweet.read users.read offline.access', code_challenge_method: 'S256' },
+    clientId: 'eC1jbGllbnQtaWQ',
+    pkce: true,
+    scopeHints: [/tweet\.read/, /offline\.access/],
+  },
+};
+// Matches a heading that starts with the platform name, so "X" does not match "Facebook Pages Experimental".
+const startsWith = (name) => new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`);
+const selected = (process.env.PROVIDERS || Object.keys(PLATFORMS).join(',')).split(',');
+
+const results = [];
+const check = async (name, fn) => {
+  try {
+    await fn();
+    results.push(true);
+    console.log(`ok   ${name}`);
+  } catch (e) {
+    results.push(false);
+    console.log(`FAIL ${name}\n       ${String(e.message).split('\n').slice(0, 5).join('\n       ')}`);
+  }
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const message = async () => (await page.locator('#system-message-container').innerText().catch(() => '')).replace(/\s+/g, ' ');
+
+  // Nothing may leave for Google during this test: any browser request to Google is aborted, and the
+  // Connect form is submitted without following its redirect.
+  await page.route(/^https:\/\/([^/]*\.)?(google(apis)?|facebook|threads|instagram|linkedin|pinterest|tiktok|snapchat)\.com\/|^https:\/\/x\.com\//, (route) => route.abort());
+
+  await page.goto(admin);
+  await page.fill('#mod-login-username', 'admin');
+  await page.fill('#mod-login-password', process.env.JOOMLA_PASS);
+  await Promise.all([page.waitForNavigation(), page.click('#btn-login-submit')]);
+
+  for (const key of selected) {
+    const p = PLATFORMS[key];
+    sql(`DELETE FROM ${P}smanlaytics_platforms WHERE provider = '${key}'`);
+
+    await check(`${p.name} is listed as installed and marked Experimental`, async () => {
+      await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
+      const row = page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) });
+      const text = await row.innerText();
+      assert.match(text, /Experimental/);
+      assert.match(text, /Enabled/);
+    });
+
+    let redirectUri = '';
+    await check(`${p.name}: credentials form shows the redirect URI and the requested scopes`, async () => {
+      await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) }).locator('a', { hasText: 'Configure' }).click()]);
+      redirectUri = await page.inputValue('#smanlaytics-redirect-uri');
+      assert.match(redirectUri, /\/administrator\/index\.php\?option=com_smanlaytics&task=oauth\.callback$/);
+      const text = await page.locator('#platform-form').innerText();
+      for (const hint of p.scopeHints) {
+        assert.match(text, hint);
+      }
+      await page.fill('#jform_client_id', p.clientId);
+      await page.fill('#jform_client_secret', 'GOCSPX-not-a-real-secret');
+      await page.check('#jform_enabled1');
+      await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('platform.save'))]);
+      assert.match(await message(), /saved/i);
+    });
+
+    let state = '';
+    await check(`${p.name}: Connect sends a correct authorization request`, async () => {
+      await page.goto(`${admin}?option=com_smanlaytics&view=connect`);
+      const card = page.locator('.card', { has: page.locator('.card-title', { hasText: startsWith(p.name) }) });
+      assert.match(await card.innerText(), /Experimental/);
+      const token = await page.evaluate(() => window.Joomla.getOptions('csrf.token'));
+      const response = await page.request.post(admin, {
+        form: { option: 'com_smanlaytics', task: 'oauth.connect', provider: key, [token]: '1' },
+        maxRedirects: 0,
+      });
+      assert.equal(response.status(), 303);
+      const url = new URL(response.headers().location);
+      assert.equal(url.origin + url.pathname, p.endpoint);
+      const q = url.searchParams;
+      assert.equal(q.get('response_type'), 'code');
+      assert.equal(q.get(p.clientIdParam || 'client_id'), p.clientId);
+      assert.equal(q.get('redirect_uri'), redirectUri);
+      for (const [name, value] of Object.entries(p.params)) {
+        assert.equal(q.get(name), value, name);
+      }
+      assert.match(q.get('state'), /^[a-f0-9]{64}$/);
+      if (p.pkce) {
+        assert.match(q.get('code_challenge'), /^[A-Za-z0-9_-]{43}$/);
+      } else {
+        assert.equal(q.get('code_challenge'), null);
+      }
+      assert.equal(q.get('client_secret'), null);
+      state = q.get('state');
+    });
+
+    await check(`${p.name}: an "access denied" redirect is handled and stores nothing`, async () => {
+      await page.goto(`${redirectUri}&error=access_denied&state=${state}`);
+      assert.match(await message(), new RegExp(`${p.name} did not grant access`));
+      assert.equal(sql(`SELECT COUNT(*) FROM ${P}smanlaytics_connections WHERE provider = '${key}'`)[0], '0');
+    });
+
+    sql(`DELETE FROM ${P}smanlaytics_platforms WHERE provider = '${key}'`);
+  }
+
+  await browser.close();
+
+  const failed = results.filter((r) => !r).length;
+  console.log(`\n${results.length - failed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();

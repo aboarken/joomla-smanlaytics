@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="package" method="upgrade">
+	<name>PKG_SMANLAYTICS</name>
+	<packagename>smanlaytics</packagename>
+	<author>Smanlaytics Project</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2026 Smanlaytics Project</copyright>
+	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
+	<packager>Smanlaytics Project</packager>
+	<packagerurl>https://github.com/aboarken/joomla-smanlaytics</packagerurl>
+	<version>1.0.0-rc3</version>
+	<description>PKG_SMANLAYTICS_XML_DESCRIPTION</description>
+	<scriptfile>script.php</scriptfile>
+	<blockChildUninstall>true</blockChildUninstall>
+	<files folder="packages">
+		<file type="component" id="com_smanlaytics">com_smanlaytics.zip</file>
+		<file type="plugin" id="youtube" group="smanlaytics">plg_smanlaytics_youtube.zip</file>
+		<file type="plugin" id="facebook" group="smanlaytics">plg_smanlaytics_facebook.zip</file>
+		<file type="plugin" id="instagram" group="smanlaytics">plg_smanlaytics_instagram.zip</file>
+		<file type="plugin" id="threads" group="smanlaytics">plg_smanlaytics_threads.zip</file>
+		<file type="plugin" id="linkedin" group="smanlaytics">plg_smanlaytics_linkedin.zip</file>
+		<file type="plugin" id="pinterest" group="smanlaytics">plg_smanlaytics_pinterest.zip</file>
+		<file type="plugin" id="tiktok" group="smanlaytics">plg_smanlaytics_tiktok.zip</file>
+		<file type="plugin" id="x" group="smanlaytics">plg_smanlaytics_x.zip</file>
+		<file type="plugin" id="snapchat" group="smanlaytics">plg_smanlaytics_snapchat.zip</file>
+		<file type="plugin" id="smanlaytics" group="task">plg_task_smanlaytics.zip</file>
+	</files>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/pkg_smanlaytics.sys.ini</language>
+	</languages>
+</extension>

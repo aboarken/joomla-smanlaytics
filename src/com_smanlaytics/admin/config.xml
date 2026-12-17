@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config>
+	<fieldset name="general" label="COM_SMANLAYTICS_CONFIG_GENERAL_LABEL">
+		<field
+			name="default_range"
+			type="list"
+			label="COM_SMANLAYTICS_CONFIG_DEFAULT_RANGE_LABEL"
+			default="last30"
+			validate="options"
+			>
+			<option value="today">COM_SMANLAYTICS_RANGE_TODAY</option>
+			<option value="yesterday">COM_SMANLAYTICS_RANGE_YESTERDAY</option>
+			<option value="last7">COM_SMANLAYTICS_RANGE_LAST7</option>
+			<option value="last30">COM_SMANLAYTICS_RANGE_LAST30</option>
+			<option value="last90">COM_SMANLAYTICS_RANGE_LAST90</option>
+			<option value="this_month">COM_SMANLAYTICS_RANGE_THIS_MONTH</option>
+			<option value="last_month">COM_SMANLAYTICS_RANGE_LAST_MONTH</option>
+		</field>
+		<field
+			name="include_paid"
+			type="radio"
+			label="COM_SMANLAYTICS_CONFIG_INCLUDE_PAID_LABEL"
+			description="COM_SMANLAYTICS_CONFIG_INCLUDE_PAID_DESC"
+			layout="joomla.form.field.radio.switcher"
+			default="0"
+			filter="integer"
+			>
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+	</fieldset>
+
+	<fieldset name="sync" label="COM_SMANLAYTICS_CONFIG_SYNC_LABEL">
+		<field
+			name="sync_trailing_days"
+			type="number"
+			label="COM_SMANLAYTICS_CONFIG_SYNC_TRAILING_DAYS_LABEL"
+			description="COM_SMANLAYTICS_CONFIG_SYNC_TRAILING_DAYS_DESC"
+			default="3"
+			min="0"
+			max="30"
+			step="1"
+			filter="integer"
+		/>
+		<field
+			name="initial_backfill_days"
+			type="number"
+			label="COM_SMANLAYTICS_CONFIG_BACKFILL_DAYS_LABEL"
+			description="COM_SMANLAYTICS_CONFIG_BACKFILL_DAYS_DESC"
+			default="90"
+			min="0"
+			max="730"
+			step="1"
+			filter="integer"
+		/>
+		<field
+			name="max_attempts"
+			type="number"
+			label="COM_SMANLAYTICS_CONFIG_MAX_ATTEMPTS_LABEL"
+			default="5"
+			min="1"
+			max="20"
+			step="1"
+			filter="integer"
+		/>
+		<field
+			name="http_timeout"
+			type="number"
+			label="COM_SMANLAYTICS_CONFIG_HTTP_TIMEOUT_LABEL"
+			default="30"
+			min="5"
+			max="120"
+			step="1"
+			filter="integer"
+		/>
+	</fieldset>
+
+	<fieldset name="data" label="COM_SMANLAYTICS_CONFIG_DATA_LABEL">
+		<field
+			name="log_retention_days"
+			type="number"
+			label="COM_SMANLAYTICS_CONFIG_LOG_RETENTION_LABEL"
+			default="90"
+			min="1"
+			max="3650"
+			step="1"
+			filter="integer"
+		/>
+		<field
+			name="post_snapshot_retention_days"
+			type="number"
+			label="COM_SMANLAYTICS_CONFIG_POST_SNAPSHOT_RETENTION_LABEL"
+			description="COM_SMANLAYTICS_CONFIG_POST_SNAPSHOT_RETENTION_DESC"
+			default="365"
+			min="30"
+			max="3650"
+			step="1"
+			filter="integer"
+		/>
+		<field
+			name="cache_minutes"
+			type="number"
+			label="COM_SMANLAYTICS_CONFIG_CACHE_MINUTES_LABEL"
+			default="15"
+			min="0"
+			max="1440"
+			step="1"
+			filter="integer"
+		/>
+	</fieldset>
+
+	<fieldset name="security" label="COM_SMANLAYTICS_CONFIG_SECURITY_LABEL">
+		<field
+			name="key_file"
+			type="text"
+			label="COM_SMANLAYTICS_CONFIG_KEY_FILE_LABEL"
+			description="COM_SMANLAYTICS_CONFIG_KEY_FILE_DESC"
+			default=""
+			filter="path"
+		/>
+		<field
+			name="debug_logging"
+			type="radio"
+			label="COM_SMANLAYTICS_CONFIG_DEBUG_LOGGING_LABEL"
+			description="COM_SMANLAYTICS_CONFIG_DEBUG_LOGGING_DESC"
+			layout="joomla.form.field.radio.switcher"
+			default="0"
+			filter="integer"
+			>
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+	</fieldset>
+
+	<fieldset name="permissions" label="JCONFIG_PERMISSIONS_LABEL">
+		<field
+			name="rules"
+			type="rules"
+			label="JCONFIG_PERMISSIONS_LABEL"
+			filter="rules"
+			validate="rules"
+			component="com_smanlaytics"
+			section="component"
+		/>
+	</fieldset>
+</config>
