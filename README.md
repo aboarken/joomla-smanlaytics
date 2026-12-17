@@ -1,14 +1,14 @@
 # Social Media Analytics for Joomla (`pkg_smanlaytics`)
 
-A Joomla 6 administrator extension that collects analytics from social media platforms through their **official APIs** and shows them in one dashboard.
+A Joomla 5 and Joomla 6 administrator extension that collects analytics from social media platforms through their **official APIs** and shows them in one dashboard.
 
-> **Status: release candidate 1.0.0-rc3.** All seven phases are built and tested against Joomla 6.2.2 on MySQL 8.0 and PostgreSQL 16 (see [docs/testing-report.md](docs/testing-report.md)). The platform integrations (**YouTube**, **Facebook Pages**, **Instagram**, **Threads**, **LinkedIn Pages**, **Pinterest**, **TikTok**, **X** and **Snapchat Ads**, paid data) are **Experimental**: they follow each platform's official documentation and are tested against documented response formats, but none has yet been run against the live platform API. Each has a validation checklist in [docs/providers/](docs/providers/). **Reddit** is on hold because its current API documentation could not be read ([docs/providers/reddit.md](docs/providers/reddit.md)).
+> **Status: release candidate 1.0.0-rc4.** All seven phases are built and tested on Joomla 5.4 and Joomla 6.2 with MySQL 8.0 and PostgreSQL 16 (see [docs/testing-report.md](docs/testing-report.md)). The platform integrations (**YouTube**, **Facebook Pages**, **Instagram**, **Threads**, **LinkedIn Pages**, **Pinterest**, **TikTok**, **X** and **Snapchat Ads**, paid data) are **Experimental**: they follow each platform's official documentation and are tested against documented response formats, but none has yet been run against the live platform API. Each has a validation checklist in [docs/providers/](docs/providers/). **Reddit** is on hold because its current API documentation could not be read ([docs/providers/reddit.md](docs/providers/reddit.md)).
 
 ## Requirements
 
-- Joomla 6.0 or later (tested: 6.2.2)
-- PHP 8.3 or later, as Joomla 6 requires (tested: 8.3, 8.4 and 8.5); the sodium extension is recommended, Joomla's bundled `sodium_compat` is used otherwise
-- A database Joomla 6 supports: MySQL 8.0.13+, MariaDB 10.6+ or PostgreSQL 14+ (tested: MySQL 8.0 and PostgreSQL 16; MariaDB not yet tested)
+- **Joomla 5.3 or later, or Joomla 6** (tested: 5.3.4, 5.4.12 and 6.2.2). Joomla 5.0–5.2 lack an API the package uses, and the installer refuses them.
+- **PHP 8.1 or later**, within what your Joomla version supports: Joomla 5 needs 8.1+, Joomla 6 needs 8.3+ (tested: 8.1 and 8.3 on Joomla 5; 8.3, 8.4 and 8.5 on Joomla 6). The sodium extension is recommended; Joomla's bundled `sodium_compat` is used otherwise.
+- A database Joomla supports: MySQL 8.0.13+, MariaDB 10.4+ (Joomla 5) / 10.6+ (Joomla 6) or PostgreSQL (tested: MySQL 8.0 and PostgreSQL 16; MariaDB not yet tested).
 - HTTPS for the administrator (platforms require HTTPS redirect URIs)
 
 ## Install

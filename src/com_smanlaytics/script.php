@@ -12,7 +12,6 @@
 
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
-use Joomla\CMS\Installer\InstallerScriptTrait;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\Database\DatabaseAwareInterface;
@@ -32,30 +31,66 @@ return new class () implements ServiceProviderInterface {
             InstallerScriptInterface::class,
             new class () implements InstallerScriptInterface, DatabaseAwareInterface {
                 use DatabaseAwareTrait;
-                use InstallerScriptTrait {
-                    preflight as private traitPreflight;
-                }
 
                 /**
                  * Version installed before this update ('' on a fresh install).
                  */
                 private string $previousVersion = '';
 
-                public function __construct()
+                /**
+                 * Lowest supported versions. Joomla 5.3 is the first release with every API this package
+                 * uses (Form::addControlField()); PHP 8.1 is Joomla 5's minimum.
+                 */
+                private const MINIMUM_PHP    = '8.1.0';
+                private const MINIMUM_JOOMLA = '5.3.0';
+
+                public function install(InstallerAdapter $adapter): bool
                 {
-                    // The trait declares these properties without defaults, so they are set here.
-                    $this->minimumPhp    = '8.3.0';
-                    $this->minimumJoomla = '6.0.0';
+                    return true;
+                }
+
+                public function update(InstallerAdapter $adapter): bool
+                {
+                    return true;
+                }
+
+                public function uninstall(InstallerAdapter $adapter): bool
+                {
+                    return true;
+                }
+
+                /**
+                 * Refuses to install on PHP or Joomla versions below the minimum, and older versions over newer
+                 * ones. (Joomla 6's InstallerScriptTrait does the same, but Joomla 5 does not have it.)
+                 */
+                private function checkInstallable(string $type, InstallerAdapter $adapter): bool
+                {
+                    if ($type === 'uninstall') {
+                        return true;
+                    }
+
+                    if (version_compare(PHP_VERSION, self::MINIMUM_PHP, '<')) {
+                        Log::add(Text::sprintf('JLIB_INSTALLER_MINIMUM_PHP', self::MINIMUM_PHP), Log::WARNING, 'jerror');
+
+                        return false;
+                    }
+
+                    if (version_compare(JVERSION, self::MINIMUM_JOOMLA, '<')) {
+                        Log::add(Text::sprintf('JLIB_INSTALLER_MINIMUM_JOOMLA', self::MINIMUM_JOOMLA), Log::WARNING, 'jerror');
+
+                        return false;
+                    }
+
+                    return $this->checkDowngrade($type, $adapter);
                 }
 
                 /**
                  * Refuses to install an older version over a newer one.
                  *
-                 * Replaces InstallerScriptTrait::checkDowngrade(), which looks for the old manifest under a
-                 * path that does not resolve when the extension is installed from a package, so it never
-                 * detected a downgrade. The installed version is read from #__extensions instead.
+                 * The installed version is read from #__extensions. (Joomla 6's InstallerScriptTrait looks for the
+                 * old manifest under a path that does not resolve for extensions installed from a package.)
                  */
-                protected function checkDowngrade(string $type, InstallerAdapter $adapter): bool
+                private function checkDowngrade(string $type, InstallerAdapter $adapter): bool
                 {
                     if ($type === 'uninstall') {
                         return true;
@@ -93,8 +128,6 @@ return new class () implements ServiceProviderInterface {
 
                 public function postflight(string $type, InstallerAdapter $adapter): bool
                 {
-                    $this->removeFiles();
-
                     // Audit logging was added in 0.3.0: enable it on new installs and on the first update to 0.3.0 or later.
                     $upgradedFromOld = $type === 'update' && $this->previousVersion !== '' && version_compare($this->previousVersion, '0.3.0', '<');
 
@@ -171,7 +204,7 @@ return new class () implements ServiceProviderInterface {
 
                 public function preflight(string $type, InstallerAdapter $adapter): bool
                 {
-                    if (!$this->traitPreflight($type, $adapter)) {
+                    if (!$this->checkInstallable($type, $adapter)) {
                         return false;
                     }
 

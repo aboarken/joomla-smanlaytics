@@ -152,3 +152,7 @@ Meta says newly created apps can't use "Instagram API with Instagram Login", and
 1. Run each integration's validation checklist (`docs/providers/<platform>.md`) with a real developer app and test account, and record the results in the testing report. Integrations that pass lose the *Experimental* label.
 2. Reddit: obtain the current API documentation (see `docs/providers/reddit.md`).
 3. Optionally: test on MariaDB, and upload the package through the browser installer once. (PHP 8.3, 8.4 and 8.5 are tested.)
+
+## Joomla 5 support (1.0.0-rc4)
+
+Requested after the release candidate: the package now supports **Joomla 5.3+ and Joomla 6**, and **PHP 8.1+**. The only code change was in the installer scripts (Joomla 6's `InstallerScriptTrait` does not exist in Joomla 5). Joomla 5.0–5.2 are refused, because `Form::addControlField()` arrived in 5.3.

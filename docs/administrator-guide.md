@@ -1,18 +1,20 @@
 # Administrator Guide
 
-This guide covers version 0.4.0. Setup instructions for each platform are added with its integration (Phase 4).
+This guide covers version 1.0.0-rc4. Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
 
 ## Installation
 
 1. Upload `pkg_smanlaytics.zip` in **System → Install → Extensions**.
-2. The installer stops with a message if PHP is older than 8.3 or Joomla is older than 6.0.
+2. The package runs on **Joomla 5.3 or later and Joomla 6**, with **PHP 8.1 or later** (Joomla 6 itself needs PHP 8.3). The installer stops with a message on older Joomla or PHP versions.
 3. Installing an older version over a newer one is refused.
 
 Re-uploading the same or a newer package updates the extension. Your settings and stored data are kept.
 
 ## Uninstallation
 
-Uninstall **Social Media Analytics Package** in **System → Manage → Extensions**. The component cannot be uninstalled separately from the package. Uninstalling deletes every `#__smanlaytics_*` table, including all collected history and stored credentials.
+Uninstall **Social Media Analytics Package** in **System → Manage → Extensions**. The component cannot be uninstalled separately from the package. Uninstalling deletes every `#__smanlaytics_*` table, including all collected history and stored credentials, all the package's plugins and its scheduled tasks.
+
+**Upgrading Joomla 5 to 6.** The package runs on both, and keeps its data through Joomla's own upgrade. (The Joomla 5 → 6 core upgrade itself has not been tested with the package installed.)
 
 ## Screens
 
