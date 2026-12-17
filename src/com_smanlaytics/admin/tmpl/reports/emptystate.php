@@ -20,6 +20,9 @@ echo LayoutHelper::render(
         'textPrefix'    => 'COM_SMANLAYTICS_REPORTS',
         'formURL'       => 'index.php?option=com_smanlaytics&view=reports',
         'icon'          => 'icon-list',
+        'createURL'     => $this->getCurrentUser()->authorise('smanlaytics.report.manage', 'com_smanlaytics')
+            ? 'index.php?option=com_smanlaytics&task=report.add'
+            : '',
         'controlFields' => $this->filterForm->renderControlFields(),
     ]
 );

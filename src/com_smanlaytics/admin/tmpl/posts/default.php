@@ -15,12 +15,23 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Router\Route;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\Presentation;
+use Smanlaytics\Component\Smanlaytics\Administrator\Model\PostsModel;
 
 /** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Posts\HtmlView $this */
 
 $listOrder = $this->escape($this->state->get('list.ordering'));
 $listDirn  = $this->escape($this->state->get('list.direction'));
 $dateFmt   = Text::_('DATE_FORMAT_LC5');
+
+// Metric columns: those any listed post has, in a fixed order. Values are the latest stored (lifetime) totals.
+$present = [];
+
+foreach ($this->items as $item) {
+    $present += $item->metrics ?? [];
+}
+
+$metricColumns = array_values(array_filter(PostsModel::RANK_METRICS, static fn (string $k): bool => isset($present[$k])));
 ?>
 <form action="<?php echo Route::_('index.php?option=com_smanlaytics&view=posts'); ?>" method="post" name="adminForm" id="adminForm">
     <div class="row">
@@ -49,6 +60,9 @@ $dateFmt   = Text::_('DATE_FORMAT_LC5');
                                 <th scope="col" class="w-15">
                                     <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_PUBLISHED', 'p.published_at', $listDirn, $listOrder); ?>
                                 </th>
+                                <?php foreach ($metricColumns as $key) : ?>
+                                    <th scope="col" class="text-end"><?php echo $this->escape(Presentation::metricLabel($key)); ?></th>
+                                <?php endforeach; ?>
                                 <th scope="col" class="w-5 d-none d-md-table-cell">
                                     <?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'p.id', $listDirn, $listOrder); ?>
                                 </th>
@@ -73,6 +87,9 @@ $dateFmt   = Text::_('DATE_FORMAT_LC5');
                                     <td>
                                         <?php echo $item->published_at ? HTMLHelper::_('date', $item->published_at, $dateFmt) : '&mdash;'; ?>
                                     </td>
+                                    <?php foreach ($metricColumns as $key) : ?>
+                                        <td class="text-end smanlaytics-numbers"><?php echo Presentation::number($item->metrics[$key] ?? null); ?></td>
+                                    <?php endforeach; ?>
                                     <td class="d-none d-md-table-cell">
                                         <?php echo (int) $item->id; ?>
                                     </td>

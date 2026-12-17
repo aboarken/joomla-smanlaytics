@@ -7,7 +7,7 @@
 | 3 Accounts & security | ✅ Done, 0.3.0 | See below. Tested end to end against a local stub OAuth server; real-platform validation happens per platform in Phase 4 |
 | 4 Platform integrations | 🔄 9 of 10 built | YouTube, Facebook Pages, Instagram, Threads, LinkedIn, Pinterest, TikTok, X and Snapchat (paid) built, *Experimental*, waiting for live validation. **Reddit on hold**: its current documentation could not be read ([providers/reddit.md](providers/reddit.md)) |
 | 5 Analytics engine | ✅ Done, 0.9.0 | Synchronisation service, scheduled tasks, Sync Now, rate-limit pauses and retries, retention. Dashboard caching moves to Phase 6 with the dashboard queries it caches |
-| 6 Visualization & reports | Not started | |
+| 6 Visualization & reports | ✅ Done, 0.10.0 | Overview dashboard, Analytics explorer, Content Performance metrics and ranking, Audience Insights, saved reports, CSV/Excel export, printable reports (PDF through the browser, decision D3), caching |
 | 7 Release | Not started | |
 
 ## Phase 2 deliverables
@@ -126,3 +126,16 @@ Meta says newly created apps can't use "Instagram API with Instagram Login", and
 - **Snapchat:** paid (advertising) data only. Organic Snapchat analytics need Snap's allowlist-only Public Profile API.
 - **Reddit:** not built, see [providers/reddit.md](providers/reddit.md).
 - **Daily metrics** are requested up to yesterday in the platform's reporting time zone; today's partial figures are never stored.
+
+## Phase 6 deliverables (0.10.0)
+
+- `Service/Analytics`: `AnalyticsService` (kind-aware combination, coverage counts, caching), `AnalyticsFilter`, `DateRangePresets`, `ReportBuilder`.
+- `Service/Export`: `CsvWriter`, `XlsxWriter` (no PHP extension beyond zlib needed).
+- Screens: Overview (KPI tiles with coverage, followers and engagement charts, impressions by platform, top posts), Analytics (any stored metric per platform, per account or total, with the per-account table), Content Performance (latest metric columns, ranking), Audience Insights (per-account breakdowns), Reports (new/edit/delete, view and print, CSV and Excel).
+- Shared layouts `layouts/filters.php` and `layouts/chart.php`; every chart has a table view.
+- Chart colours validated for light and dark mode (see the developer guide).
+
+### Notes for 0.10.0
+
+- Server-side PDF generation (dompdf) was not added; reports print to PDF from the browser, as agreed (D3).
+- A gauge (followers) has no value in a period without a snapshot. With daily synchronisation every day has one; a report for a period in which no synchronisation ran shows no follower value rather than an older one.

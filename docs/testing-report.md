@@ -248,3 +248,24 @@ One Pinterest unit test had a wrong expectation: a range clamped to 90 days fits
 - **Account time zones were not passed to providers.** The time zone was stored per account but not given to providers; Snapchat needs it to request whole days in each ad account's time zone.
 - **PHPStan could not load core scheduler classes** used by the task plugin; the test bootstrap now autoloads the core component namespaces it needs.
 - Test-side: the scheduler's task form requires an interval, the stub's user IDs are `stubuser1…`, and a date `LIKE` query in the test did not work on PostgreSQL.
+
+## Phase 6: visualisation, reports and exports (version 0.10.0), 2026-12-17
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| Unit tests | Date presets in the administrator's time zone (all presets, time-zone day boundary, custom ranges ordered, capped and validated, fallback), report periods, filter cache keys, CSV quoting and formula neutralisation, XLSX structure (well-formed XML, typed numbers, no formulas, escaped text, sheet names). Full suite: 176 tests, 670 assertions. The XLSX output was also opened with openpyxl and LibreOffice. | Pass | |
+| Update | 0.9.0 → 0.10.0 | Pass | Pass |
+| Analytics | `analytics-flow.cjs` (19 checks): totals equal to the fixture formula for 30 days, 7 days, one account and a custom range; "N of M accounts" coverage; latest-value and change for followers; engagement rate; chart data with gaps for missing days and carried-forward followers; table views; two accounts of one platform in different colours; top posts escaped and ranked; CSV and Excel exports (contents checked, opened with openpyxl); export refused without token; saved report created, viewed with charts, exported as CSV (formula neutralised) and Excel (three sheets, no formulas); Content Performance metric columns and ranking; Audience per account; cached results cleared by a synchronisation; dark mode redraw; no console errors | 19/19 | 19/19 |
+| Regression | Sync 15/15, OAuth 27/27, connect 36/36, smoke (all screens), no PHP warnings | Pass | Pass |
+| Visual check | Overview, Analytics, Audience and a report in light and dark mode (screenshots reviewed) | Pass | |
+| Static analysis | PHPCS and PHPStan level 6 exit code 0 | Pass | |
+
+### Defects found and fixed
+
+- **Audience and Content Performance failed with SQL errors** when they had data: a subquery used `whereIn()`, whose bound values are lost when the subquery is embedded as text. Integer lists in subqueries are now inlined.
+- **Audience breakdowns did not show for periods ending yesterday**: a breakdown captured on day D covers data up to D - 1; periods now include captures up to the day after their end.
+- **The account list of the report form raised PHP warnings**: the SQL field needed explicit key and value columns.
+- **An ORDER BY was built from an array**, producing invalid SQL on the Audience screen.
+- **Ratios were all shown as percentages**: average view duration (seconds), Instagram Reels watch time (milliseconds) and YouTube view percentage (already ×100) are now shown in their own units; only fractional rates are shown as percentages.
+- **Chart readability** (found in the screenshot review): duplicate axis labels from compact notation (8.4k, 8.4k); a single day between two gaps was invisible; line charts were forced to start at zero, flattening follower changes.
+- **Overview account counts** used all accounts instead of the accounts selected by the filter.

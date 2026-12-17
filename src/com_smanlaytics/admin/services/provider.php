@@ -21,6 +21,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseInterface;
+use Joomla\CMS\Cache\CacheControllerFactoryInterface;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Extension\SmanlayticsComponent;
@@ -35,6 +36,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\ActivityLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\AuditLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\OAuthStateManager;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\MetricStore;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\RateLimitStore;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\SyncService;
@@ -123,6 +125,31 @@ return new class () implements ServiceProviderInterface {
         $container->share(RateLimitStore::class, static fn (Container $c) => new RateLimitStore($c->get(DatabaseInterface::class)));
 
         $container->share(
+            AnalyticsService::class,
+            static function (Container $c) use ($params): AnalyticsService {
+                $db      = $c->get(DatabaseInterface::class);
+                $minutes = (int) $params()->get('cache_minutes', 15);
+
+                if ($minutes <= 0) {
+                    return new AnalyticsService($db);
+                }
+
+                $cache = $c->get(CacheControllerFactoryInterface::class)->createCacheController('output', [
+                    'defaultgroup' => 'com_smanlaytics',
+                    'lifetime'     => $minutes,
+                    'caching'      => true,
+                ]);
+
+                return new AnalyticsService(
+                    $db,
+                    static fn (string $id): mixed => $cache->get($id),
+                    static fn (string $id, string $data): mixed => $cache->store($data, $id),
+                    static fn (): mixed => $cache->clean('com_smanlaytics')
+                );
+            }
+        );
+
+        $container->share(
             SyncService::class,
             static fn (Container $c) => new SyncService(
                 $c->get(DatabaseInterface::class),
@@ -130,7 +157,8 @@ return new class () implements ServiceProviderInterface {
                 $c->get(MetricStore::class),
                 $c->get(RateLimitStore::class),
                 $c->get(ActivityLogger::class),
-                $params()
+                $params(),
+                static fn () => $c->get(AnalyticsService::class)->flush()
             )
         );
 

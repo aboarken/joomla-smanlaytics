@@ -9,6 +9,7 @@
     <!-- Layout files mix PHP and HTML, as in Joomla core templates. -->
     <rule ref="PSR1.Files.SideEffects">
         <exclude-pattern>*/tmpl/*</exclude-pattern>
+        <exclude-pattern>*/admin/layouts/*</exclude-pattern>
         <exclude-pattern>*/services/provider.php</exclude-pattern>
         <exclude-pattern>*/script.php</exclude-pattern>
         <exclude-pattern>build/*</exclude-pattern>
@@ -19,6 +20,7 @@
     </rule>
     <rule ref="Generic.Files.LineLength">
         <exclude-pattern>*/tmpl/*</exclude-pattern>
+        <exclude-pattern>*/admin/layouts/*</exclude-pattern>
         <properties>
             <property name="lineLimit" value="150"/>
             <property name="absoluteLineLimit" value="0"/>

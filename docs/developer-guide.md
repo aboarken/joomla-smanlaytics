@@ -72,6 +72,15 @@ Synchronisation (`Service/Sync`):
 - `RateLimitStore` records when a platform asked to slow down; jobs for that platform wait until then.
 - Error handling by `ApiException` category: `quota` pauses the platform, `temporary` retries with back-off, `auth` marks the connection's accounts "Reauthorisation required" (`AccountService::reportApiFailure()`), `permission` and `permanent` fail only the current step.
 
+Analytics (`Service/Analytics`, `Service/Export`, `Helper`):
+
+- `AnalyticsService` reads stored data for an `AnalyticsFilter` (dates, platforms, accounts, paid or not). It combines values by kind (counter: sum; gauge: latest, with growth; unique: daily average; ratio: never combined) and only totals `core.*` metrics, reporting how many accounts contributed. Results are cached through Joomla's cache (group `com_smanlaytics`, lifetime from *Dashboard Cache*), stored as JSON strings only; `flush()` clears the group and is called after a synchronisation that processed jobs and after a disconnect.
+- `DateRangePresets` resolves the period presets in the administrator's time zone; `Helper\FilterState` reads the shared filter from the request and session.
+- `ReportBuilder` turns a report type and filter into titled tables; the print view, CSV and Excel all use the same tables. `CsvWriter` (BOM, RFC 4180, formula neutralisation) and `XlsxWriter` (inline strings only, so no formulas; built with `Joomla\Archive\Zip`) write the files. `ExportController` checks the form token and the *Export Reports* permission.
+- `Helper\ChartBuilder` produces the display data for `layouts/chart.php` (chart definition plus the same numbers as a table); `layouts/filters.php` is the shared filter bar. `media/js/charts.js` only draws what the page passes in `Joomla.getOptions('com_smanlaytics.charts')`.
+- Chart colours are CSS custom properties in `media/css/admin.css`, one fixed slot per platform (`Helper\Presentation::PLATFORM_SLOTS`). The light and dark steps were checked with a palette validator (lightness band, chroma, colour-vision-deficiency separation of adjacent slots, contrast) against white and Atum's dark surfaces #212529 and #0f151d: all checks pass in dark mode; in light mode four slots are below 3:1 contrast against white, which is why every chart has a legend (two or more series) and a table view.
+- Inside a subquery that is embedded as text, use inlined integer lists instead of `whereIn()`/`bind()`: bound values of a subquery object are lost when it is cast to a string.
+
 `AccountService` creates the OAuth state manager lazily, because scheduled tasks can run from the CLI, which has no session.
 
 ## Versioning and schema updates
@@ -128,6 +137,10 @@ DB_EXEC="docker exec jdb mysql -N -ujoomla -pjoomla joomla -e" DB_PREFIX=joom_ J
 ```bash
 DB_EXEC="docker exec jdb mysql -N -ujoomla -pjoomla joomla -e" CONTAINER=j6 JOOMLA_URL=http://localhost:8080 JOOMLA_PASS='…' STUB_ADDR=127.0.0.1:8443 node tests/e2e/sync-flow.cjs
 ```
+
+## Analytics end-to-end test
+
+`tests/e2e/analytics-flow.cjs` connects two stub accounts, synchronises them, and checks the Overview totals, account counts, growth and engagement rate against the fixture formula, the chart definitions (gaps, carried-forward followers, colours), table views, filters and custom dates, the Analytics and Content Performance screens, CSV and Excel downloads (opened with openpyxl), the token check, formula neutralisation, saved reports and the print view, audience breakdowns, cache invalidation and dark mode. Same environment as the synchronisation test; `SHOTS=<dir>` saves screenshots, `KEEP=1` leaves the data in place.
 
 ## Browser smoke test
 

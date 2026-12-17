@@ -2,7 +2,7 @@
 
 A Joomla 6 administrator extension that collects analytics from social media platforms through their **official APIs** and shows them in one dashboard.
 
-> **Status: development build 0.9.0 (Phases 4–5 of 7).** Account management, the OAuth connect flow and encrypted token storage are in place. **YouTube**, **Facebook Pages**, **Instagram**, **Threads**, **LinkedIn Pages**, **Pinterest**, **TikTok**, **X** and **Snapchat Ads** (paid) are included but **Experimental**: none has been validated against the live API yet. Synchronisation collects and stores analytics through Joomla's Task Scheduler or **Sync Now**; charts and reports follow in Phase 6. Reddit is on hold (see docs/providers/reddit.md). See [docs/progress.md](docs/progress.md).
+> **Status: development build 0.10.0 (Phases 4–6 of 7).** Account management, the OAuth connect flow and encrypted token storage are in place. **YouTube**, **Facebook Pages**, **Instagram**, **Threads**, **LinkedIn Pages**, **Pinterest**, **TikTok**, **X** and **Snapchat Ads** (paid) are included but **Experimental**: none has been validated against the live API yet. Synchronisation collects and stores analytics through Joomla's Task Scheduler or **Sync Now**; dashboards, charts, saved reports and CSV/Excel/print exports show it. Reddit is on hold (see docs/providers/reddit.md). See [docs/progress.md](docs/progress.md).
 
 ## Requirements
 

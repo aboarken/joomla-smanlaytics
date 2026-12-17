@@ -19,6 +19,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\PlatformRepo
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\TokenVault;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\ActivityLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\AuditLogger;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\SyncService;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -73,6 +74,11 @@ class SmanlayticsComponent extends MVCComponent implements BootableExtensionInte
     public function getSyncService(): SyncService
     {
         return $this->service(SyncService::class);
+    }
+
+    public function getAnalyticsService(): AnalyticsService
+    {
+        return $this->service(AnalyticsService::class);
     }
 
     /**

@@ -68,6 +68,10 @@ class AccountsController extends AdminController
         $ids   = $this->selectedIds();
         $count = $ids ? $this->smanlaytics()->getAccountService()->disconnect($ids) : 0;
 
+        if ($count > 0) {
+            $this->smanlaytics()->getAnalyticsService()->flush();
+        }
+
         $this->setRedirect(
             Route::_('index.php?option=com_smanlaytics&view=accounts', false),
             $count ? Text::plural('COM_SMANLAYTICS_N_ACCOUNTS_DISCONNECTED', $count) : Text::_('JGLOBAL_NO_ITEM_SELECTED'),

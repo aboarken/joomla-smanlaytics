@@ -86,7 +86,8 @@ final class SyncService
         private readonly MetricStore $store,
         private readonly RateLimitStore $limits,
         private readonly ActivityLogger $logger,
-        private readonly Registry $params
+        private readonly Registry $params,
+        private readonly ?\Closure $dataChanged = null
     ) {
     }
 
@@ -185,6 +186,10 @@ final class SyncService
         }
 
         $result['remaining'] = $this->countDue($accountIds);
+
+        if ($result['processed'] > 0 && $this->dataChanged !== null) {
+            ($this->dataChanged)();
+        }
 
         return $result;
     }

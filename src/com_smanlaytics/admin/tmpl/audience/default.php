@@ -11,9 +11,15 @@
 \defined('_JEXEC') or die;
 
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Router\Route;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ChartBuilder;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\Presentation;
 
 /** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Audience\HtmlView $this */
+
+$layouts = JPATH_ADMINISTRATOR . '/components/com_smanlaytics/layouts';
 ?>
 <?php if (!$this->hasData) : ?>
     <div class="px-4 py-5 my-5 text-center">
@@ -25,8 +31,40 @@ use Joomla\CMS\Router\Route;
         </div>
     </div>
 <?php else : ?>
-    <div class="alert alert-info">
-        <span class="icon-info-circle" aria-hidden="true"></span>
-        <?php echo Text::_('COM_SMANLAYTICS_AUDIENCE_DATA_AVAILABLE'); ?>
-    </div>
+    <?php echo LayoutHelper::render('filters', ['view' => 'audience', 'filter' => $this->filter, 'accounts' => $this->accounts], $layouts); ?>
+    <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_AUDIENCE_NOTE'); ?></p>
+    <?php if (!$this->audience) : ?>
+        <div class="alert alert-info"><?php echo Text::_('COM_SMANLAYTICS_AUDIENCE_NONE_IN_RANGE'); ?></div>
+    <?php endif; ?>
+    <?php foreach ($this->audience as $accountId => $data) : ?>
+        <?php
+        $account = $this->accounts[$accountId] ?? null;
+
+        if ($account === null) {
+            continue;
+        }
+
+        $groups = [];
+
+        foreach ($data['rows'] as $row) {
+            $groups[$row['dimension'] . '|' . $row['metric']][$row['value']] = $row['amount'];
+        }
+        ?>
+        <h2 class="h4 mt-3"><?php echo $this->escape(Presentation::platformLabel($account['provider']) . ': ' . $account['name']); ?></h2>
+        <p class="small text-body-secondary"><?php echo Text::sprintf('COM_SMANLAYTICS_AUDIENCE_CAPTURED', HTMLHelper::_('date', $data['captured'], Text::_('DATE_FORMAT_LC4'), false)); ?></p>
+        <div class="row g-3">
+            <?php foreach ($groups as $group => $values) : ?>
+                <?php [$dimension, $metric] = explode('|', $group, 2); ?>
+                <div class="col-xl-6">
+                    <?php echo LayoutHelper::render('chart', ChartBuilder::breakdown(
+                        'audience-' . $accountId . '-' . md5($group),
+                        Presentation::dimensionLabel($dimension),
+                        $values,
+                        Presentation::platformSlot($account['provider']),
+                        Presentation::metricLabel($metric)
+                    ), $layouts); ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endforeach; ?>
 <?php endif; ?>

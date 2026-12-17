@@ -74,6 +74,40 @@ Each part is saved as soon as it arrives. When a platform rejects one part (for 
 
 Figures a platform does not report are left empty, never stored as 0. See **Synchronization** for the job history and **Logs** for details.
 
+## Reading the figures
+
+**Filters.** Overview, Analytics and Audience Insights share one filter bar: period (today, yesterday, last 7, 30 or 90 days, this month, last month, or a custom range), platform, account, and whether paid (advertising) data is included. The selection is kept while you move between these screens. "Last N days" means the N complete days up to yesterday, because platforms report a day only after it has ended.
+
+**How values are combined.** Each stored value has a kind, and is combined accordingly:
+
+| Kind | Examples | Value for a period | Across accounts |
+|---|---|---|---|
+| Total | impressions, likes, views | sum of the days | added up |
+| Latest | followers | the value on the last day of the period with a snapshot; "change" is last minus first | added up |
+| Average per day | reach (unique people) | average of the daily values; daily unique counts cannot be added | added up (people following several accounts are counted more than once) |
+| Rate | engagement rate, average view duration | as the platform reports it | never combined; shown per account |
+
+The Overview only combines **normalised metrics** (followers, impressions, engagements …), and every figure says how many of the selected accounts report it. A platform that does not report a metric is left out, never counted as 0. Platforms define metrics differently (for example, what counts as an engagement); compare trends rather than absolute numbers across platforms. Platform-specific metrics are on the **Analytics** screen.
+
+**Engagement rate** on the Overview is engagements divided by impressions, over the accounts that report both.
+
+**Followers** are snapshots taken at each synchronisation. Between two snapshots the chart shows the last known value; before the first snapshot in the period there is no value.
+
+**Charts.** Every chart has a **Show data as a table** link with the same numbers. Colours stay with a platform whatever else is shown; platforms without a fixed colour are grey. Charts follow the administrator's light or dark colour scheme.
+
+**Content Performance** lists posts with their latest stored lifetime metrics, and can rank them by one metric (**Rank by**). **Audience Insights** shows each account's latest breakdown (country, age, gender, job function …) separately; breakdowns are never added up across accounts.
+
+**Caching.** Results are cached for **Options → Dashboard Cache** minutes (0 turns caching off). The cache is cleared whenever a synchronisation stores data or an account is disconnected.
+
+## Reports and exports
+
+- **Export CSV / Export Excel** on the Analytics screen downloads every stored daily value for the current filter (date, platform, account, metric, value, kind, origin). Excel also gets summary sheets.
+- **Reports → New** saves a report definition: type (overview, platform comparison, account, engagement, follower growth), period (daily = yesterday, weekly = last 7 days, monthly = last calendar month, last 30 or 90 days, or a custom range), and optional platform, account and paid-data filters. A saved report always covers its period counted back from the day you open it.
+- **View** shows the report with charts and tables. **Print / Save as PDF** uses the browser's print dialog; choose "Save as PDF" as the printer to create a PDF.
+- **CSV** downloads the report's tables one after another; **Excel** puts each table on its own sheet.
+
+Text from platforms (post titles, account names) that a spreadsheet would run as a formula is written as plain text. Exports need the *Export Reports* permission; creating and editing reports needs *Manage Reports*.
+
 ## Encryption keys
 
 Tokens and client secrets are encrypted with a key derived from the **site secret** in `configuration.php`. You can use a key file instead:

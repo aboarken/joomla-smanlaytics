@@ -16,6 +16,21 @@
 			>
 			<option value="">COM_SMANLAYTICS_FILTER_SELECT_PROVIDER</option>
 		</field>
+		<field
+			name="rank_by"
+			type="list"
+			label="COM_SMANLAYTICS_FILTER_RANK_BY"
+			class="js-select-submit-on-change"
+			validate="options"
+			>
+			<option value="">COM_SMANLAYTICS_FILTER_RANK_BY_NONE</option>
+			<option value="core.video_views">COM_SMANLAYTICS_METRIC_CORE_VIDEO_VIEWS</option>
+			<option value="core.impressions">COM_SMANLAYTICS_METRIC_CORE_IMPRESSIONS</option>
+			<option value="core.reactions">COM_SMANLAYTICS_METRIC_CORE_REACTIONS</option>
+			<option value="core.comments">COM_SMANLAYTICS_METRIC_CORE_COMMENTS</option>
+			<option value="core.shares">COM_SMANLAYTICS_METRIC_CORE_SHARES</option>
+			<option value="core.saves">COM_SMANLAYTICS_METRIC_CORE_SAVES</option>
+		</field>
 	</fields>
 	<fields name="list">
 		<field

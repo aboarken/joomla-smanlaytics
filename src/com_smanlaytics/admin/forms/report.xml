@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form addfieldprefix="Smanlaytics\Component\Smanlaytics\Administrator\Field">
+	<fieldset name="details">
+		<field name="id" type="hidden" default="0" filter="integer" />
+		<field
+			name="title"
+			type="text"
+			label="COM_SMANLAYTICS_HEADING_TITLE"
+			required="true"
+			maxlength="255"
+			filter="string"
+		/>
+		<field
+			name="report_type"
+			type="list"
+			label="COM_SMANLAYTICS_HEADING_REPORT_TYPE"
+			default="overview"
+			validate="options"
+			>
+			<option value="overview">COM_SMANLAYTICS_REPORT_TYPE_OVERVIEW</option>
+			<option value="comparison">COM_SMANLAYTICS_REPORT_TYPE_COMPARISON</option>
+			<option value="account">COM_SMANLAYTICS_REPORT_TYPE_ACCOUNT</option>
+			<option value="engagement">COM_SMANLAYTICS_REPORT_TYPE_ENGAGEMENT</option>
+			<option value="growth">COM_SMANLAYTICS_REPORT_TYPE_GROWTH</option>
+		</field>
+		<field
+			name="period"
+			type="list"
+			label="COM_SMANLAYTICS_HEADING_PERIOD"
+			description="COM_SMANLAYTICS_REPORT_PERIOD_DESC"
+			default="last30"
+			validate="options"
+			>
+			<option value="daily">COM_SMANLAYTICS_PERIOD_DAILY</option>
+			<option value="weekly">COM_SMANLAYTICS_PERIOD_WEEKLY</option>
+			<option value="monthly">COM_SMANLAYTICS_PERIOD_MONTHLY</option>
+			<option value="last30">COM_SMANLAYTICS_RANGE_LAST30</option>
+			<option value="last90">COM_SMANLAYTICS_RANGE_LAST90</option>
+			<option value="custom">COM_SMANLAYTICS_RANGE_CUSTOM</option>
+		</field>
+		<fields name="config">
+			<field
+				name="from"
+				type="calendar"
+				label="COM_SMANLAYTICS_FILTER_FROM"
+				format="%Y-%m-%d"
+				filter="string"
+				showon="period:custom"
+			/>
+			<field
+				name="to"
+				type="calendar"
+				label="COM_SMANLAYTICS_FILTER_TO"
+				format="%Y-%m-%d"
+				filter="string"
+				showon="period:custom"
+			/>
+			<field
+				name="provider"
+				type="provider"
+				label="COM_SMANLAYTICS_FILTER_PLATFORM"
+				>
+				<option value="">COM_SMANLAYTICS_FILTER_ALL_PLATFORMS</option>
+			</field>
+			<field
+				name="account"
+				type="sql"
+				label="COM_SMANLAYTICS_FILTER_ACCOUNT"
+				key_field="value"
+				value_field="text"
+				query="SELECT id AS value, name AS text FROM #__smanlaytics_accounts WHERE status &lt;&gt; 'pending' ORDER BY name"
+				filter="integer"
+				>
+				<option value="0">COM_SMANLAYTICS_FILTER_ALL_ACCOUNTS</option>
+			</field>
+			<field
+				name="include_paid"
+				type="radio"
+				label="COM_SMANLAYTICS_FILTER_INCLUDE_PAID"
+				layout="joomla.form.field.radio.switcher"
+				default="0"
+				filter="integer"
+				>
+				<option value="0">JNO</option>
+				<option value="1">JYES</option>
+			</field>
+		</fields>
+	</fieldset>
+</form>

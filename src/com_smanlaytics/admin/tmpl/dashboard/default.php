@@ -12,11 +12,19 @@
 
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Router\Route;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ChartBuilder;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\Presentation;
 
 /** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Dashboard\HtmlView $this */
 
-$s = $this->summary;
+$s       = $this->summary;
+$layouts = JPATH_ADMINISTRATOR . '/components/com_smanlaytics/layouts';
+$kpiKeys = array_values(array_unique(array_merge(
+    array_filter(Presentation::CORE_ORDER, fn (string $k): bool => isset($this->totals[$k])),
+    array_keys($this->totals)
+)));
 
 $steps = [
     [
@@ -104,17 +112,105 @@ $steps = [
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-body">
-            <h2 class="card-title h4"><?php echo Text::_('COM_SMANLAYTICS_DASHBOARD_PERFORMANCE'); ?></h2>
-            <?php if ($s->metric_rows === 0) : ?>
-                <div class="alert alert-info mb-0">
-                    <span class="icon-info-circle" aria-hidden="true"></span>
-                    <?php echo Text::_('COM_SMANLAYTICS_NO_DATA_YET'); ?>
-                </div>
-            <?php else : ?>
-                <p class="mb-0"><?php echo Text::sprintf('COM_SMANLAYTICS_DASHBOARD_DATA_POINTS', (int) $s->metric_rows); ?></p>
-            <?php endif; ?>
+    <?php if ($s->metric_rows === 0) : ?>
+        <div class="alert alert-info">
+            <span class="icon-info-circle" aria-hidden="true"></span>
+            <?php echo Text::_('COM_SMANLAYTICS_NO_DATA_YET'); ?>
         </div>
-    </div>
+    <?php else : ?>
+        <?php echo LayoutHelper::render('filters', ['view' => 'dashboard', 'filter' => $this->filter, 'accounts' => $this->accounts], $layouts); ?>
+
+        <h2 class="h4"><?php echo Text::_('COM_SMANLAYTICS_DASHBOARD_PERFORMANCE'); ?></h2>
+        <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_DASHBOARD_TOTALS_NOTE'); ?></p>
+
+        <?php if (!$this->totals) : ?>
+            <div class="alert alert-info"><?php echo Text::_('COM_SMANLAYTICS_NO_DATA_IN_RANGE'); ?></div>
+        <?php else : ?>
+            <div class="row g-3 mb-4" id="smanlaytics-kpis">
+                <?php foreach ($kpiKeys as $key) : ?>
+                    <?php $t = $this->totals[$key]; ?>
+                    <div class="col-6 col-md-4 col-xl-3">
+                        <div class="card h-100 smanlaytics-kpi" data-metric="<?php echo $this->escape($key); ?>">
+                            <div class="card-body">
+                                <div class="smanlaytics-stat__label"><?php echo $this->escape(Presentation::metricLabel($key)); ?></div>
+                                <div class="smanlaytics-stat__value"><?php echo Presentation::number($t['value'], $t['kind']); ?></div>
+                                <div class="smanlaytics-kpi__note">
+                                    <?php echo $this->escape(Presentation::aggregateLabel($t['kind'])); ?> ·
+                                    <?php echo Text::plural('COM_SMANLAYTICS_KPI_ACCOUNTS_N', $t['accounts'], $this->scopeAccounts); ?>
+                                </div>
+                                <?php if ($t['growth'] !== null) : ?>
+                                    <div class="smanlaytics-kpi__note"><?php echo Text::sprintf('COM_SMANLAYTICS_KPI_GROWTH', Presentation::delta($t['growth']), $t['growthAccounts']); ?></div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+                <?php if ($this->engagementRate !== null) : ?>
+                    <div class="col-6 col-md-4 col-xl-3">
+                        <div class="card h-100 smanlaytics-kpi" data-metric="engagement_rate">
+                            <div class="card-body">
+                                <div class="smanlaytics-stat__label"><?php echo Text::_('COM_SMANLAYTICS_KPI_ENGAGEMENT_RATE'); ?></div>
+                                <div class="smanlaytics-stat__value"><?php echo Presentation::percent($this->engagementRate['rate']); ?></div>
+                                <div class="smanlaytics-kpi__note"><?php echo Text::plural('COM_SMANLAYTICS_KPI_ENGAGEMENT_RATE_NOTE', $this->engagementRate['accounts']); ?></div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="row g-3">
+                <?php if ($this->followers['series']) : ?>
+                    <div class="col-xl-6">
+                        <?php echo LayoutHelper::render('chart', ChartBuilder::line('followers', Text::_('COM_SMANLAYTICS_CHART_FOLLOWERS'), $this->followers, Text::_('COM_SMANLAYTICS_CHART_FOLLOWERS_NOTE')), $layouts); ?>
+                    </div>
+                <?php endif; ?>
+                <?php if ($this->engagements['series']) : ?>
+                    <div class="col-xl-6">
+                        <?php echo LayoutHelper::render('chart', ChartBuilder::line('engagements', Text::_('COM_SMANLAYTICS_CHART_ENGAGEMENTS'), $this->engagements, Text::_('COM_SMANLAYTICS_CHART_ENGAGEMENTS_NOTE')), $layouts); ?>
+                    </div>
+                <?php endif; ?>
+                <?php if (\count($this->platformImpressions) > 0) : ?>
+                    <div class="col-xl-6">
+                        <?php echo LayoutHelper::render('chart', ChartBuilder::platformBars('platform-impressions', Text::_('COM_SMANLAYTICS_CHART_PLATFORM_IMPRESSIONS'), $this->platformImpressions, 'counter', Text::_('COM_SMANLAYTICS_CHART_PLATFORM_NOTE')), $layouts); ?>
+                    </div>
+                <?php endif; ?>
+                <?php if ($this->topPosts) : ?>
+                    <div class="col-xl-6">
+                        <section class="card mb-3" aria-labelledby="top-posts-title">
+                            <div class="card-body">
+                                <h2 class="h5 card-title" id="top-posts-title"><?php echo Text::sprintf('COM_SMANLAYTICS_TOP_POSTS', $this->escape(Presentation::metricLabel($this->topPostsMetric))); ?></h2>
+                                <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_TOP_POSTS_NOTE'); ?></p>
+                                <table class="table table-sm smanlaytics-numbers" id="topPosts">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_POST'); ?></th>
+                                            <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_PLATFORM'); ?></th>
+                                            <th scope="col" class="text-end"><?php echo $this->escape(Presentation::metricLabel($this->topPostsMetric)); ?></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($this->topPosts as $post) : ?>
+                                            <tr>
+                                                <th scope="row" class="fw-normal">
+                                                    <?php $title = $post['title'] !== '' ? $post['title'] : Text::_('COM_SMANLAYTICS_UNTITLED'); ?>
+                                                    <?php if ($post['permalink'] !== '') : ?>
+                                                        <a href="<?php echo $this->escape($post['permalink']); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($title); ?></a>
+                                                    <?php else : ?>
+                                                        <?php echo $this->escape($title); ?>
+                                                    <?php endif; ?>
+                                                    <div class="small text-body-secondary"><?php echo HTMLHelper::_('date', $post['published_at'], Text::_('DATE_FORMAT_LC4')); ?> · <?php echo $this->escape($post['account']); ?></div>
+                                                </th>
+                                                <td><?php echo $this->escape(Presentation::platformLabel($post['provider'])); ?></td>
+                                                <td class="text-end"><?php echo Presentation::number($post['value']); ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
 </div>

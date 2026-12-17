@@ -60,7 +60,9 @@ class DisplayController extends BaseController
         $layout = $this->input->get('layout', 'default', 'cmd');
         $id     = $this->input->getInt('id', 0);
 
-        if (\in_array($view, ['account', 'platform'], true) && $layout === 'edit' && !$this->checkEditId('com_smanlaytics.edit.' . $view, $id)) {
+        $editForm = \in_array($view, ['account', 'platform', 'report'], true) && $layout === 'edit';
+
+        if ($editForm && !$this->checkEditId('com_smanlaytics.edit.' . $view, $id)) {
             if (!\count($this->app->getMessageQueue())) {
                 $this->setMessage(Text::sprintf('JLIB_APPLICATION_ERROR_UNHELD_ID', $id), 'error');
             }
