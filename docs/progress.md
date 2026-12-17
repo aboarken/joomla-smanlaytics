@@ -5,7 +5,7 @@
 | 1 Architecture & feasibility | ✅ Approved 2026-12-16 | [phase1-architecture.md](phase1-architecture.md). All decisions D1–D8 taken with the recommended defaults. The package is named `pkg_smanlaytics` (D1). |
 | 2 Component foundation | ✅ Done, 0.2.0 | See below and [testing-report.md](testing-report.md) |
 | 3 Accounts & security | ✅ Done, 0.3.0 | See below. Tested end to end against a local stub OAuth server; real-platform validation happens per platform in Phase 4 |
-| 4 Platform integrations | 🔄 In progress | YouTube, Facebook Pages, Instagram and Threads built, *Experimental*, waiting for live validation. Next: LinkedIn | YouTube → Facebook → Instagram → Threads → LinkedIn → Pinterest → TikTok → X → Reddit → Snapchat (paid) |
+| 4 Platform integrations | 🔄 In progress | YouTube, Facebook Pages, Instagram, Threads, LinkedIn and Pinterest built, *Experimental*, waiting for live validation. Next: TikTok, X | YouTube → Facebook → Instagram → Threads → LinkedIn → Pinterest → TikTok → X → Reddit → Snapchat (paid) |
 | 5 Analytics engine | Not started | |
 | 6 Visualization & reports | Not started | |
 | 7 Release | Not started | |
@@ -73,7 +73,9 @@
 | Facebook Pages | Built (0.5.0), **Experimental**: not yet validated against the live API | [providers/facebook.md](providers/facebook.md) |
 | Instagram | Built (0.6.0), **Experimental**; uses Instagram API with Facebook Login (Page-linked accounts) | [providers/instagram.md](providers/instagram.md) |
 | Threads | Built (0.6.0), **Experimental** | [providers/threads.md](providers/threads.md) |
-| LinkedIn, Pinterest, TikTok, X, Reddit, Snapchat | Not started | |
+| LinkedIn Pages | Built (0.7.0), **Experimental** | [providers/linkedin.md](providers/linkedin.md) |
+| Pinterest | Built (0.7.0), **Experimental** | [providers/pinterest.md](providers/pinterest.md) |
+| TikTok, X, Reddit, Snapchat | Not started | |
 
 ### Shared work done in 0.4.0
 
@@ -95,3 +97,8 @@
 ### Decision: Instagram API
 
 Meta says newly created apps can't use "Instagram API with Instagram Login", and "Unified Login" works with business-portfolio system-user tokens. The integration therefore uses **Instagram API with Facebook Login**, which requires the Instagram account to be linked to a Facebook Page. Unified Login can be added later if needed.
+
+### Shared work done in 0.7.0
+
+- `build/new-provider.sh <key> <Class> "<name>" "<description>"` creates a provider plugin's skeleton and registers it in the package, in the installer's list of bundled plugins and in the test autoloader.
+- **Pinterest documentation source:** Pinterest's documentation site renders only with JavaScript. Pinterest's official OpenAPI description (machine-readable) was used instead, and the guides were rendered in a headless browser.

@@ -194,3 +194,18 @@ See the [validation checklist](providers/facebook.md#validation-checklist). It n
 
 1. **Revocation across shared Meta apps.** Disconnecting the last Facebook Page revoked `pages_show_list` and `pages_read_engagement`, which an Instagram integration on the same Meta app also needs. Facebook now revokes only the permissions it alone uses.
 2. **Refresh timing.** Tokens that can only be refreshed while still valid (Threads) would have been refreshed too late (within 2 minutes of expiry). Providers now declare a refresh window.
+
+## Phase 4: LinkedIn and Pinterest integrations (version 0.7.0), 2026-12-17
+
+**No live LinkedIn or Pinterest API was called.** Both integrations are marked *Experimental*.
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | LinkedIn: learn.microsoft.com (OAuth, Community Management API, versioning, statistics, posts, limits). Pinterest: official OpenAPI v5.32.0 plus the rendered authentication and rate-limit guides. | n/a | n/a |
+| Unit tests | LinkedIn (9): scopes, tokens with and without a refresh token, version headers, administered organizations via `organizationTarget`, Rest.li day intervals (organic share statistics, organic and paid follower gains), the 2-day follower lag, follower count, demographic facets, posts and per-post statistics for shares and ugcPosts, 401 and 426. Pinterest (9): scopes, Basic auth with `continuous_refresh`, refresh-token rotation, revoking both tokens, discovery, READY-only daily analytics with `content_type=ORGANIC`, 90-day clamp, Pins with lifetime metrics, snapshot, 401 and 429. Full suite: 127 tests, 497 assertions. | Pass | |
+| Update | 0.6.0 → 0.7.0: LinkedIn and Pinterest plugins installed and enabled | Pass | Pass |
+| Browser | `provider-connect.cjs` for 6 platforms | 24/24 | 24/24 |
+| Regression | 12 screens and Options, 27-check OAuth test, no PHP warnings | Pass | Pass |
+| Static analysis | PHPCS and PHPStan level 6 exit code 0 | Pass | |
+
+One Pinterest unit test had a wrong expectation: a range clamped to 90 days fits in one request. The test was corrected; the code was right.

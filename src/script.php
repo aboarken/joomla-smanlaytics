@@ -45,7 +45,7 @@ return new class () implements ServiceProviderInterface {
                 /**
                  * Provider plugins shipped in this package.
                  */
-                private const BUNDLED_PLUGINS = ['youtube', 'facebook', 'instagram', 'threads'];
+                private const BUNDLED_PLUGINS = ['youtube', 'facebook', 'instagram', 'threads', 'linkedin', 'pinterest'];
 
                 /**
                  * Bundled plugins that were already installed before this install/update.

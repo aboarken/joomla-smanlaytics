@@ -9,7 +9,7 @@
 	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
 	<packager>Smanlaytics Project</packager>
 	<packagerurl>https://github.com/aboarken/joomla-smanlaytics</packagerurl>
-	<version>0.6.0</version>
+	<version>0.7.0</version>
 	<description>PKG_SMANLAYTICS_XML_DESCRIPTION</description>
 	<scriptfile>script.php</scriptfile>
 	<blockChildUninstall>true</blockChildUninstall>
@@ -19,6 +19,8 @@
 		<file type="plugin" id="plg_smanlaytics_facebook" group="smanlaytics">plg_smanlaytics_facebook.zip</file>
 		<file type="plugin" id="plg_smanlaytics_instagram" group="smanlaytics">plg_smanlaytics_instagram.zip</file>
 		<file type="plugin" id="plg_smanlaytics_threads" group="smanlaytics">plg_smanlaytics_threads.zip</file>
+		<file type="plugin" id="plg_smanlaytics_linkedin" group="smanlaytics">plg_smanlaytics_linkedin.zip</file>
+		<file type="plugin" id="plg_smanlaytics_pinterest" group="smanlaytics">plg_smanlaytics_pinterest.zip</file>
 	</files>
 	<languages folder="language">
 		<language tag="en-GB">en-GB/pkg_smanlaytics.sys.ini</language>

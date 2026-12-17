@@ -50,6 +50,20 @@ const PLATFORMS = {
     clientId: '1122334455667799',
     scopeHints: [/instagram_basic/, /instagram_manage_insights/],
   },
+  linkedin: {
+    name: 'LinkedIn Pages',
+    endpoint: 'https://www.linkedin.com/oauth/v2/authorization',
+    params: { scope: 'openid profile rw_organization_admin r_organization_social' },
+    clientId: '78abcdlinkedin',
+    scopeHints: [/rw_organization_admin/, /r_organization_social/],
+  },
+  pinterest: {
+    name: 'Pinterest',
+    endpoint: 'https://www.pinterest.com/oauth/',
+    params: { scope: 'user_accounts:read,boards:read,pins:read' },
+    clientId: '1234567',
+    scopeHints: [/user_accounts:read/, /pins:read/],
+  },
   threads: {
     name: 'Threads',
     endpoint: 'https://threads.com/oauth/authorize',
@@ -79,7 +93,7 @@ const check = async (name, fn) => {
 
   // Nothing may leave for Google during this test: any browser request to Google is aborted, and the
   // Connect form is submitted without following its redirect.
-  await page.route(/^https:\/\/([^/]*\.)?(google(apis)?|facebook|threads|instagram)\.com\//, (route) => route.abort());
+  await page.route(/^https:\/\/([^/]*\.)?(google(apis)?|facebook|threads|instagram|linkedin|pinterest)\.com\//, (route) => route.abort());
 
   await page.goto(admin);
   await page.fill('#mod-login-username', 'admin');
