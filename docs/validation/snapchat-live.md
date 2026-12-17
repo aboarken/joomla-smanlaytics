@@ -14,7 +14,7 @@ Never send the client secret, tokens or passwords to anyone, and don't paste the
 
 ## 1. Install
 
-**System → Install → Extensions**, upload `pkg_smanlaytics-1.0.0-rc3.zip` (or newer). Open **Components → Social Media Analytics → Platform Integrations** and copy the **OAuth Redirect URI** shown there (it ends in `task=oauth.callback`). The platform must be given this exact address.
+**System → Install → Extensions**, upload `pkg_smanlaytics-1.0.0.zip` (or newer). Open **Components → Social Media Analytics → Platform Integrations** and copy the **OAuth Redirect URI** shown there (it ends in `task=oauth.callback`). The platform must be given this exact address.
 
 ## 2. Create the developer app
 

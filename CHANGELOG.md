@@ -1,6 +1,10 @@
 # Changelog
 
-All versions are development builds of `pkg_smanlaytics`. Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/providers/`).
+Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
+
+## 1.0.0
+- First release. Same code as 1.0.0-rc4.
+- **All platform integrations are still Experimental**: none has been run against its live API yet. They lose the label one by one as they pass live validation; fixes found then are released as 1.0.x.
 
 ## 1.0.0-rc4 – Joomla 5 support
 - Runs on **Joomla 5.3 or later** as well as Joomla 6, and on **PHP 8.1 or later** (within your Joomla version's own requirements). The installer refuses older Joomla and PHP versions with a clear message.

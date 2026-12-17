@@ -8,7 +8,7 @@
 | 4 Platform integrations | 🔄 9 of 10 built | YouTube, Facebook Pages, Instagram, Threads, LinkedIn, Pinterest, TikTok, X and Snapchat (paid) built, *Experimental*, waiting for live validation. **Reddit on hold**: its current documentation could not be read ([providers/reddit.md](providers/reddit.md)) |
 | 5 Analytics engine | ✅ Done, 0.9.0 | Synchronisation service, scheduled tasks, Sync Now, rate-limit pauses and retries, retention. Dashboard caching moves to Phase 6 with the dashboard queries it caches |
 | 6 Visualization & reports | ✅ Done, 0.10.0 | Overview dashboard, Analytics explorer, Content Performance metrics and ranking, Audience Insights, saved reports, CSV/Excel export, printable reports (PDF through the browser, decision D3), caching |
-| 7 Release | ✅ Release candidate 1.0.0-rc1 | Security review and fixes, performance test, install/upgrade/uninstall test on both databases, documentation. Final 1.0.0 after live validation of the integrations |
+| 7 Release | ✅ 1.0.0 | Security review and fixes, performance test, install/upgrade/uninstall test on both databases, documentation. Released as 1.0.0 at the owner's decision with every integration still *Experimental*; an integration loses the label when it passes its live validation |
 
 ## Phase 2 deliverables
 
@@ -156,3 +156,7 @@ Meta says newly created apps can't use "Instagram API with Instagram Login", and
 ## Joomla 5 support (1.0.0-rc4)
 
 Requested after the release candidate: the package now supports **Joomla 5.3+ and Joomla 6**, and **PHP 8.1+**. The only code change was in the installer scripts (Joomla 6's `InstallerScriptTrait` does not exist in Joomla 5). Joomla 5.0–5.2 are refused, because `Form::addControlField()` arrived in 5.3.
+
+## 1.0.0
+
+Released at the project owner's decision **before** live validation of the integrations (the original plan was to wait for it). The extension is complete and tested; every platform integration remains labelled *Experimental* in the extension and the documentation until it passes its live validation (`docs/validation/`). Expect that the first live run of a platform may need a fix, released as 1.0.x.

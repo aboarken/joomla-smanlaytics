@@ -7,7 +7,7 @@ This guide runs the YouTube integration against the real YouTube APIs with your 
 - A **Joomla 6 site you can sign in to over HTTPS** (a staging copy is ideal). Google redirects your browser back to this site after you approve access, so the site must be reachable from your browser at an `https://` address.
 - A **YouTube channel you own** with at least a few videos and some views in the last two weeks. More than 50 videos also tests paging.
 - The **Google account that owns the channel**.
-- `pkg_smanlaytics-1.0.0-rc3.zip` (or newer).
+- `pkg_smanlaytics-1.0.0.zip` (or newer).
 
 Never send the client secret, tokens or passwords to anyone, and don't paste them into chat. The secret is entered only in the Joomla form, where it is stored encrypted.
 
