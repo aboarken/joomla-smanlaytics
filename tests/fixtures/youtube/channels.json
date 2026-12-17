@@ -1,0 +1,16 @@
+{
+  "kind": "youtube#channelListResponse",
+  "items": [
+    {
+      "kind": "youtube#channel",
+      "id": "UCtestChannel000000000001",
+      "snippet": {
+        "title": "Example Channel",
+        "customUrl": "@examplechannel",
+        "thumbnails": {"default": {"url": "https://yt3.ggpht.example/default.jpg"}}
+      },
+      "contentDetails": {"relatedPlaylists": {"uploads": "UUtestChannel000000000001"}},
+      "statistics": {"viewCount": "1234567", "subscriberCount": "12300", "hiddenSubscriberCount": false, "videoCount": "321"}
+    }
+  ]
+}

@@ -46,7 +46,12 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
     <tbody>
         <?php foreach ($this->items as $item) : ?>
             <tr>
-                <th scope="row"><?php echo $this->escape($item->label); ?></th>
+                <th scope="row">
+                    <?php echo $this->escape($item->label); ?>
+                    <?php if ($item->experimental) : ?>
+                        <span class="badge bg-warning text-dark" title="<?php echo $this->escape(Text::_('COM_SMANLAYTICS_EXPERIMENTAL_DESC')); ?>"><?php echo Text::_('COM_SMANLAYTICS_EXPERIMENTAL'); ?></span>
+                    <?php endif; ?>
+                </th>
                 <td class="d-none d-md-table-cell">
                     <?php echo $this->escape($item->api); ?>
                     <?php if (str_starts_with((string) $item->docs, 'https://')) : ?>

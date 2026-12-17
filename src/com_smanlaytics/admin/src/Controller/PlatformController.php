@@ -57,7 +57,11 @@ class PlatformController extends FormController
         $provider = $this->input->getCmd('provider', '');
 
         if (!$this->smanlaytics()->getProviderRegistry()->has($provider)) {
-            $this->setRedirect(Route::_('index.php?option=com_smanlaytics&view=platforms', false), Text::_('COM_SMANLAYTICS_ERROR_PLUGIN_REQUIRED'), 'warning');
+            $this->setRedirect(
+                Route::_('index.php?option=com_smanlaytics&view=platforms', false),
+                Text::_('COM_SMANLAYTICS_ERROR_PLUGIN_REQUIRED'),
+                'warning'
+            );
 
             return;
         }

@@ -198,7 +198,7 @@ abstract class AbstractOAuth2Provider implements ProviderInterface, HttpClientAw
             isset($data['expires_in']) && is_numeric($data['expires_in']) ? $now + (int) $data['expires_in'] : null,
             $scopes ?: [],
             strtolower((string) ($data['token_type'] ?? 'bearer')),
-            isset($data['refresh_token_expires_in']) && is_numeric($data['refresh_token_expires_in']) ? $now + (int) $data['refresh_token_expires_in'] : null
+            is_numeric($data['refresh_token_expires_in'] ?? null) ? $now + (int) $data['refresh_token_expires_in'] : null
         );
     }
 

@@ -69,6 +69,11 @@ final class TokenSet
 
     public function __debugInfo(): array
     {
-        return ['accessToken' => '[redacted]', 'refreshToken' => $this->refreshToken === null ? null : '[redacted]', 'expiresAt' => $this->expiresAt, 'scopes' => $this->scopes];
+        return [
+            'accessToken'  => '[redacted]',
+            'refreshToken' => $this->refreshToken === null ? null : '[redacted]',
+            'expiresAt'    => $this->expiresAt,
+            'scopes'       => $this->scopes,
+        ];
     }
 }

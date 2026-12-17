@@ -35,6 +35,9 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
                         <div class="card-body">
                             <h2 class="card-title h5">
                                 <?php echo $this->escape($provider->name); ?>
+                                <?php if ($provider->experimental) : ?>
+                                    <span class="badge bg-warning text-dark"><?php echo Text::_('COM_SMANLAYTICS_EXPERIMENTAL'); ?></span>
+                                <?php endif; ?>
                                 <?php if ($provider->origin === 'paid') : ?>
                                     <span class="badge bg-warning text-dark"><?php echo Text::_('COM_SMANLAYTICS_ORIGIN_PAID'); ?></span>
                                 <?php endif; ?>

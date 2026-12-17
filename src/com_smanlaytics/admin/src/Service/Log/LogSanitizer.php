@@ -29,7 +29,8 @@ final class LogSanitizer
     /**
      * Array keys whose values are always removed (case-insensitive, matched anywhere in the key).
      */
-    private const SECRET_KEY_PATTERN = '/(token|secret|password|passwd|authorization|api[_-]?key|signature|cookie|code_verifier|^code$|assertion|private[_-]?key)/i';
+    private const SECRET_KEY_PATTERN = '/(token|secret|password|passwd|authorization|api[_-]?key|signature|cookie'
+        . '|code_verifier|^code$|assertion|private[_-]?key)/i';
 
     /**
      * @var list<array{0: string, 1: string}>
@@ -38,7 +39,11 @@ final class LogSanitizer
         // Authorization headers.
         ['/\b(Bearer|Basic|OAuth)\s+[A-Za-z0-9\-._~+\/=]+/i', '$1 ' . self::REDACTED],
         // key=value pairs in query strings, form bodies and messages.
-        ['/((?:access_token|refresh_token|id_token|client_secret|code_verifier|code|token|password|api_key|apikey|key|signature|sig)\s*[=:]\s*)("?)[^&\s"\',;]+\2/i', '$1$2' . self::REDACTED . '$2'],
+        [
+            '/((?:access_token|refresh_token|id_token|client_secret|code_verifier|code|token|password|api_key|apikey|key|signature|sig)'
+            . '\s*[=:]\s*)("?)[^&\s"\',;]+\2/i',
+            '$1$2' . self::REDACTED . '$2',
+        ],
         // JSON "key": "value" pairs.
         ['/("(?:[a-z_]*token|[a-z_]*secret|password|code|code_verifier|api_key|signature)"\s*:\s*)"[^"]*"/i', '$1"' . self::REDACTED . '"'],
         // JSON Web Tokens.

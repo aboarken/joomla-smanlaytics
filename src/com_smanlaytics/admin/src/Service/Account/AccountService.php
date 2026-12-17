@@ -180,7 +180,13 @@ final class AccountService
             0,
             $provider->getKey()
         );
-        $this->audit->log($reauthorize ? 'connection_reauthorized' : 'connection_authorized', 'connection', $connectionId, $identity->name ?: $identity->externalUserId, ['platform' => $provider->getName()]);
+        $this->audit->log(
+            $reauthorize ? 'connection_reauthorized' : 'connection_authorized',
+            'connection',
+            $connectionId,
+            $identity->name ?: $identity->externalUserId,
+            ['platform' => $provider->getName()]
+        );
 
         if (!$discovered) {
             throw new AccountException('COM_SMANLAYTICS_ERROR_NO_ACCOUNTS_FOUND', [$provider->getName()]);
@@ -225,7 +231,8 @@ final class AccountService
         foreach ($pending as $account) {
             if (\in_array((int) $account->id, $selectedIds, true)) {
                 $this->setAccountStatus((int) $account->id, self::STATUS_ACTIVE, '', '');
-                $this->audit->log('account_connected', 'account', (int) $account->id, $account->name, ['platform' => $this->providerName($account->provider)]);
+                $platform = ['platform' => $this->providerName($account->provider)];
+                $this->audit->log('account_connected', 'account', (int) $account->id, $account->name, $platform);
                 $activated++;
             } else {
                 $discard[] = (int) $account->id;
@@ -312,7 +319,9 @@ final class AccountService
                 $ctx     = $connectionCtx;
             }
         } catch (CryptoException $e) {
-            $message = $e->getCode() === CryptoException::KEY_MISMATCH ? 'COM_SMANLAYTICS_ERROR_KEY_CHANGED' : 'COM_SMANLAYTICS_ERROR_TOKEN_UNREADABLE';
+            $message = $e->getCode() === CryptoException::KEY_MISMATCH
+                ? 'COM_SMANLAYTICS_ERROR_KEY_CHANGED'
+                : 'COM_SMANLAYTICS_ERROR_TOKEN_UNREADABLE';
             $this->setAccountStatus($accountId, self::STATUS_REAUTH_REQUIRED, 'token_unreadable', $e->getMessage());
             $this->logger->error('Stored token cannot be decrypted: ' . $e->getMessage(), [], $accountId, $account->provider);
 
@@ -600,10 +609,16 @@ final class AccountService
         if ($e->category === ApiException::AUTH) {
             $this->markConnectionReauthRequired((int) $account->connection_id, $e->getMessage());
         } else {
-            $this->setAccountStatus((int) $account->id, $e->category === ApiException::PERMISSION ? self::STATUS_ERROR : $account->status, $e->category, $e->getMessage());
+            $status = $e->category === ApiException::PERMISSION ? self::STATUS_ERROR : $account->status;
+            $this->setAccountStatus((int) $account->id, $status, $e->category, $e->getMessage());
         }
 
-        $this->logger->error('API call failed: ' . $e->getMessage(), ['category' => $e->category, 'http_status' => $e->httpStatus], (int) $account->id, $account->provider);
+        $this->logger->error(
+            'API call failed: ' . $e->getMessage(),
+            ['category' => $e->category, 'http_status' => $e->httpStatus],
+            (int) $account->id,
+            $account->provider
+        );
     }
 
     /**
@@ -643,7 +658,8 @@ final class AccountService
             $connections[(int) $account->connection_id] = true;
 
             if ($audit) {
-                $this->audit->log('account_disconnected', 'account', (int) $account->id, $account->name, ['platform' => $this->providerName($account->provider)]);
+                $platform = ['platform' => $this->providerName($account->provider)];
+                $this->audit->log('account_disconnected', 'account', (int) $account->id, $account->name, $platform);
                 $this->logger->info('Account disconnected and its data deleted.', [], 0, $account->provider);
             }
         }
@@ -709,7 +725,8 @@ final class AccountService
         try {
             if ($this->registry->has($connection->provider)) {
                 $provider = $this->registry->get($connection->provider);
-                $token    = $this->tokens->load($connectionId, 0, TokenStore::connectionContext($connection->provider, $connection->external_user_id));
+                $context  = TokenStore::connectionContext($connection->provider, $connection->external_user_id);
+                $token    = $this->tokens->load($connectionId, 0, $context);
 
                 if ($token !== null && $provider->getCapabilities()->supportsRevoke) {
                     $provider->revokeToken($this->credentials($provider), $token);

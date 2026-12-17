@@ -9,12 +9,13 @@
 	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
 	<packager>Smanlaytics Project</packager>
 	<packagerurl>https://github.com/aboarken/joomla-smanlaytics</packagerurl>
-	<version>0.3.0</version>
+	<version>0.4.0</version>
 	<description>PKG_SMANLAYTICS_XML_DESCRIPTION</description>
 	<scriptfile>script.php</scriptfile>
 	<blockChildUninstall>true</blockChildUninstall>
 	<files folder="packages">
 		<file type="component" id="com_smanlaytics">com_smanlaytics.zip</file>
+		<file type="plugin" id="plg_smanlaytics_youtube" group="smanlaytics">plg_smanlaytics_youtube.zip</file>
 	</files>
 	<languages folder="language">
 		<language tag="en-GB">en-GB/pkg_smanlaytics.sys.ini</language>

@@ -1,6 +1,6 @@
 # Administrator Guide
 
-This guide covers version 0.3.0. Setup instructions for each platform are added with its integration (Phase 4).
+This guide covers version 0.4.0. Setup instructions for each platform are added with its integration (Phase 4).
 
 ## Installation
 
@@ -33,7 +33,7 @@ Every screen shows an explicit empty state until real data exists. The extension
 
 ## Connecting accounts
 
-1. **Install the platform's provider plugin.** It belongs to the *Social Media Analytics* plugin group. Provider plugins arrive in Phase 4.
+1. **Check the platform's provider plugin is enabled.** It belongs to the *Social Media Analytics* plugin group and is installed with the package. Platform setup guides are in `docs/providers/`, for example [YouTube](providers/youtube.md).
 2. **Create a developer app on the platform.** Register the **OAuth Redirect URI** shown under **Platform Integrations** as the app's redirect or callback URL. It is the same URL for every platform, for example:
    `https://www.example.com/administrator/index.php?option=com_smanlaytics&task=oauth.callback`
    Most platforms require HTTPS for this URL.

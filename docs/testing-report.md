@@ -79,7 +79,7 @@ Each real platform will be validated against its own API in Phase 4.
 | Unit tests | 55 tests, 147 assertions (PHPUnit 12): TokenVault, KeyProvider, OAuth state and PKCE (including the RFC 7636 test vector), LogSanitizer, ApiClient URL policy and error classification, OAuth2 base provider, TokenSet | Pass | |
 | End-to-end | 27 checks in `tests/e2e/oauth-flow.cjs` (list below) | 27/27 | 27/27 |
 | Screens | All 12 screens and Options, with no PHP messages and no untranslated keys | Pass | Pass |
-| Static analysis | PHPCS PSR-12 clean; PHPStan level 6 against Joomla 6.2.2 clean | Pass | |
+| Static analysis | PHPStan level 6 against Joomla 6.2.2: no errors. **Correction (0.4.0): PHPCS was reported clean, but it had 16 line-length warnings** (0 errors) that a truncated output hid. They were fixed in 0.4.0. | Pass / see correction | |
 
 End-to-end checks:
 
@@ -134,3 +134,28 @@ After the site secret in `configuration.php` was changed:
 - **Real platform APIs.** Each is validated with its own developer app in Phase 4.
 - **A key file instead of the site secret.** This is unit-tested only, not tried on a running site.
 - **Scheduled refresh in the background.** That arrives with the Task Scheduler plugin in Phase 5; Phase 3 refreshes tokens on demand.
+
+## Phase 4: YouTube integration (version 0.4.0), 2026-12-17
+
+**No live YouTube or Google API was called.** No Google Cloud credentials were available. The integration is therefore marked *Experimental*.
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| API facts | Endpoints, scopes, metric names, rounding, time zone and quota checked on developers.google.com; sources in `docs/providers/youtube.md` | n/a | n/a |
+| Unit tests | 14 YouTube tests on constructed responses in the documented format: authorization parameters, code exchange, identity, discovery, daily metric mapping and derived metrics, no invented impressions or reach, empty reports, snapshot, paging through the uploads playlist with a cursor, 50-ID chunking, hidden counts left out, audience breakdowns, revocation, 403 handling. The full suite is now 69 tests, 245 assertions. | Pass | |
+| Update | 0.3.0 → 0.4.0: the YouTube plugin is installed and enabled; schema at 0.4.0 | Pass | Pass |
+| Plugin choice kept | An administrator disables YouTube, the package is installed again, and the plugin stays disabled | Pass | Pass |
+| Browser | `tests/e2e/youtube-connect.cjs`: Experimental badge, credentials form with redirect URI and scopes, Connect produces the correct Google authorization URL (read from the redirect, not followed), a Google "access denied" callback is handled and nothing is stored | 4/4 | 4/4 |
+| Regression | Screen smoke test (12 screens and Options), the 27-check OAuth end-to-end test | Pass | Pass |
+| Static analysis | PHPCS PSR-12 exit code 0 (no errors, no warnings); PHPStan level 6 exit code 0 | Pass | |
+
+### Defects found and fixed
+
+1. **PHPCS warnings misreported in Phase 3** (see the correction above). From now on, checks are judged by the tool's exit code.
+2. **A YouTube plugin added by an update stayed disabled**, because Joomla installs plugins disabled. The package installer now enables a bundled provider plugin the first time it is installed.
+3. **Readable account label.** With only the `openid` scope, Google's userinfo response has no name, so the authorization would have been labelled with a numeric Google ID. The channel title is used instead.
+4. **Test issue.** The first version of the YouTube browser test let the browser follow the redirect to `accounts.google.com`. That one run may have opened Google's sign-in page with a fake client ID; no credentials or user data were involved. The test now reads the redirect without following it and blocks any browser request to Google.
+
+### Pending: live validation
+
+See the [validation checklist](providers/youtube.md#validation-checklist). It needs a Google Cloud OAuth client and a channel you own.

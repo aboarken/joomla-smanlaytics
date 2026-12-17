@@ -107,7 +107,10 @@ class OauthController extends BaseController
 
         $this->setRedirect(
             Route::_('index.php?option=com_smanlaytics&view=accounts', false),
-            Text::plural($result->reauthorized ? 'COM_SMANLAYTICS_N_ACCOUNTS_REAUTHORIZED' : 'COM_SMANLAYTICS_N_ACCOUNTS_UPDATED', $result->updatedAccounts)
+            Text::plural(
+                $result->reauthorized ? 'COM_SMANLAYTICS_N_ACCOUNTS_REAUTHORIZED' : 'COM_SMANLAYTICS_N_ACCOUNTS_UPDATED',
+                $result->updatedAccounts
+            )
         );
     }
 

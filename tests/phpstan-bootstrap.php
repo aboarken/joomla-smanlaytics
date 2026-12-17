@@ -24,15 +24,20 @@ if (!$joomlaRoot || !is_file($joomlaRoot . '/libraries/vendor/autoload.php')) {
 
 require_once $joomlaRoot . '/libraries/vendor/autoload.php';
 
-// Component classes (PSR-4 per the manifest namespace).
+// Component and plugin classes (PSR-4 per the manifest namespaces).
 spl_autoload_register(static function (string $class): void {
-    $prefix = 'Smanlaytics\\Component\\Smanlaytics\\Administrator\\';
+    $map = [
+        'Smanlaytics\\Component\\Smanlaytics\\Administrator\\' => '/src/com_smanlaytics/admin/src/',
+        'Smanlaytics\\Plugin\\Smanlaytics\\Youtube\\'           => '/src/plugins/smanlaytics/youtube/src/',
+    ];
 
-    if (str_starts_with($class, $prefix)) {
-        $file = \dirname(__DIR__) . '/src/com_smanlaytics/admin/src/' . str_replace('\\', '/', substr($class, \strlen($prefix))) . '.php';
+    foreach ($map as $prefix => $dir) {
+        if (str_starts_with($class, $prefix)) {
+            $file = \dirname(__DIR__) . $dir . str_replace('\\', '/', substr($class, \strlen($prefix))) . '.php';
 
-        if (is_file($file)) {
-            require_once $file;
+            if (is_file($file)) {
+                require_once $file;
+            }
         }
     }
 });

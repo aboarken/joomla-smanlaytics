@@ -73,7 +73,9 @@ final class ActivityLogger
         }
 
         if ($level === self::WARNING || $level === self::ERROR) {
-            Log::add(($provider !== '' ? '[' . $provider . '] ' : '') . $message, $level === self::ERROR ? Log::ERROR : Log::WARNING, 'com_smanlaytics');
+            $prefix   = $provider !== '' ? '[' . $provider . '] ' : '';
+            $priority = $level === self::ERROR ? Log::ERROR : Log::WARNING;
+            Log::add($prefix . $message, $priority, 'com_smanlaytics');
         }
     }
 

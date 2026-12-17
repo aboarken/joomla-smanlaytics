@@ -106,7 +106,10 @@ final class KeyProvider
         $decoded = base64_decode(trim((string) file_get_contents($real)), true);
 
         if ($decoded === false || \strlen($decoded) !== SODIUM_CRYPTO_KDF_KEYBYTES) {
-            throw new CryptoException('The encryption key file must contain the base64 encoding of exactly 32 random bytes.', CryptoException::KEY_UNAVAILABLE);
+            throw new CryptoException(
+                'The encryption key file must contain the base64 encoding of exactly 32 random bytes.',
+                CryptoException::KEY_UNAVAILABLE
+            );
         }
 
         return $decoded;

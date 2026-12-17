@@ -1,0 +1,8 @@
+{
+  "kind": "youtube#playlistItemListResponse",
+  "nextPageToken": "CDIQAA",
+  "items": [
+    {"snippet": {"title": "Second video", "thumbnails": {"medium": {"url": "https://i.ytimg.example/v2.jpg"}}}, "contentDetails": {"videoId": "vid00000002", "videoPublishedAt": "2026-12-02T10:00:00Z"}},
+    {"snippet": {"title": "Private video"}, "contentDetails": {"videoId": "vid00000001"}}
+  ]
+}

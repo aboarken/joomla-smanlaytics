@@ -52,6 +52,7 @@ class ConnectModel extends BaseDatabaseModel
                 'origin'     => $capabilities->dataOrigin,
                 'scopes'     => $capabilities->scopes,
                 'configured' => \in_array($key, $enabled, true),
+                'experimental' => $capabilities->experimental,
             ];
         }
 

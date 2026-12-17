@@ -44,8 +44,12 @@ final class OAuthStateManager
         $this->clock = $clock ?? static fn (): int => time();
     }
 
-    public function begin(string $provider, int $userId, string $purpose = PendingAuthorization::PURPOSE_CONNECT, int $connectionId = 0): PendingAuthorization
-    {
+    public function begin(
+        string $provider,
+        int $userId,
+        string $purpose = PendingAuthorization::PURPOSE_CONNECT,
+        int $connectionId = 0
+    ): PendingAuthorization {
         if ($userId <= 0) {
             throw new \InvalidArgumentException('An authorization must be started by a logged-in user.');
         }

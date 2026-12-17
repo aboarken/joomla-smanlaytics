@@ -81,6 +81,7 @@ class PlatformsModel extends BaseDatabaseModel
                 'origin'        => $platform['origin'],
                 'docs'          => $platform['docs'],
                 'plugin'        => isset($providers[$key]),
+                'experimental'  => isset($providers[$key]) && $providers[$key]->getCapabilities()->experimental,
                 'configured'    => $row !== null && (int) $row->has_client_id === 1,
                 'enabled'       => $row !== null && (int) $row->enabled === 1,
                 'api_version'   => $row->api_version ?? '',

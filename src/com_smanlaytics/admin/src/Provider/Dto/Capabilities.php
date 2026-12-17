@@ -25,14 +25,16 @@ final class Capabilities
     public const ORIGIN_PAID    = 'paid';
 
     /**
-     * @param   list<string>  $scopes  OAuth scopes requested on connect (shown to administrators).
+     * @param   list<string>  $scopes        OAuth scopes requested on connect (shown to administrators).
+     * @param   bool          $experimental  True until the integration has passed validation against the real platform API.
      */
     public function __construct(
         public readonly string $dataOrigin = self::ORIGIN_ORGANIC,
         public readonly array $scopes = [],
         public readonly bool $supportsRefresh = true,
         public readonly bool $supportsRevoke = false,
-        public readonly string $documentationUrl = ''
+        public readonly string $documentationUrl = '',
+        public readonly bool $experimental = false
     ) {
     }
 }
