@@ -60,13 +60,13 @@ $statusClass = [
                                     <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_PROVIDER', 'a.provider', $listDirn, $listOrder); ?>
                                 </th>
                                 <th scope="col" class="w-10">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_STATUS', 'a.status', $listDirn, $listOrder); ?>
+                                    <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_CONNECTION', 'a.status', $listDirn, $listOrder); ?>
                                 </th>
                                 <th scope="col" class="w-15 d-none d-md-table-cell">
                                     <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_LAST_SYNC', 'a.last_success_at', $listDirn, $listOrder); ?>
                                 </th>
                                 <th scope="col" class="w-15 d-none d-md-table-cell">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_TOKEN_EXPIRES', 't.expires_at', $listDirn, $listOrder); ?>
+                                    <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_TOKEN_EXPIRES', 'token_expires', $listDirn, $listOrder); ?>
                                 </th>
                                 <th scope="col" class="d-none d-lg-table-cell">
                                     <?php echo Text::_('COM_SMANLAYTICS_HEADING_LAST_ERROR'); ?>
@@ -107,7 +107,7 @@ $statusClass = [
                                         <?php echo $item->last_success_at ? HTMLHelper::_('date', $item->last_success_at, $dateFmt) : '&mdash;'; ?>
                                     </td>
                                     <td class="d-none d-md-table-cell">
-                                        <?php echo $item->expires_at ? HTMLHelper::_('date', $item->expires_at, $dateFmt) : '&mdash;'; ?>
+                                        <?php echo $item->token_expires ? HTMLHelper::_('date', $item->token_expires, $dateFmt) : '&mdash;'; ?>
                                     </td>
                                     <td class="small d-none d-lg-table-cell">
                                         <?php echo $this->escape($item->last_error_message); ?>

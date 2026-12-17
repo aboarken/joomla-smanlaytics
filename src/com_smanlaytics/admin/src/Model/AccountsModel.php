@@ -40,7 +40,7 @@ class AccountsModel extends ListModel
                 'status', 'a.status',
                 'state', 'a.state',
                 'last_success_at', 'a.last_success_at',
-                'expires_at', 't.expires_at',
+                'token_expires',
             ];
         }
 
@@ -102,9 +102,22 @@ class AccountsModel extends ListModel
                 ]
             )
         )
-            ->select($db->quoteName('t.expires_at'))
+            // The effective token: the account's own token if it has one, otherwise its authorization's token.
+            ->select(
+                'CASE WHEN ' . $db->quoteName('ta.id') . ' IS NOT NULL THEN ' . $db->quoteName('ta.expires_at')
+                . ' ELSE ' . $db->quoteName('tc.expires_at') . ' END AS ' . $db->quoteName('token_expires')
+            )
             ->from($db->quoteName('#__smanlaytics_accounts', 'a'))
-            ->join('LEFT', $db->quoteName('#__smanlaytics_tokens', 't'), $db->quoteName('t.account_id') . ' = ' . $db->quoteName('a.id'));
+            ->join(
+                'LEFT',
+                $db->quoteName('#__smanlaytics_tokens', 'ta'),
+                $db->quoteName('ta.account_id') . ' = ' . $db->quoteName('a.id')
+            )
+            ->join(
+                'LEFT',
+                $db->quoteName('#__smanlaytics_tokens', 'tc'),
+                $db->quoteName('tc.connection_id') . ' = ' . $db->quoteName('a.connection_id') . ' AND ' . $db->quoteName('tc.account_id') . ' = 0'
+            );
 
         // Accounts awaiting confirmation on the selection screen are not listed.
         $query->where($db->quoteName('a.status') . ' <> ' . $db->quote('pending'));

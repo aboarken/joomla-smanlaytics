@@ -10,7 +10,9 @@
 
 namespace Smanlaytics\Component\Smanlaytics\Administrator\Helper;
 
+use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\PluginHelper;
+use Smanlaytics\Component\Smanlaytics\Administrator\Extension\SmanlayticsComponent;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -112,7 +114,22 @@ final class PlatformCatalog
      */
     public static function label(string $key): string
     {
-        return self::PLATFORMS[$key]['label'] ?? $key;
+        if (isset(self::PLATFORMS[$key])) {
+            return self::PLATFORMS[$key]['label'];
+        }
+
+        // Platforms added by third-party plugins: use the name their provider declares.
+        try {
+            $component = Factory::getApplication()->bootComponent('com_smanlaytics');
+
+            if ($component instanceof SmanlayticsComponent && $component->getProviderRegistry()->has($key)) {
+                return $component->getProviderRegistry()->get($key)->getName();
+            }
+        } catch (\Throwable) {
+            // Fall back to the key.
+        }
+
+        return $key;
     }
 
     /**

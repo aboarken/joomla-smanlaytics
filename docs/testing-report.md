@@ -123,7 +123,9 @@ After the site secret in `configuration.php` was changed:
 
 1. **PHPStan: readonly property bound by reference.** A readonly property was passed to `bind()`, which takes its value by reference. That fails at runtime. Fixed.
 2. **Unformatted Test Connection message.** The message showed a raw `%s` instead of the platform name, because the message arguments were lost between the service and the controller. Fixed.
-3. **Test-suite issues, not component defects:**
+3. **Accounts list showed the raw provider key** for providers outside the built-in catalog. It now shows the provider's declared name.
+4. **Token expiry was blank** for accounts that use their authorization's token; the list only joined account-level tokens. It now shows the effective token's expiry. A duplicate "Status" column heading was renamed "Connection".
+5. **Test-suite issues, not component defects:**
    - an e2e request listener was used up by an earlier request
    - opcache revalidation (2 s) and the session reset after a secret change had to be accounted for in the key-change test
 
