@@ -9,7 +9,7 @@
 	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
 	<packager>Smanlaytics Project</packager>
 	<packagerurl>https://github.com/aboarken/joomla-smanlaytics</packagerurl>
-	<version>1.0.0-rc2</version>
+	<version>1.0.0-rc3</version>
 	<description>PKG_SMANLAYTICS_XML_DESCRIPTION</description>
 	<scriptfile>script.php</scriptfile>
 	<blockChildUninstall>true</blockChildUninstall>

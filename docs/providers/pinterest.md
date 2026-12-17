@@ -42,6 +42,8 @@ Daily account analytics (`GET /v5/user_account/analytics`, `content_type=ORGANIC
 
 ## Validation checklist
 
+Step-by-step instructions, including the developer app setup and what to compare: [docs/validation/pinterest-live.md](../validation/pinterest-live.md).
+
 1. Connect a business account, then run Test Connection.
 2. Compare impressions, engagements, Pin clicks, outbound clicks and saves for one UTC day with Pinterest Analytics.
 3. Check that the follower count and the Pin list (paging past 250) are correct, and that lifetime Pin metrics match.

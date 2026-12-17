@@ -75,7 +75,8 @@ final class AccountValidator
             'refresh token present: ' . ($context->token->refreshToken !== null ? 'yes' : 'no'),
         ]);
 
-        if ($caps->supportsRefresh && $context->token->refreshToken !== null) {
+        // Some platforms (Threads) renew the access token itself instead of using a refresh token.
+        if ($caps->supportsRefresh && ($context->token->refreshToken !== null || $caps->refreshesWithAccessToken)) {
             $started = microtime(true);
 
             try {
@@ -85,7 +86,9 @@ final class AccountValidator
                 $steps[] = $this->step('token refresh', $changed ? self::OK : self::FAIL, $this->ms($started), [
                     $changed ? 'a new access token was issued and stored' : 'the access token did not change; see Logs for the refresh error',
                     'expires: ' . $this->expiry($before->expiresAt) . ' → ' . $this->expiry($context->token->expiresAt),
-                    'refresh token ' . ($before->refreshToken === $context->token->refreshToken ? 'kept' : 'replaced (rotation)'),
+                    $before->refreshToken === null
+                        ? 'renewed with the access token (no refresh token)'
+                        : 'refresh token ' . ($before->refreshToken === $context->token->refreshToken ? 'kept' : 'replaced (rotation)'),
                 ]);
             } catch (AccountException | ApiException $e) {
                 $steps[] = $this->failure('token refresh', $e, $started);

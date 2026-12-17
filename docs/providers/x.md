@@ -57,6 +57,8 @@ Counts missing from a response are left out, never stored as 0.
 
 ## Validation checklist
 
+Step-by-step instructions, including the developer app setup and what to compare: [docs/validation/x-live.md](../validation/x-live.md).
+
 1. Enter credentials, connect an account, then run Test Connection.
 2. Compare follower, following and post counts with the profile.
 3. Confirm the post list pages past 100 posts, and that likes, replies, reposts, quotes, bookmarks and impressions match the post's analytics view.

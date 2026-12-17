@@ -2,7 +2,7 @@
 
 A Joomla 6 administrator extension that collects analytics from social media platforms through their **official APIs** and shows them in one dashboard.
 
-> **Status: release candidate 1.0.0-rc2.** All seven phases are built and tested against Joomla 6.2.2 on MySQL 8.0 and PostgreSQL 16 (see [docs/testing-report.md](docs/testing-report.md)). The platform integrations (**YouTube**, **Facebook Pages**, **Instagram**, **Threads**, **LinkedIn Pages**, **Pinterest**, **TikTok**, **X** and **Snapchat Ads**, paid data) are **Experimental**: they follow each platform's official documentation and are tested against documented response formats, but none has yet been run against the live platform API. Each has a validation checklist in [docs/providers/](docs/providers/). **Reddit** is on hold because its current API documentation could not be read ([docs/providers/reddit.md](docs/providers/reddit.md)).
+> **Status: release candidate 1.0.0-rc3.** All seven phases are built and tested against Joomla 6.2.2 on MySQL 8.0 and PostgreSQL 16 (see [docs/testing-report.md](docs/testing-report.md)). The platform integrations (**YouTube**, **Facebook Pages**, **Instagram**, **Threads**, **LinkedIn Pages**, **Pinterest**, **TikTok**, **X** and **Snapchat Ads**, paid data) are **Experimental**: they follow each platform's official documentation and are tested against documented response formats, but none has yet been run against the live platform API. Each has a validation checklist in [docs/providers/](docs/providers/). **Reddit** is on hold because its current API documentation could not be read ([docs/providers/reddit.md](docs/providers/reddit.md)).
 
 ## Requirements
 
@@ -29,6 +29,7 @@ Uninstalling the package removes its component, plugins, tables (including all s
 | [docs/progress.md](docs/progress.md) | Development progress by phase |
 | [docs/administrator-guide.md](docs/administrator-guide.md) | Installation, connecting accounts, synchronisation, reading the figures, reports and exports, permissions, options |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Common problems and their fixes |
+| [docs/validation/](docs/validation/) | Step-by-step live validation of each integration with a real account |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per version |
 | [docs/developer-guide.md](docs/developer-guide.md) | Repository layout, build, static analysis, tests |
 | [docs/testing-report.md](docs/testing-report.md) | What was tested, how, and the results |

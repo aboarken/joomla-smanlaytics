@@ -52,6 +52,8 @@ Requests send `Linkedin-Version: 202611` and `X-Restli-Protocol-Version: 2.0.0`.
 
 ## Validation checklist
 
+Step-by-step instructions, including the developer app setup and what to compare: [docs/validation/linkedin-live.md](../validation/linkedin-live.md).
+
 1. Connect: only Pages you administer are offered, with correct names.
 2. Test Connection succeeds.
 3. Compare impressions, clicks, reactions, comments, shares and follower gains for one UTC day with the LinkedIn Page analytics.

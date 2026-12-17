@@ -60,6 +60,8 @@ API responses carry `{"error": {"code": "ok"}}` on success. `access_token_invali
 
 ## Validation checklist
 
+Step-by-step instructions, including the developer app setup and what to compare: [docs/validation/tiktok-live.md](../validation/tiktok-live.md).
+
 1. Connect a creator account, then run Test Connection.
 2. Compare follower, following, like and video counts with the TikTok app.
 3. Confirm the video list pages past 20 videos and that view, like, comment and share counts match the app.

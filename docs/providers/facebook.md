@@ -89,6 +89,8 @@ Meta also announced that "By June 15, 2026, a number of the Page Insights metric
 
 ## Validation checklist
 
+Step-by-step instructions, including the developer app setup and what to compare: [docs/validation/facebook-live.md](../validation/facebook-live.md).
+
 Use a Meta app in development mode, with yourself as an app admin, and a Page where you have the ANALYZE task and that has at least 100 likes.
 
 1. Connect: the consent screen lists the four permissions. Only Pages with the ANALYZE task are offered, with correct names.

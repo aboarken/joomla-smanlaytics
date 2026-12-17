@@ -64,6 +64,8 @@ The documentation does not state a time zone. Daily values are mapped to **Pacif
 
 ## Validation checklist
 
+Step-by-step instructions, including the developer app setup and what to compare: [docs/validation/threads-live.md](../validation/threads-live.md).
+
 1. Connect, then Test Connection.
 2. After 24 hours, set the token's `expires_at` within 7 days and run Test Connection. Confirm that the token is refreshed and `expires_at` moves about 60 days ahead.
 3. Compare one day of likes, replies, reposts, quotes, clicks and profile views, plus the follower count, with the Threads app.

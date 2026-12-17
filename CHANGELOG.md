@@ -2,6 +2,10 @@
 
 All versions are development builds of `pkg_smanlaytics`. Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/providers/`).
 
+## 1.0.0-rc3 – live validation guides
+- Live validation guides for Facebook Pages, Instagram, Threads, LinkedIn Pages, Pinterest, TikTok, X and Snapchat Ads (`docs/validation/`).
+- Validate Integration also checks the token renewal of platforms without refresh tokens (Threads).
+
 ## 1.0.0-rc2 – validation tool
 - **Validate Integration** (Logs and Diagnostics): runs every API call of an integration against the live platform with a connected account and produces a shareable report without secrets.
 - Live validation guide for YouTube (`docs/validation/youtube-live.md`).

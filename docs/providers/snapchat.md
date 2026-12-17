@@ -57,6 +57,8 @@ Daily ad account statistics (`GET /v1/adaccounts/{id}/stats`, `granularity=DAY`)
 
 ## Validation checklist
 
+Step-by-step instructions, including the developer app setup and what to compare: [docs/validation/snapchat-live.md](../validation/snapchat-live.md).
+
 1. Connect, choose an ad account, then run Test Connection.
 2. Sync Now, then compare impressions, swipes, video views and spend for one finalised day with Ads Manager, in the ad account's time zone.
 3. Check that campaign totals match Ads Manager's lifetime figures.

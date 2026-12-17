@@ -81,6 +81,8 @@ Meta says response timestamps are UTC. Daily boundaries at midnight Pacific are 
 
 ## Validation checklist
 
+Step-by-step instructions, including the developer app setup and what to compare: [docs/validation/instagram-live.md](../validation/instagram-live.md).
+
 1. Connect: the consent screen lists the four permissions. Each Instagram account linked to one of your Pages is offered; Pages without one are not.
 2. Test Connection succeeds.
 3. Day check: compare reach, views, likes, shares, saves and total interactions for one day with Instagram's insights.
