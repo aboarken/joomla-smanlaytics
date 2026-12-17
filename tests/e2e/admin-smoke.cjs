@@ -28,7 +28,7 @@ if (!pass) {
 
 const views = [
   'dashboard', 'accounts', 'platforms', 'analytics', 'posts',
-  'audience', 'reports', 'syncjobs', 'logs', 'diagnostics',
+  'audience', 'reports', 'syncjobs', 'logs', 'diagnostics', 'connect',
 ];
 
 const phpProblem = /<b>(Warning|Notice|Deprecated|Fatal error|Parse error)<\/b>|(Warning|Deprecated|Notice): .+ in \/.+ on line \d+/;

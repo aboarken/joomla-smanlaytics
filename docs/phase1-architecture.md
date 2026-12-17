@@ -178,6 +178,8 @@ Each metric a provider returns is a `MetricValue` with these fields: `key`, `dat
 
 ## 5. Database schema
 
+> **Revised in 0.3.0:** a `#__smanlaytics_connections` table (one row per authorization grant) was added. `#__smanlaytics_tokens` now has its own `id`, a `connection_id`, and `account_id = 0` for the grant's token or the account's id for an account-specific token. `#__smanlaytics_accounts` gained `connection_id`. The install SQL files are authoritative; the reason is in [progress.md](progress.md).
+
 The schema is written for MySQL/MariaDB and PostgreSQL. Prefix: `#__smanlaytics_`. Engine: InnoDB, `utf8mb4_unicode_ci`.
 
 ```sql

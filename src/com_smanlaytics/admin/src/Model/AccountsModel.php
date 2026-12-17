@@ -62,6 +62,20 @@ class AccountsModel extends ListModel
         return parent::getStoreId($id);
     }
 
+    /**
+     * Unconfirmed selections do not count as existing accounts for the empty state.
+     *
+     * @return  QueryInterface
+     */
+    protected function getEmptyStateQuery()
+    {
+        $db    = $this->getDatabase();
+        $query = parent::getEmptyStateQuery();
+        $query->where($db->quoteName('a.status') . ' <> ' . $db->quote('pending'));
+
+        return $query;
+    }
+
     protected function getListQuery(): QueryInterface
     {
         $db    = $this->getDatabase();
@@ -91,6 +105,9 @@ class AccountsModel extends ListModel
             ->select($db->quoteName('t.expires_at'))
             ->from($db->quoteName('#__smanlaytics_accounts', 'a'))
             ->join('LEFT', $db->quoteName('#__smanlaytics_tokens', 't'), $db->quoteName('t.account_id') . ' = ' . $db->quoteName('a.id'));
+
+        // Accounts awaiting confirmation on the selection screen are not listed.
+        $query->where($db->quoteName('a.status') . ' <> ' . $db->quote('pending'));
 
         $provider = (string) $this->getState('filter.provider');
 

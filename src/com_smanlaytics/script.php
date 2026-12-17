@@ -36,6 +36,11 @@ return new class () implements ServiceProviderInterface {
                     preflight as private traitPreflight;
                 }
 
+                /**
+                 * Version installed before this update ('' on a fresh install).
+                 */
+                private string $previousVersion = '';
+
                 public function __construct()
                 {
                     // The trait declares these properties without defaults, so they are set here.
@@ -75,6 +80,8 @@ return new class () implements ServiceProviderInterface {
                     $installed = (string) (json_decode($cache, true)['version'] ?? '');
                     $incoming  = (string) $adapter->getManifest()->version;
 
+                    $this->previousVersion = $installed;
+
                     if ($installed !== '' && version_compare($installed, $incoming, '>')) {
                         Log::add(Text::_('JLIB_INSTALLER_ERROR_DOWNGRADE'), Log::WARNING, 'jerror');
 
@@ -82,6 +89,84 @@ return new class () implements ServiceProviderInterface {
                     }
 
                     return true;
+                }
+
+                public function postflight(string $type, InstallerAdapter $adapter): bool
+                {
+                    $this->removeFiles();
+
+                    // Audit logging was added in 0.3.0: enable it on new installs and on the first update to 0.3.0 or later.
+                    $upgradedFromOld = $type === 'update' && $this->previousVersion !== '' && version_compare($this->previousVersion, '0.3.0', '<');
+
+                    if ($type === 'install' || $upgradedFromOld) {
+                        $this->enableActionLogging();
+                    }
+
+                    return true;
+                }
+
+                /**
+                 * Adds this component to the User Actions Log option "Events To Log".
+                 * Administrators can remove it there; later updates do not add it again.
+                 */
+                private function enableActionLogging(): void
+                {
+                    $db      = $this->getDatabase();
+                    $type    = 'component';
+                    $element = 'com_actionlogs';
+                    $query   = $db->createQuery()
+                        ->select($db->quoteName(['extension_id', 'params']))
+                        ->from($db->quoteName('#__extensions'))
+                        ->where($db->quoteName('type') . ' = :type')
+                        ->where($db->quoteName('element') . ' = :element')
+                        ->bind(':type', $type)
+                        ->bind(':element', $element);
+                    $row = $db->setQuery($query)->loadObject();
+
+                    if (!$row) {
+                        return;
+                    }
+
+                    $params = json_decode((string) $row->params, true);
+                    $params = \is_array($params) ? $params : [];
+
+                    // An unsaved com_actionlogs configuration uses the defaults from its config.xml.
+                    $current = $params['loggable_extensions'] ?? $this->defaultLoggableExtensions();
+                    $current = \is_array($current) ? $current : explode(',', (string) $current);
+
+                    if (\in_array('com_smanlaytics', $current, true)) {
+                        return;
+                    }
+
+                    $current[]                     = 'com_smanlaytics';
+                    $params['loggable_extensions'] = array_values($current);
+                    $encoded                       = json_encode($params);
+                    $id                            = (int) $row->extension_id;
+
+                    $query = $db->createQuery()
+                        ->update($db->quoteName('#__extensions'))
+                        ->set($db->quoteName('params') . ' = :params')
+                        ->where($db->quoteName('extension_id') . ' = :id')
+                        ->bind(':params', $encoded)
+                        ->bind(':id', $id, \Joomla\Database\ParameterType::INTEGER);
+                    $db->setQuery($query)->execute();
+                }
+
+                /**
+                 * @return  list<string>
+                 */
+                private function defaultLoggableExtensions(): array
+                {
+                    $config = JPATH_ADMINISTRATOR . '/components/com_actionlogs/config.xml';
+                    $xml    = is_file($config) ? simplexml_load_file($config) : false;
+
+                    if ($xml) {
+                        foreach ($xml->xpath('//field[@name="loggable_extensions"]') ?: [] as $field) {
+                            return array_values(array_filter(array_map('trim', explode(',', (string) $field['default']))));
+                        }
+                    }
+
+                    return [];
                 }
 
                 public function preflight(string $type, InstallerAdapter $adapter): bool

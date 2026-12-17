@@ -21,6 +21,10 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
 $listOrder = $this->escape($this->state->get('list.ordering'));
 $listDirn  = $this->escape($this->state->get('list.direction'));
 $dateFmt   = Text::_('DATE_FORMAT_LC5');
+$user      = $this->getCurrentUser();
+$canEdit   = $user->authorise('core.edit', 'com_smanlaytics');
+$canChange = $user->authorise('core.edit.state', 'com_smanlaytics');
+
 $statusClass = [
     'active'          => 'bg-success',
     'reauth_required' => 'bg-warning text-dark',
@@ -43,6 +47,12 @@ $statusClass = [
                         <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_ACCOUNTS_TABLE_CAPTION'); ?></caption>
                         <thead>
                             <tr>
+                                <td class="w-1 text-center">
+                                    <?php echo HTMLHelper::_('grid.checkall'); ?>
+                                </td>
+                                <th scope="col" class="w-1 text-center">
+                                    <?php echo HTMLHelper::_('searchtools.sort', 'JSTATUS', 'a.state', $listDirn, $listOrder); ?>
+                                </th>
                                 <th scope="col">
                                     <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_NAME', 'a.name', $listDirn, $listOrder); ?>
                                 </th>
@@ -69,8 +79,20 @@ $statusClass = [
                         <tbody>
                             <?php foreach ($this->items as $i => $item) : ?>
                                 <tr class="row<?php echo $i % 2; ?>">
+                                    <td class="text-center">
+                                        <?php echo HTMLHelper::_('grid.id', $i, $item->id, false, 'cid', 'cb', $item->name); ?>
+                                    </td>
+                                    <td class="text-center">
+                                        <?php echo HTMLHelper::_('jgrid.published', $item->state, $i, 'accounts.', $canChange); ?>
+                                    </td>
                                     <th scope="row">
-                                        <div><?php echo $this->escape($item->name); ?></div>
+                                        <div>
+                                            <?php if ($canEdit) : ?>
+                                                <a href="<?php echo Route::_('index.php?option=com_smanlaytics&task=account.edit&id=' . (int) $item->id); ?>"><?php echo $this->escape($item->name); ?></a>
+                                            <?php else : ?>
+                                                <?php echo $this->escape($item->name); ?>
+                                            <?php endif; ?>
+                                        </div>
                                         <?php if ($item->handle !== '') : ?>
                                             <div class="small text-body-secondary"><?php echo $this->escape($item->handle); ?></div>
                                         <?php endif; ?>

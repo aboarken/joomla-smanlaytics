@@ -16,6 +16,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Uri\Uri;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -29,6 +30,8 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
  */
 class DiagnosticsModel extends BaseDatabaseModel
 {
+    use ComponentTrait;
+
     public const STATUS_OK      = 'ok';
     public const STATUS_WARNING = 'warning';
     public const STATUS_ERROR   = 'error';
@@ -37,7 +40,7 @@ class DiagnosticsModel extends BaseDatabaseModel
      * Tables created by the installer.
      */
     private const TABLES = [
-        'platforms', 'accounts', 'tokens', 'metrics_daily', 'posts', 'post_metrics',
+        'platforms', 'connections', 'accounts', 'tokens', 'metrics_daily', 'posts', 'post_metrics',
         'audience', 'sync_jobs', 'logs', 'rate_limits', 'reports',
     ];
 
@@ -63,6 +66,8 @@ class DiagnosticsModel extends BaseDatabaseModel
         } else {
             $checks[] = $this->check('COM_SMANLAYTICS_DIAG_SODIUM', self::STATUS_ERROR, Text::_('COM_SMANLAYTICS_DIAG_SODIUM_MISSING'));
         }
+
+        $checks[] = $this->checkEncryption();
 
         $secret = (string) Factory::getApplication()->get('secret', '');
         $checks[] = $this->check(
@@ -130,6 +135,28 @@ class DiagnosticsModel extends BaseDatabaseModel
         );
 
         return $checks;
+    }
+
+    /**
+     * Encrypts and decrypts a random value with the configured key.
+     *
+     * @return  array{label: string, status: string, detail: string}
+     */
+    private function checkEncryption(): array
+    {
+        $source = trim((string) ComponentHelper::getParams('com_smanlaytics')->get('key_file', '')) !== ''
+            ? Text::_('COM_SMANLAYTICS_DIAG_KEY_SOURCE_FILE')
+            : Text::_('COM_SMANLAYTICS_DIAG_KEY_SOURCE_SECRET');
+
+        try {
+            $vault = $this->smanlaytics()->getTokenVault();
+            $probe = bin2hex(random_bytes(16));
+            $ok    = $vault->decrypt($vault->encrypt($probe, 'diagnostics'), 'diagnostics') === $probe;
+        } catch (\Throwable $e) {
+            return $this->check('COM_SMANLAYTICS_DIAG_ENCRYPTION', self::STATUS_ERROR, $source . ': ' . $e->getMessage());
+        }
+
+        return $this->check('COM_SMANLAYTICS_DIAG_ENCRYPTION', $ok ? self::STATUS_OK : self::STATUS_ERROR, $source);
     }
 
     /**

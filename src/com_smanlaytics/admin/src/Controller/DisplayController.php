@@ -13,6 +13,7 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Controller;
 use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\Router\Route;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -53,6 +54,20 @@ class DisplayController extends BaseController
 
         if (isset(self::VIEW_PERMISSIONS[$view]) && !$user->authorise(self::VIEW_PERMISSIONS[$view], 'com_smanlaytics')) {
             throw new NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+        }
+
+        // Edit forms may only be opened through their controller's edit task (as in core components).
+        $layout = $this->input->get('layout', 'default', 'cmd');
+        $id     = $this->input->getInt('id', 0);
+
+        if (\in_array($view, ['account', 'platform'], true) && $layout === 'edit' && !$this->checkEditId('com_smanlaytics.edit.' . $view, $id)) {
+            if (!\count($this->app->getMessageQueue())) {
+                $this->setMessage(Text::sprintf('JLIB_APPLICATION_ERROR_UNHELD_ID', $id), 'error');
+            }
+
+            $this->setRedirect(Route::_('index.php?option=com_smanlaytics&view=' . $view . 's', false));
+
+            return $this;
         }
 
         return parent::display($cachable, $urlparams);

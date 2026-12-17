@@ -1,0 +1,160 @@
+<?php
+
+/**
+ * @package     Smanlaytics
+ * @subpackage  com_smanlaytics
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace Smanlaytics\Component\Smanlaytics\Administrator\Model;
+
+use Joomla\CMS\Application\CMSWebApplicationInterface;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\MVC\Model\AdminModel;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\PlatformRepository;
+
+// phpcs:disable PSR1.Files.SideEffects
+\defined('_JEXEC') or die;
+// phpcs:enable PSR1.Files.SideEffects
+
+/**
+ * App credentials of one platform. The client secret is write-only: it is encrypted on save and
+ * never loaded into the form.
+ *
+ * @since  0.3.0
+ */
+class PlatformModel extends AdminModel
+{
+    use ComponentTrait;
+
+    /**
+     * @var string
+     */
+    protected $text_prefix = 'COM_SMANLAYTICS_PLATFORM';
+
+    /**
+     * @param   array<string, mixed>  $data
+     * @param   boolean               $loadData
+     *
+     * @return  \Joomla\CMS\Form\Form|false
+     */
+    public function getForm($data = [], $loadData = true)
+    {
+        return $this->loadForm('com_smanlaytics.platform', 'platform', ['control' => 'jform', 'load_data' => $loadData]);
+    }
+
+    /**
+     * @param   ?int  $pk
+     *
+     * @return  object|false
+     */
+    public function getItem($pk = null)
+    {
+        $item = parent::getItem($pk);
+
+        if ($item) {
+            $item->has_secret = !empty($item->client_secret_enc);
+            unset($item->client_secret_enc);
+
+            $settings       = json_decode((string) ($item->settings ?? ''), true);
+            $item->settings = \is_array($settings) ? $settings : [];
+        }
+
+        return $item;
+    }
+
+    /**
+     * @return  mixed
+     */
+    protected function loadFormData()
+    {
+        $app  = Factory::getApplication();
+        $data = $app instanceof CMSWebApplicationInterface ? $app->getUserState('com_smanlaytics.edit.platform.data', []) : [];
+
+        if (empty($data)) {
+            $data = $this->getItem();
+        }
+
+        // Never send a secret back to the browser, not even from a failed submission.
+        if (\is_array($data)) {
+            unset($data['client_secret']);
+        } elseif (\is_object($data)) {
+            unset($data->client_secret);
+        }
+
+        $this->preprocessData('com_smanlaytics.platform', $data);
+
+        return $data;
+    }
+
+    /**
+     * @param   array<string, mixed>  $data
+     *
+     * @return  boolean
+     */
+    public function save($data)
+    {
+        $id       = (int) ($data['id'] ?? 0);
+        $existing = $id > 0 ? $this->getTable() : null;
+
+        if ($existing === null || !$existing->load($id)) {
+            $this->setError(Text::_('COM_SMANLAYTICS_ERROR_PLATFORM_NOT_FOUND'));
+
+            return false;
+        }
+
+        $provider = (string) $existing->provider;
+        $secret   = trim((string) ($data['client_secret'] ?? ''));
+        unset($data['client_secret']);
+
+        if ($secret !== '') {
+            $data['client_secret_enc'] = $this->smanlaytics()->getTokenVault()->encrypt($secret, PlatformRepository::secretContext($provider));
+        }
+
+        $hasSecret = $secret !== '' || !empty($existing->client_secret_enc);
+
+        if (!empty($data['enabled']) && (trim((string) ($data['client_id'] ?? '')) === '' || !$hasSecret)) {
+            $this->setError(Text::_('COM_SMANLAYTICS_ERROR_PLATFORM_INCOMPLETE'));
+
+            return false;
+        }
+
+        $data['settings']    = json_encode(\is_array($data['settings'] ?? null) ? $data['settings'] : new \stdClass());
+        $data['modified']    = Factory::getDate()->toSql();
+        $data['modified_by'] = (int) $this->getCurrentUser()->id;
+
+        if (!parent::save($data)) {
+            return false;
+        }
+
+        $registry = $this->smanlaytics()->getProviderRegistry();
+        $this->smanlaytics()->getAuditLogger()->log(
+            $secret !== '' ? 'credentials_secret_updated' : 'credentials_updated',
+            'platform',
+            $id,
+            $registry->has($provider) ? $registry->get($provider)->getName() : $provider
+        );
+
+        return true;
+    }
+
+    /**
+     * @param   object  $record
+     */
+    protected function canDelete($record)
+    {
+        return false;
+    }
+
+    /**
+     * @param   object  $record
+     */
+    protected function canEditState($record)
+    {
+        return $this->getCurrentUser()->authorise('smanlaytics.credentials.manage', 'com_smanlaytics');
+    }
+}

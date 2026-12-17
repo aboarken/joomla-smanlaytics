@@ -1,0 +1,38 @@
+<?php
+
+/**
+ * @package     Smanlaytics
+ * @subpackage  com_smanlaytics
+ *
+ * @copyright   (C) 2026 Smanlaytics Project
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto;
+
+// phpcs:disable PSR1.Files.SideEffects
+\defined('_JEXEC') or die;
+// phpcs:enable PSR1.Files.SideEffects
+
+/**
+ * What a provider supports. Metric declarations are added with the analytics engine.
+ *
+ * @since  0.3.0
+ */
+final class Capabilities
+{
+    public const ORIGIN_ORGANIC = 'organic';
+    public const ORIGIN_PAID    = 'paid';
+
+    /**
+     * @param   list<string>  $scopes  OAuth scopes requested on connect (shown to administrators).
+     */
+    public function __construct(
+        public readonly string $dataOrigin = self::ORIGIN_ORGANIC,
+        public readonly array $scopes = [],
+        public readonly bool $supportsRefresh = true,
+        public readonly bool $supportsRevoke = false,
+        public readonly string $documentationUrl = ''
+    ) {
+    }
+}

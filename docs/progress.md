@@ -4,8 +4,8 @@
 |---|---|---|
 | 1 Architecture & feasibility | ✅ Approved 2026-12-16 | [phase1-architecture.md](phase1-architecture.md). All decisions D1–D8 taken with the recommended defaults. The package is named `pkg_smanlaytics` (D1). |
 | 2 Component foundation | ✅ Done, 0.2.0 | See below and [testing-report.md](testing-report.md) |
-| 3 Accounts & security | ⏳ Next | Provider contract and registry, TokenVault (sodium), OAuth service with state and PKCE, Platforms credentials form, account connect/disconnect, User Actions Log plugin, log sanitizer |
-| 4 Platform integrations | Not started | YouTube → Facebook → Instagram → Threads → LinkedIn → Pinterest → TikTok → X → Reddit → Snapchat (paid) |
+| 3 Accounts & security | ✅ Done, 0.3.0 | See below. Tested end to end against a local stub OAuth server; real-platform validation happens per platform in Phase 4 |
+| 4 Platform integrations | ⏳ Next | YouTube → Facebook → Instagram → Threads → LinkedIn → Pinterest → TikTok → X → Reddit → Snapchat (paid) |
 | 5 Analytics engine | Not started | |
 | 6 Visualization & reports | Not started | |
 | 7 Release | Not started | |
@@ -33,3 +33,34 @@
 
 - The component grants no permissions to non-Administrator groups on install. This follows Joomla's default for third-party components; access is granted in Options → Permissions.
 - Chart.js is stored under `media/com_smanlaytics/js/vendor/` so the Web Asset Manager can resolve it with a relative `uri`.
+
+## Phase 3 deliverables (0.3.0)
+
+- **Provider contract**: `ProviderInterface`, `AbstractOAuth2Provider` (RFC 6749 authorization code + RFC 7636 PKCE + RFC 7009 revocation), DTOs, and `ProviderRegistry`, which collects providers from `smanlaytics` plugins through the `onSmanlayticsRegisterProviders` event.
+- **Security services**:
+  - `TokenVault`: XChaCha20-Poly1305, each value bound to its owner as associated data.
+  - `KeyProvider`: the key comes from the site secret or from a key file outside the web root.
+  - `OAuthStateManager`: single-use, user-bound state with a 10-minute lifetime, plus PKCE S256.
+  - `LogSanitizer`, `ActivityLogger` and `AuditLogger`; the audit logger writes to Joomla's User Actions Log.
+  - `ApiClient`: HTTPS only, a host allow list per provider, and no redirect following.
+- **Account management**:
+  - the Connect screen, followed by an account selection screen
+  - reauthorisation, with the platform user verified to be the same as before
+  - Test Connection, with automatic token refresh
+  - disconnect, which deletes the account's data and revokes the authorisation at the platform where supported
+  - publish/unpublish and per-account settings
+- **Platform credentials**: an edit form for each platform. The client secret is write-only and stored encrypted. The OAuth redirect URI is shown so it can be registered with each platform.
+- **Schema 0.3.0**:
+  - new `#__smanlaytics_connections` table (one row per authorization grant)
+  - tokens are owned by a connection or by an account
+  - `accounts.connection_id`
+  - the component is registered in `#__action_logs_extensions`
+- **Installer**: on a new install, or the first update to 0.3.0, the component is added to the User Actions Log "Events To Log" option.
+- **Diagnostics**: an encryption round-trip check and the source of the key.
+
+## Decisions made in Phase 3
+
+- **Connections table**: added to the Phase 1 schema. Several accounts often come from one authorization, for example several Facebook Pages under one login, and they share one refresh token. Some platforms rotate refresh tokens on every use. With a token copy per account, refreshing one account would invalidate the others.
+- **No `plg_actionlog_smanlaytics` plugin**: the component writes to the User Actions Log through the core `Actionlog` model, following the `com_actionlogs` options.
+- **One redirect URI for all platforms**: the platform is identified by the OAuth `state` value.
+- **Test Connection permission**: it requires *Connect Accounts*, because it calls the platform API with the account's token.

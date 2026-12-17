@@ -12,13 +12,23 @@
 
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
+use Joomla\CMS\Session\Session;
 use Joomla\Uri\Uri;
 
 /** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Platforms\HtmlView $this */
+
+$canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.manage', 'com_smanlaytics');
 ?>
 <div class="alert alert-info">
     <span class="icon-info-circle" aria-hidden="true"></span>
     <?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_INTRO'); ?>
+</div>
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label fw-bold" for="smanlaytics-redirect-uri"><?php echo Text::_('COM_SMANLAYTICS_REDIRECT_URI'); ?></label>
+        <input type="text" class="form-control" readonly id="smanlaytics-redirect-uri" value="<?php echo $this->escape($this->redirectUri); ?>">
+        <div class="form-text"><?php echo Text::_('COM_SMANLAYTICS_REDIRECT_URI_DESC'); ?></div>
+    </div>
 </div>
 <table class="table" id="platformsList">
     <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_TABLE_CAPTION'); ?></caption>
@@ -30,6 +40,7 @@ use Joomla\Uri\Uri;
             <th scope="col" class="w-10"><?php echo Text::_('COM_SMANLAYTICS_HEADING_PLUGIN'); ?></th>
             <th scope="col" class="w-10"><?php echo Text::_('COM_SMANLAYTICS_HEADING_CREDENTIALS'); ?></th>
             <th scope="col" class="w-10 text-center"><?php echo Text::_('COM_SMANLAYTICS_HEADING_ACCOUNTS'); ?></th>
+            <th scope="col" class="w-10"><span class="visually-hidden"><?php echo Text::_('JACTIONS'); ?></span></th>
         </tr>
     </thead>
     <tbody>
@@ -37,9 +48,10 @@ use Joomla\Uri\Uri;
             <tr>
                 <th scope="row"><?php echo $this->escape($item->label); ?></th>
                 <td class="d-none d-md-table-cell">
-                    <?php $docsHost = (new Uri($item->docs))->getHost(); ?>
                     <?php echo $this->escape($item->api); ?>
-                    <div class="small"><a href="<?php echo $this->escape($item->docs); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($docsHost); ?></a></div>
+                    <?php if (str_starts_with((string) $item->docs, 'https://')) : ?>
+                        <div class="small"><a href="<?php echo $this->escape($item->docs); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape((new Uri($item->docs))->getHost()); ?></a></div>
+                    <?php endif; ?>
                 </td>
                 <td>
                     <?php if ($item->origin === 'paid') : ?>
@@ -56,8 +68,10 @@ use Joomla\Uri\Uri;
                     <?php endif; ?>
                 </td>
                 <td>
-                    <?php if ($item->configured) : ?>
+                    <?php if ($item->configured && $item->enabled) : ?>
                         <span class="badge bg-success"><?php echo Text::_('COM_SMANLAYTICS_CONFIGURED'); ?></span>
+                    <?php elseif ($item->configured) : ?>
+                        <span class="badge bg-secondary"><?php echo Text::_('JDISABLED'); ?></span>
                     <?php else : ?>
                         <span class="badge bg-secondary"><?php echo Text::_('COM_SMANLAYTICS_NOT_CONFIGURED'); ?></span>
                     <?php endif; ?>
@@ -67,6 +81,13 @@ use Joomla\Uri\Uri;
                         <a href="<?php echo Route::_('index.php?option=com_smanlaytics&view=accounts&filter[provider]=' . $item->key); ?>"><?php echo (int) $item->accounts; ?></a>
                     <?php else : ?>
                         0
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <?php if ($canConfigure && $item->plugin) : ?>
+                        <a class="btn btn-sm btn-outline-primary" href="<?php echo Route::_('index.php?option=com_smanlaytics&task=platform.configure&provider=' . $item->key . '&' . Session::getFormToken() . '=1'); ?>">
+                            <?php echo Text::_('COM_SMANLAYTICS_CONFIGURE'); ?>
+                        </a>
                     <?php endif; ?>
                 </td>
             </tr>

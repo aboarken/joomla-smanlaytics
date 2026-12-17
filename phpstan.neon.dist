@@ -12,4 +12,5 @@ parameters:
     scanDirectories:
         - %env.JOOMLA_ROOT%/libraries/src
         - %env.JOOMLA_ROOT%/administrator/components/com_scheduler/src
+        - %env.JOOMLA_ROOT%/administrator/components/com_actionlogs/src
     treatPhpDocTypesAsCertain: false

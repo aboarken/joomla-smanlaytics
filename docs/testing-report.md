@@ -49,3 +49,86 @@ The test rows used for the populated-screen tests were inserted directly into th
 - The Extension Manager upload form in the browser (the CLI installer uses the same `Installer` class).
 - OAuth, token encryption, provider APIs, synchronization, exports. None of these exist yet.
 - MariaDB and PHP 8.4.
+
+## Phase 3: accounts, OAuth and security (version 0.3.0), 2026-12-17
+
+Same environment as Phase 2: Joomla 6.2.2, PHP 8.3.37, MySQL 8.0.46, PostgreSQL 16, Chromium through Playwright, debug on and error reporting set to *Maximum*.
+
+### How the OAuth flow was tested
+
+No credentials for a real platform were available. The complete flow was therefore run against a **local stub OAuth 2.0 server**, `tests/fixtures/oauth-stub`, served over HTTPS with a test certificate authority that the Joomla containers trust. A **test-only provider plugin**, `tests/fixtures/plg_smanlaytics_stubprovider`, implements it on the component's real `AbstractOAuth2Provider`, so the code under test is the code that real providers will use. Neither fixture is part of `pkg_smanlaytics`.
+
+The stub server enforces:
+- the exact redirect URI
+- PKCE S256
+- single-use authorization codes
+- client authentication
+- bearer tokens with expiry
+- refresh-token rotation
+- RFC 7009 revocation
+
+Each real platform will be validated against its own API in Phase 4.
+
+### Results
+
+| Area | Test | MySQL | PostgreSQL |
+|---|---|---|---|
+| Update | 0.2.0 → 0.3.0 with existing data: `connections` table created, `tokens` table rebuilt, `accounts.connection_id` added, rows kept, `com_smanlaytics` registered in the User Actions Log | Pass | n/a (fresh install) |
+| Install | Fresh 0.3.0 install, including User Actions Log registration and "Events To Log" | Pass (re-install) | Pass |
+| Uninstall | All 12 tables, the `#__action_logs_extensions` row, extension rows, menus and files removed | Pass (Phase 2) | Pass |
+| Unit tests | 55 tests, 147 assertions (PHPUnit 12): TokenVault, KeyProvider, OAuth state and PKCE (including the RFC 7636 test vector), LogSanitizer, ApiClient URL policy and error classification, OAuth2 base provider, TokenSet | Pass | |
+| End-to-end | 27 checks in `tests/e2e/oauth-flow.cjs` (list below) | 27/27 | 27/27 |
+| Screens | All 12 screens and Options, with no PHP messages and no untranslated keys | Pass | Pass |
+| Static analysis | PHPCS PSR-12 clean; PHPStan level 6 against Joomla 6.2.2 clean | Pass | |
+
+End-to-end checks:
+
+1. The stub provider is listed as an installed integration.
+2. Connecting is refused while the platform has no credentials.
+3. Enabling a platform without a client secret is rejected.
+4. Credentials are saved; the secret is encrypted at rest and never sent back to the browser.
+5. Saving with an empty secret keeps the stored secret.
+6. Connect requires a CSRF token.
+7. Denying consent shows an error and stores nothing.
+8. Consent, then PKCE code exchange, then the account selection page.
+9. Pending accounts are not listed as connected.
+10. Selecting one account connects it and discards the other.
+11. Replaying the OAuth callback is rejected.
+12. A forged `state` value is rejected.
+13. Tokens are encrypted at rest (no plaintext token anywhere in the tokens table).
+14. A second connect reuses the authorization and offers only new accounts.
+15. Test Connection works with both the authorization's token and an account-specific token.
+16. An expired access token is refreshed automatically and the rotated refresh token is stored.
+17. A revoked authorization marks every account of that authorization "reauthorisation required".
+18. Reauthorising as a different platform user is refused.
+19. Reauthorising as the original user restores all of its accounts.
+20. Account settings save; read-only fields cannot be changed by editing the form in the browser.
+21. An edit form cannot be opened without going through its edit task.
+22. Disconnect deletes accounts, tokens and the authorization, and calls revocation at the platform.
+23. Connect, reauthorise, disconnect and credential changes appear, translated, in the Joomla User Actions Log.
+24. Neither the client secret nor any token appeared in any admin HTML response or in the component's log table.
+25. A Manager without *Connect Accounts* gets 403 on the Connect screen.
+26. That Manager also gets 403 when starting a connection, even with a valid CSRF token.
+27. A Manager without *Manage API Credentials* gets 403 on the platform credentials form.
+
+### Key change (manual, MySQL)
+
+After the site secret in `configuration.php` was changed:
+
+1. **Client secret.** Test Connection and Connect reported that the stored client secret cannot be decrypted and asked for it to be entered again.
+2. **Stored tokens.** After the secret was re-entered, the old tokens failed to decrypt. The message said the key changed, and the account status became `reauth_required`.
+3. **Sessions.** Changing the secret also signs out every administrator, because Joomla derives the session name from the secret.
+
+### Defects found and fixed during Phase 3
+
+1. **PHPStan: readonly property bound by reference.** A readonly property was passed to `bind()`, which takes its value by reference. That fails at runtime. Fixed.
+2. **Unformatted Test Connection message.** The message showed a raw `%s` instead of the platform name, because the message arguments were lost between the service and the controller. Fixed.
+3. **Test-suite issues, not component defects:**
+   - an e2e request listener was used up by an earlier request
+   - opcache revalidation (2 s) and the session reset after a secret change had to be accounted for in the key-change test
+
+### Not yet tested
+
+- **Real platform APIs.** Each is validated with its own developer app in Phase 4.
+- **A key file instead of the site secret.** This is unit-tested only, not tried on a running site.
+- **Scheduled refresh in the background.** That arrives with the Task Scheduler plugin in Phase 5; Phase 3 refreshes tokens on demand.

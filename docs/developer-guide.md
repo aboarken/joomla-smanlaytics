@@ -24,7 +24,7 @@ build/build.php                  builds dist/pkg_smanlaytics.zip
 tests/e2e/admin-smoke.cjs        browser smoke test of every admin screen
 ```
 
-Provider plugins (`src/plugins/smanlaytics/<platform>`) and the Task Scheduler plugin (`src/plugins/task/smanlaytics`) are added in Phases 3–5. Each is listed in `pkg_smanlaytics.xml` and is zipped separately by the build script.
+Provider plugins (`src/plugins/smanlaytics/<platform>`) are added in Phase 4 and the Task Scheduler plugin (`src/plugins/task/smanlaytics`) in Phase 5. Each is listed in `pkg_smanlaytics.xml` and is zipped separately by the build script.
 
 ## Conventions
 
@@ -38,6 +38,32 @@ These follow the Joomla manual (https://manual.joomla.org/) and, where the manua
 - Assets are registered in `media/com_smanlaytics/joomla.asset.json` and loaded with the Web Asset Manager.
 - Language keys are prefixed `COM_SMANLAYTICS_`. com_config needs `COM_SMANLAYTICS_CONFIGURATION` for the Options title.
 - `DATETIME` columns are UTC and `NULL` when empty.
+
+## Writing a provider plugin
+
+A platform integration is a plugin in the `smanlaytics` group. It registers a `ProviderInterface` implementation:
+
+```php
+public static function getSubscribedEvents(): array
+{
+    return [RegisterProvidersEvent::NAME => 'onRegisterProviders'];
+}
+
+public function onRegisterProviders(RegisterProvidersEvent $event): void
+{
+    $event->addProvider(new MyPlatformProvider());
+}
+```
+
+- Extend `Provider\AbstractOAuth2Provider` for standard OAuth 2.0 platforms and override only what differs: endpoints, scopes, client authentication method, extra authorization parameters, and token parsing.
+- `getAllowedHosts()` must list every API host the provider calls. The `ApiClient` refuses any other host, any non-HTTPS URL and any redirect.
+- Throw `Service\Http\ApiException`, using its categories, for API failures. The `ApiClient` already classifies HTTP errors.
+- Return an account-specific `TokenSet` in `AccountDescriptor` when the platform issues one, for example a Facebook Page token.
+- `tests/fixtures/plg_smanlaytics_stubprovider` is a complete minimal example.
+
+## Services
+
+`services/provider.php` registers the component's services; `SmanlayticsComponent` exposes them through typed getters (`getAccountService()`, `getProviderRegistry()`, `getTokenVault()`, …). MVC classes reach the component with `Helper\ComponentTrait::smanlaytics()`.
 
 ## Versioning and schema updates
 
@@ -62,6 +88,29 @@ JOOMLA_ROOT=/path/to/joomla6 vendor/bin/phpstan analyse --memory-limit=1G
 ```
 
 Current status: PHPCS (PSR-12) reports no issues and PHPStan level 6 reports no errors against Joomla 6.2.2.
+
+## Unit tests
+
+PHPUnit 12, run against a Joomla 6 source tree:
+
+```bash
+JOOMLA_ROOT=/path/to/joomla6 vendor/bin/phpunit
+```
+
+## OAuth end-to-end test
+
+`tests/e2e/oauth-flow.cjs` runs the full connect, refresh, reauthorise and disconnect cycle, including the security checks, against a stub OAuth server. Set-up, with the Docker test sites below:
+
+1. Build the test-only stub provider plugin: `php tests/fixtures/build-fixtures.php`. It writes `dist/fixtures/plg_smanlaytics_stubprovider.zip`. Install that file on the test site and enable it.
+2. Serve `tests/fixtures/oauth-stub` over HTTPS as `oauthstub.test`, for example in an Apache + PHP container on the same Docker network with network alias `oauthstub.test`.
+3. Make the Joomla container trust the stub's certificate by adding its CA to the container's system store (`update-ca-certificates`). Joomla's HTTP client uses the system CA bundle.
+4. Run the test:
+
+```bash
+DB_EXEC="docker exec jdb mysql -N -ujoomla -pjoomla joomla -e" DB_PREFIX=joom_ JOOMLA_URL=http://localhost:8080 JOOMLA_PASS='…' MANAGER_PASS='…' STUB_ADDR=127.0.0.1:8443 node tests/e2e/oauth-flow.cjs
+```
+
+`MANAGER_PASS` is the password of a user `manager1` in the Manager group. Never install the stub provider plugin on a real site.
 
 ## Browser smoke test
 

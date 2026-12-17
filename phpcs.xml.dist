@@ -13,6 +13,10 @@
         <exclude-pattern>*/script.php</exclude-pattern>
         <exclude-pattern>build/*</exclude-pattern>
     </rule>
+    <!-- Joomla's Table API defines underscore-prefixed properties such as $_supportNullValue. -->
+    <rule ref="PSR2.Classes.PropertyDeclaration.Underscore">
+        <exclude-pattern>*/src/Table/*</exclude-pattern>
+    </rule>
     <rule ref="Generic.Files.LineLength">
         <exclude-pattern>*/tmpl/*</exclude-pattern>
         <properties>

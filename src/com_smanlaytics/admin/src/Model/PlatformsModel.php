@@ -11,6 +11,7 @@
 namespace Smanlaytics\Component\Smanlaytics\Administrator\Model;
 
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -25,6 +26,8 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
  */
 class PlatformsModel extends BaseDatabaseModel
 {
+    use ComponentTrait;
+
     /**
      * @return  list<object>
      */
@@ -48,20 +51,36 @@ class PlatformsModel extends BaseDatabaseModel
         $query = $db->createQuery()
             ->select([$db->quoteName('provider'), 'COUNT(*) AS ' . $db->quoteName('accounts')])
             ->from($db->quoteName('#__smanlaytics_accounts'))
+            ->where($db->quoteName('status') . ' <> ' . $db->quote('pending'))
             ->group($db->quoteName('provider'));
         $counts = $db->setQuery($query)->loadAssocList('provider', 'accounts');
 
-        $items = [];
+        $items     = [];
+        $providers = $this->smanlaytics()->getProviderRegistry()->all();
+        $catalog   = PlatformCatalog::all();
 
-        foreach (PlatformCatalog::all() as $key => $platform) {
+        // Third-party providers that are not in the built-in catalog are listed as well.
+        foreach ($providers as $key => $provider) {
+            if (!isset($catalog[$key])) {
+                $capabilities  = $provider->getCapabilities();
+                $catalog[$key] = [
+                    'label'  => $provider->getName(),
+                    'api'    => '',
+                    'origin' => $capabilities->dataOrigin,
+                    'docs'   => $capabilities->documentationUrl,
+                ];
+            }
+        }
+
+        foreach ($catalog as $key => $platform) {
             $row     = $rows[$key] ?? null;
             $items[] = (object) [
                 'key'           => $key,
-                'label'         => $platform['label'],
+                'label'         => isset($providers[$key]) ? $providers[$key]->getName() : $platform['label'],
                 'api'           => $platform['api'],
                 'origin'        => $platform['origin'],
                 'docs'          => $platform['docs'],
-                'plugin'        => PlatformCatalog::isPluginEnabled($key),
+                'plugin'        => isset($providers[$key]),
                 'configured'    => $row !== null && (int) $row->has_client_id === 1,
                 'enabled'       => $row !== null && (int) $row->enabled === 1,
                 'api_version'   => $row->api_version ?? '',
@@ -70,5 +89,10 @@ class PlatformsModel extends BaseDatabaseModel
         }
 
         return $items;
+    }
+
+    public function getRedirectUri(): string
+    {
+        return $this->smanlaytics()->getPlatformRepository()->getRedirectUri();
     }
 }

@@ -56,7 +56,8 @@ class DashboardModel extends BaseDatabaseModel
                     'MAX(' . $db->quoteName('last_success_at') . ') AS ' . $db->quoteName('last_success_at'),
                 ]
             )
-            ->from($db->quoteName('#__smanlaytics_accounts'));
+            ->from($db->quoteName('#__smanlaytics_accounts'))
+            ->where($status . ' <> ' . $db->quote('pending'));
         $accounts = $db->setQuery($query)->loadObject();
 
         $query = $db->createQuery()

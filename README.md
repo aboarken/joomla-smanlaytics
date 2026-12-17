@@ -2,7 +2,7 @@
 
 A Joomla 6 administrator extension that collects analytics from social media platforms through their **official APIs** and shows them in one dashboard.
 
-> **Status: development build 0.2.0 (Phase 2 of 7).** The component foundation is installable and tested on Joomla 6.2.2 with MySQL 8 and PostgreSQL 16. **No platform integrations are included yet**, so the extension cannot collect data yet. See [docs/progress.md](docs/progress.md).
+> **Status: development build 0.3.0 (Phase 3 of 7).** Account management, the OAuth connect flow and encrypted token storage are in place and tested on Joomla 6.2.2 with MySQL 8 and PostgreSQL 16. **No platform integrations are included yet**, so no real platform can be connected and no data is collected. See [docs/progress.md](docs/progress.md).
 
 ## Requirements
 

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fieldset name="details">
+		<field name="id" type="hidden" default="0" filter="integer" />
+		<field
+			name="name"
+			type="text"
+			label="COM_SMANLAYTICS_HEADING_NAME"
+			readonly="true"
+			filter="unset"
+		/>
+		<field
+			name="state"
+			type="list"
+			label="JSTATUS"
+			description="COM_SMANLAYTICS_FIELD_ACCOUNT_STATE_DESC"
+			default="1"
+			filter="integer"
+			validate="options"
+			>
+			<option value="1">JPUBLISHED</option>
+			<option value="0">JUNPUBLISHED</option>
+		</field>
+		<field
+			name="sync_interval_minutes"
+			type="list"
+			label="COM_SMANLAYTICS_FIELD_SYNC_INTERVAL_LABEL"
+			description="COM_SMANLAYTICS_FIELD_SYNC_INTERVAL_DESC"
+			default="360"
+			filter="integer"
+			validate="options"
+			>
+			<option value="60">COM_SMANLAYTICS_INTERVAL_1H</option>
+			<option value="180">COM_SMANLAYTICS_INTERVAL_3H</option>
+			<option value="360">COM_SMANLAYTICS_INTERVAL_6H</option>
+			<option value="720">COM_SMANLAYTICS_INTERVAL_12H</option>
+			<option value="1440">COM_SMANLAYTICS_INTERVAL_24H</option>
+		</field>
+		<field
+			name="timezone"
+			type="timezone"
+			label="COM_SMANLAYTICS_FIELD_TIMEZONE_LABEL"
+			description="COM_SMANLAYTICS_FIELD_TIMEZONE_DESC"
+			default="UTC"
+			filter="string"
+			>
+			<option value="UTC">JLIB_FORM_VALUE_TIMEZONE_UTC</option>
+		</field>
+	</fieldset>
+</form>

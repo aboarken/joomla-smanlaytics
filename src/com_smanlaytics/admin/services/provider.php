@@ -10,20 +10,111 @@
 
 \defined('_JEXEC') or die;
 
+use Joomla\CMS\Application\CMSApplicationInterface;
+use Joomla\CMS\Application\CMSWebApplicationInterface;
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Dispatcher\ComponentDispatcherFactoryInterface;
 use Joomla\CMS\Extension\ComponentInterface;
 use Joomla\CMS\Extension\Service\Provider\ComponentDispatcherFactory;
 use Joomla\CMS\Extension\Service\Provider\MVCFactory;
+use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
+use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseInterface;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Extension\SmanlayticsComponent;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderRegistry;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountService;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\PlatformRepository;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\TokenStore;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\KeyProvider;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\TokenVault;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiClientFactory;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\ActivityLogger;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\AuditLogger;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\OAuthStateManager;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\SessionStateStorage;
 
 return new class () implements ServiceProviderInterface {
     public function register(Container $container): void
     {
         $container->registerServiceProvider(new MVCFactory('\\Smanlaytics\\Component\\Smanlaytics'));
         $container->registerServiceProvider(new ComponentDispatcherFactory('\\Smanlaytics\\Component\\Smanlaytics'));
+
+        $params = static fn () => ComponentHelper::getParams('com_smanlaytics');
+        $app    = static fn (): CMSApplicationInterface => Factory::getApplication();
+
+        $container->share(LogSanitizer::class, static fn () => new LogSanitizer());
+
+        $container->share(
+            ActivityLogger::class,
+            static fn (Container $c) => new ActivityLogger(
+                $c->get(DatabaseInterface::class),
+                $c->get(LogSanitizer::class),
+                (bool) $params()->get('debug_logging', 0)
+            )
+        );
+
+        $container->share(AuditLogger::class, static fn () => new AuditLogger($app()));
+
+        $container->share(
+            KeyProvider::class,
+            static fn () => new KeyProvider((string) $app()->get('secret', ''), trim((string) $params()->get('key_file', '')), JPATH_ROOT)
+        );
+
+        $container->share(TokenVault::class, static fn (Container $c) => new TokenVault($c->get(KeyProvider::class)));
+
+        $container->share(
+            ApiClientFactory::class,
+            static fn (Container $c) => new ApiClientFactory($c->get(LogSanitizer::class), max(5, (int) $params()->get('http_timeout', 30)))
+        );
+
+        $container->share(
+            ProviderRegistry::class,
+            static fn (Container $c) => new ProviderRegistry($app(), $c->get(ApiClientFactory::class), $c->get(ActivityLogger::class))
+        );
+
+        $container->share(
+            OAuthStateManager::class,
+            static function () use ($app) {
+                $application = $app();
+
+                if (!$application instanceof CMSWebApplicationInterface) {
+                    throw new \LogicException('OAuth authorization requires a web application with a session.');
+                }
+
+                return new OAuthStateManager(new SessionStateStorage($application->getSession()));
+            }
+        );
+
+        $container->share(
+            PlatformRepository::class,
+            static fn (Container $c) => new PlatformRepository(
+                $c->get(DatabaseInterface::class),
+                $c->get(TokenVault::class),
+                rtrim(Uri::root(), '/') . '/administrator/index.php?option=com_smanlaytics&task=oauth.callback'
+            )
+        );
+
+        $container->share(
+            TokenStore::class,
+            static fn (Container $c) => new TokenStore($c->get(DatabaseInterface::class), $c->get(TokenVault::class))
+        );
+
+        $container->share(
+            AccountService::class,
+            static fn (Container $c) => new AccountService(
+                $c->get(DatabaseInterface::class),
+                $c->get(ProviderRegistry::class),
+                $c->get(PlatformRepository::class),
+                $c->get(TokenStore::class),
+                $c->get(OAuthStateManager::class),
+                $c->get(ActivityLogger::class),
+                $c->get(AuditLogger::class)
+            )
+        );
 
         $container->set(
             ComponentInterface::class,
