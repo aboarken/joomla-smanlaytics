@@ -22,7 +22,8 @@ So, as agreed (decision D5), the plugin is installed but does nothing until an a
 - **Authorization.** `https://x.com/i/oauth2/authorize` with **PKCE (S256)** and the one-time `state` check.
 - **Token request.** `POST https://api.x.com/2/oauth2/token` with **HTTP Basic** client authentication.
 - **Lifetimes.** Access tokens last **2 hours**; a refresh token is issued because of `offline.access`. Any refresh token returned on refresh replaces the old one.
-- **Revocation.** Disconnecting calls `POST https://api.x.com/2/oauth2/revoke` (Basic authentication).
+- **Revocation.** Disconnecting calls `POST https://api.x.com/2/oauth2/revoke` (Basic authentication) for the refresh token and then the access token. The live API requires `token_type_hint`, which the documentation's examples leave out (checked 2026-12-18).
+- **Unknown tokens.** X answers a token it does not recognise with HTTP 403 "Application-Only is forbidden" instead of 401; the integration treats it as "Reauthorisation required".
 
 ## Metrics
 

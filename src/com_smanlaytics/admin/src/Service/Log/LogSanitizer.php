@@ -37,7 +37,9 @@ final class LogSanitizer
      */
     private const TEXT_PATTERNS = [
         // Authorization headers.
-        ['/\b(Bearer|Basic|OAuth)\s+[A-Za-z0-9\-._~+\/=]+/i', '$1 ' . self::REDACTED],
+        ['/\b(Bearer|Basic)\s+[A-Za-z0-9\-._~+\/=]+/i', '$1 ' . self::REDACTED],
+        // "OAuth <credential>" (OAuth 1 headers), but not prose such as "OAuth 2.0 client".
+        ['/\b(OAuth)\s+(?!\d+(?:\.\d+)?\b)(?=[A-Za-z0-9\-._~+\/=,"]*[0-9=_])[A-Za-z0-9\-._~+\/=,"]{8,}/i', '$1 ' . self::REDACTED],
         // key=value pairs in query strings, form bodies and messages.
         [
             '/((?:access_token|refresh_token|id_token|client_secret|code_verifier|code|token|password|api_key|apikey|key|signature|sig)'

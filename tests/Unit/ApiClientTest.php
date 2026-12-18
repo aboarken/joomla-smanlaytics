@@ -141,4 +141,18 @@ final class ApiClientTest extends TestCase
             $this->assertStringContainsString('invalid_request', $e->getMessage());
         }
     }
+
+    public function testHtmlEntitiesInErrorDescriptionsAreDecoded(): void
+    {
+        // Google's token endpoint sends descriptions with HTML entities (2026-12-18).
+        $client = $this->client();
+        $this->transport->queue(400, '{"error":"invalid_request","error_description":"You can&#39;t sign in to this app"}');
+
+        try {
+            $client->get('https://api.example.test/x');
+            $this->fail('Expected ApiException');
+        } catch (ApiException $e) {
+            $this->assertStringContainsString("You can't sign in", $e->getMessage());
+        }
+    }
 }

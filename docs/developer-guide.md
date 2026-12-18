@@ -94,6 +94,16 @@ The package, component and every plugin manifest carry the same version, and `bu
 php build/build.php
 ```
 
+## Live API probe
+
+`tests/live/api-probe.php` sends every request of each integration to the real platform API with invalid credentials. It shows that the endpoints exist, that the sign-in requests have the form the platform expects, and how platform errors are classified, without needing any account:
+
+```bash
+JOOMLA_ROOT=/path/to/joomla php tests/live/api-probe.php [youtube facebook …] [--ca=/path/to/ca-bundle.pem]
+```
+
+It prints a Markdown table (one row per call). Run it after changing an integration, and keep the output in `docs/live-probe/`.
+
 ## Releasing
 
 `.github/workflows/release.yml` builds the package and publishes the GitHub release:

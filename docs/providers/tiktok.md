@@ -23,7 +23,7 @@ What this means in the dashboard:
 - **Authorization.** `https://www.tiktok.com/v2/auth/authorize/` with the app's **client key** (`client_key`, not `client_id`) and comma-separated scopes. PKCE is documented for desktop and mobile apps only, so it is not used for this web flow; the one-time `state` check still applies.
 - **Token request.** `POST https://open.tiktokapis.com/v2/oauth/token/` with `client_key` and `client_secret` in the form.
 - **Lifetimes.** Taken from each response: `expires_in` (access token, about 24 hours) and `refresh_expires_in` (refresh token, about 365 days). The refresh token can be replaced on refresh; the new one is always stored.
-- **Revocation.** Disconnecting calls `POST /v2/oauth/revoke/`.
+- **Revocation.** Disconnecting calls `POST /v2/oauth/revoke/`. A failure is answered with HTTP 200 and an `error` field (checked 2026-12-18) and is reported as an error.
 - **Token errors** can arrive in a 200 response (`{"error": "invalid_grant", …}`); `invalid_grant` marks the account "Reauthorisation required".
 
 ## Metrics

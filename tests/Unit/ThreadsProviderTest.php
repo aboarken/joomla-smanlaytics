@@ -69,7 +69,7 @@ final class ThreadsProviderTest extends TestCase
         $url = $this->provider->getAuthorizationUrl($this->app(), 'STATE', 'CHALLENGE');
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
-        $this->assertStringStartsWith('https://threads.com/oauth/authorize?', $url);
+        $this->assertStringStartsWith('https://www.threads.com/oauth/authorize?', $url);
         $this->assertSame('threads_basic,threads_manage_insights', $query['scope']);
         $this->assertArrayNotHasKey('code_challenge', $query);
     }

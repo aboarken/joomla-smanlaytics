@@ -121,7 +121,8 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
 
     protected function getAuthorizeEndpoint(): string
     {
-        return 'https://threads.com/oauth/authorize';
+        // threads.com/oauth/authorize answers with a permanent redirect to this address (checked 2026-12-18).
+        return 'https://www.threads.com/oauth/authorize';
     }
 
     protected function getTokenEndpoint(): string

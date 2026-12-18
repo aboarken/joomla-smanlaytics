@@ -92,14 +92,32 @@ final class XProviderTest extends TestCase
         $this->assertGreaterThan(time() + 7000, $token->expiresAt);
     }
 
-    public function testRevokeUsesBasicAuth(): void
+    public function testRevokeSendsBothTokensWithTypeHintAndBasicAuth(): void
     {
+        $this->transport->queue(200, '{"revoked":true}');
         $this->transport->queue(200, '{"revoked":true}');
 
         $this->provider->revokeToken($this->app(), new TokenSet('x-access', 'x-refresh', time() + 60));
 
+        parse_str((string) $this->transport->requests[0]['data'], $first);
+        parse_str((string) $this->transport->requests[1]['data'], $second);
         $this->assertSame('https://api.x.com/2/oauth2/revoke', $this->transport->requests[0]['url']);
         $this->assertSame('Basic ' . base64_encode('x-client:x-secret'), $this->transport->requests[0]['headers']['Authorization']);
+        $this->assertSame(['token' => 'x-refresh', 'token_type_hint' => 'refresh_token'], $first);
+        $this->assertSame(['token' => 'x-access', 'token_type_hint' => 'access_token'], $second);
+    }
+
+    public function testUnrecognisedTokenAnsweredAsApplicationOnlyIsAnAuthError(): void
+    {
+        // The live API's answer to an unknown token on /2/users/me (2026-12-18).
+        $this->transport->queue(403, '{"title":"Unsupported Authentication","detail":"Authenticating with OAuth 2.0 Application-Only is forbidden for this endpoint.  Supported authentication types are [OAuth 1.0a User Context, OAuth 2.0 User Context].","type":"https://api.twitter.com/2/problems/unsupported-authentication","status":403}');
+
+        try {
+            $this->provider->fetchAccountSnapshot($this->app(), $this->account());
+            $this->fail('Expected ApiException');
+        } catch (ApiException $e) {
+            $this->assertSame(ApiException::AUTH, $e->category);
+        }
     }
 
     public function testDiscoversTheSignedInAccount(): void
