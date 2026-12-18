@@ -31,6 +31,8 @@ Uninstalling the package removes its component, plugins, tables (including all s
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Common problems and their fixes |
 | [docs/validation/](docs/validation/) | Step-by-step live validation of each integration with a real account |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per version |
+| [docs/releases/](docs/releases/) | Release notes per version (used by the release workflow) |
+| [docs/press/](docs/press/) | Press releases |
 | [docs/developer-guide.md](docs/developer-guide.md) | Repository layout, build, static analysis, tests |
 | [docs/testing-report.md](docs/testing-report.md) | What was tested, how, and the results |
 | [docs/providers/](docs/providers/) | Setup, metrics, limitations and validation checklist for each platform |

@@ -94,6 +94,16 @@ The package, component and every plugin manifest carry the same version, and `bu
 php build/build.php
 ```
 
+## Releasing
+
+`.github/workflows/release.yml` builds the package and publishes the GitHub release:
+
+1. Set the version in every manifest (package, component, plugins) and `media/joomla.asset.json`, and add the schema update files `sql/updates/{mysql,postgresql}/<version>.sql`.
+2. Write the release notes to `docs/releases/<version>.md` and update `CHANGELOG.md`.
+3. Merge to `main`, then run **Actions → Release → Run workflow** on `main` (or push a tag `v<version>`).
+
+The workflow reads the version from `src/pkg_smanlaytics.xml`. It refuses to run if the release notes are missing, the tag doesn't match the version, or a release for the version already exists. It attaches `pkg_smanlaytics-<version>.zip` and its SHA-256 checksum. Versions with a suffix such as `1.1.0-rc1` are published as pre-releases.
+
 ## Static analysis
 
 The tools are declared in `composer.json` (`composer install`). PHPStan needs a Joomla 6 source tree:
