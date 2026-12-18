@@ -2,6 +2,11 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.0.2 – MariaDB and Joomla 5 → 6 upgrade tested
+- Reddit removed: its API documentation for current use could not be confirmed, so it is no longer listed as a planned platform.
+- Tested on MariaDB 10.11 and 11.4 (Joomla 6.2 and Joomla 5.4), and upgrading Joomla itself from 5.4 to 6.2 with the package installed: data and settings are kept.
+- The Synchronisation screen showed a raw language key for full synchronisation jobs, and accounts waiting for selection after sign-in had no status label. Both fixed, with a unit test for every stored status and job type.
+
 ## 1.0.1 – fixes from a live API test
 - All nine integrations tested against the live platform APIs with invalid credentials (108 calls, no unknown endpoint): `tests/live/api-probe.php`, results in `docs/live-probe/`.
 - X: revoking requires `token_type_hint` (live API); both tokens are now revoked. A token X does not recognise (HTTP 403 "Application-Only is forbidden") now means "Reauthorisation required".

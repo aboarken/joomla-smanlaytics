@@ -99,7 +99,7 @@ const check = async (name, fn) => {
     assert.match(await row('audience'), /country \/ share: DE=60, FR=40/);
     reportText = await page.inputValue('#validate-text');
     assert.match(reportText, /\[OK\] token refresh/);
-    assert.match(reportText, /Package: 1\.0\.0/);
+    assert.match(reportText, /Package: \d+\.\d+\.\d+/);
   });
 
   await check('No token or secret appears in the page or the report', async () => {

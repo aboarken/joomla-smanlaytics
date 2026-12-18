@@ -1,5 +1,7 @@
 # com_smanlaytics — Phase 1: Architecture & Feasibility
 
+> **Later change:** Reddit was dropped from the scope in version 1.0.2 at the project owner's decision; the rows about it below are kept as the original plan.
+
 Status: **Approved 2026-12-16** with the recommended defaults for D1–D8. Deliverable name confirmed as `pkg_smanlaytics.zip`.
 Target: Joomla 6.x (manual version 6.2 "Current", checked 2026-12-16). PHP 8.3+.
 

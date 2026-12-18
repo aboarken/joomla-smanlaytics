@@ -38,8 +38,6 @@ Each platform integration follows that platform's official documentation and is 
 
 The release includes **Validate Integration**, which runs every API call of an integration against your own connected account and produces a report you can share. It also includes step-by-step validation guides for each platform. Integrations lose the *Experimental* label as they pass live validation, and any fixes found then will be released as 1.0.x updates.
 
-Reddit support is planned once its current API documentation is available.
-
 ## Availability
 
 Social Media Analytics 1.0.0 is available now, free of charge, under the GNU General Public License version 2 or later:
