@@ -112,7 +112,7 @@ It prints a Markdown table (one row per call). Run it after changing an integrat
 2. Write the release notes to `docs/releases/<version>.md` and update `CHANGELOG.md`.
 3. Merge to `main`, then run **Actions → Release → Run workflow** on `main` (or push a tag `v<version>`).
 
-The workflow reads the version from `src/pkg_smanlaytics.xml`. It refuses to run if the release notes are missing or the tag doesn't match the version. The release is titled `pkg_smanlaytics-<version>` and gets `pkg_smanlaytics-<version>.zip` and its SHA-256 checksum. If a release for the version already exists, the workflow only sets its title to `pkg_smanlaytics-<version>` and leaves its files and notes as they are. Versions with a suffix such as `1.1.0-rc1` are published as pre-releases.
+The workflow reads the version from `src/pkg_smanlaytics.xml`. It refuses to run if the release notes are missing or the tag doesn't match the version. The release is titled `pkg_smanlaytics-<version>` and gets `pkg_smanlaytics-<version>.zip` and its SHA-256 checksum. If a release for the version already exists, the workflow only sets its title to `pkg_smanlaytics-<version>` and leaves its files and notes as they are. To rename an older release, run the workflow with the **version** field set (for example `1.0.0`); that run only sets the title of release `v<version>` and builds nothing. Versions with a suffix such as `1.1.0-rc1` are published as pre-releases.
 
 ## Static analysis
 
