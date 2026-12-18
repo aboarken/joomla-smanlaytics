@@ -31,7 +31,7 @@ Provider plugins live in `src/plugins/smanlaytics/<platform>` and the Task Sched
 These follow the Joomla manual (https://manual.joomla.org/) and, where the manual is silent, Joomla 6 core code:
 
 - DI service provider with `MVCFactory` and `ComponentDispatcherFactory`. There is no site part.
-- Installer scripts return a `ServiceProviderInterface` that registers an `InstallerScriptInterface` using `InstallerScriptTrait`. The trait declares `$minimumPhp` and `$minimumJoomla` without defaults, so they are set in a constructor (redeclaring them is a fatal error).
+- Installer scripts return a `ServiceProviderInterface` that registers an `InstallerScriptInterface` implementation. They implement the interface directly, not through Joomla 6's `InstallerScriptTrait` (see "Static analysis" below), and check the minimum PHP and Joomla versions and refuse downgrades themselves.
 - The trait's `checkDowngrade()` does not detect downgrades when an extension is installed from a package. Our scripts override it and read the installed version from `#__extensions`.
 - Database access always uses `createQuery()`, `quoteName()` and bound parameters.
 - Output in templates is escaped with `$this->escape()`.
