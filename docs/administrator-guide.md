@@ -14,7 +14,7 @@ Re-uploading the same or a newer package updates the extension. Your settings an
 
 Uninstall **Social Media Analytics Package** in **System → Manage → Extensions**. The component cannot be uninstalled separately from the package. Uninstalling deletes every `#__smanlaytics_*` table, including all collected history and stored credentials, all the package's plugins and its scheduled tasks.
 
-**Upgrading Joomla 5 to 6.** The package runs on both versions. Upgrading Joomla itself from 5 to 6 with the package installed has not been tested yet; back up the site first.
+**Upgrading Joomla 5 to 6.** The package runs on both versions. Upgrading Joomla itself from 5.4 to 6.2 with the package installed is tested: the extension stays installed and enabled, and all its data and settings are kept. Install the latest package version before upgrading Joomla, and back up the site first, as for any Joomla upgrade.
 
 ## Screens
 

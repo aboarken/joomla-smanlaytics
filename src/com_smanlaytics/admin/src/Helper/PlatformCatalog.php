@@ -76,12 +76,6 @@ final class PlatformCatalog
             'origin' => 'organic',
             'docs'   => 'https://developers.pinterest.com/docs/api/v5/',
         ],
-        'reddit' => [
-            'label'  => 'Reddit',
-            'api'    => 'Reddit Data API',
-            'origin' => 'organic',
-            'docs'   => 'https://www.reddit.com/dev/api/',
-        ],
         'snapchat' => [
             'label'  => 'Snapchat (Ads)',
             'api'    => 'Snapchat Marketing API',

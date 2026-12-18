@@ -5,7 +5,7 @@
 | 1 Architecture & feasibility | ✅ Approved 2026-12-16 | [phase1-architecture.md](phase1-architecture.md). All decisions D1–D8 taken with the recommended defaults. The package is named `pkg_smanlaytics` (D1). |
 | 2 Component foundation | ✅ Done, 0.2.0 | See below and [testing-report.md](testing-report.md) |
 | 3 Accounts & security | ✅ Done, 0.3.0 | See below. Tested end to end against a local stub OAuth server; real-platform validation happens per platform in Phase 4 |
-| 4 Platform integrations | 🔄 9 of 10 built | YouTube, Facebook Pages, Instagram, Threads, LinkedIn, Pinterest, TikTok, X and Snapchat (paid) built, *Experimental*, waiting for live validation. **Reddit on hold**: its current documentation could not be read ([providers/reddit.md](providers/reddit.md)) |
+| 4 Platform integrations | ✅ 9 built | YouTube, Facebook Pages, Instagram, Threads, LinkedIn, Pinterest, TikTok, X and Snapchat (paid), *Experimental* until validated with real accounts. Reddit was dropped from the scope at the owner's decision (1.0.2) |
 | 5 Analytics engine | ✅ Done, 0.9.0 | Synchronisation service, scheduled tasks, Sync Now, rate-limit pauses and retries, retention. Dashboard caching moves to Phase 6 with the dashboard queries it caches |
 | 6 Visualization & reports | ✅ Done, 0.10.0 | Overview dashboard, Analytics explorer, Content Performance metrics and ranking, Audience Insights, saved reports, CSV/Excel export, printable reports (PDF through the browser, decision D3), caching |
 | 7 Release | ✅ 1.0.0 | Security review and fixes, performance test, install/upgrade/uninstall test on both databases, documentation. Released as 1.0.0 at the owner's decision with every integration still *Experimental*; an integration loses the label when it passes its live validation |
@@ -78,7 +78,7 @@
 | TikTok | Built (0.8.0), **Experimental** | [providers/tiktok.md](providers/tiktok.md) |
 | X | Built (0.8.0), **Experimental**; X API is paid per request | [providers/x.md](providers/x.md) |
 | Snapchat Ads (paid) | Built (0.9.0), **Experimental** | [providers/snapchat.md](providers/snapchat.md) |
-| Reddit | **On hold**: documentation not readable | [providers/reddit.md](providers/reddit.md) |
+| Reddit | **Dropped** from the scope (1.0.2) | |
 
 ### Shared work done in 0.4.0
 
@@ -124,7 +124,7 @@ Meta says newly created apps can't use "Instagram API with Instagram Login", and
 ### Notes for 0.9.0
 
 - **Snapchat:** paid (advertising) data only. Organic Snapchat analytics need Snap's allowlist-only Public Profile API.
-- **Reddit:** not built, see [providers/reddit.md](providers/reddit.md).
+- **Reddit:** not built (later dropped from the scope).
 - **Daily metrics** are requested up to yesterday in the platform's reporting time zone; today's partial figures are never stored.
 
 ## Phase 6 deliverables (0.10.0)
@@ -150,8 +150,8 @@ Meta says newly created apps can't use "Instagram API with Instagram Login", and
 ### What is needed for 1.0.0
 
 1. Run each integration's validation checklist (`docs/providers/<platform>.md`) with a real developer app and test account, and record the results in the testing report. Integrations that pass lose the *Experimental* label.
-2. Reddit: obtain the current API documentation (see `docs/providers/reddit.md`).
-3. Optionally: test on MariaDB, and upload the package through the browser installer once. (PHP 8.3, 8.4 and 8.5 are tested.)
+2. ~~Reddit~~: dropped from the scope in 1.0.2.
+3. ~~Optionally: test on MariaDB, and upload the package through the browser installer once.~~ Done: browser installer (rc4), MariaDB and the Joomla 5 → 6 upgrade (1.0.2).
 
 ## Joomla 5 support (1.0.0-rc4)
 
