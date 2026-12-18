@@ -3,7 +3,8 @@
 # Run it from the Actions tab ("Release" → "Run workflow") on main, or push a tag v<version>.
 # The version comes from src/pkg_smanlaytics.xml. The release notes come from
 # docs/releases/<version>.md, which must exist. Versions with a suffix (1.1.0-rc1) are published
-# as pre-releases. An existing release for the version is never overwritten.
+# as pre-releases. The release title is pkg_smanlaytics-<version>. If the release already exists,
+# only its title is brought in line; its files and notes are never touched.
 name: Release
 
 on:
@@ -53,15 +54,27 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "prerelease=${prerelease}" >> "$GITHUB_OUTPUT"
 
-      - name: Stop if the release already exists
+      - name: Check whether the release already exists
+        id: existing
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "v${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
-            echo "::error::Release v${{ steps.version.outputs.version }} already exists; it is not overwritten"; exit 1
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Set the title of the existing release (files and notes are not touched)
+        if: steps.existing.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit "v${{ steps.version.outputs.version }}" --title "pkg_smanlaytics-${{ steps.version.outputs.version }}"
+          gh release view "v${{ steps.version.outputs.version }}" --json name,tagName,assets --jq '{name, tagName, assets: [.assets[].name]}'
+
       - name: Build the package
+        if: steps.existing.outputs.exists == 'false'
         run: |
           php build/build.php
           cd dist
@@ -70,11 +83,13 @@ jobs:
           cat "pkg_smanlaytics-${{ steps.version.outputs.version }}.zip.sha256"
 
       - name: Check the package
+        if: steps.existing.outputs.exists == 'false'
         run: |
           unzip -l "dist/pkg_smanlaytics-${{ steps.version.outputs.version }}.zip"
           unzip -p "dist/pkg_smanlaytics-${{ steps.version.outputs.version }}.zip" pkg_smanlaytics.xml | grep -q "<version>${{ steps.version.outputs.version }}</version>"
 
       - name: Publish the release
+        if: steps.existing.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -85,6 +100,6 @@ jobs:
             "dist/pkg_smanlaytics-${version}.zip" \
             "dist/pkg_smanlaytics-${version}.zip.sha256" \
             --target "${GITHUB_SHA}" \
-            --title "Social Media Analytics ${version}" \
+            --title "pkg_smanlaytics-${version}" \
             --notes-file "docs/releases/${version}.md" \
             "${flags[@]}"
