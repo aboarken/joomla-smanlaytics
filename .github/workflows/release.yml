@@ -5,10 +5,17 @@
 # docs/releases/<version>.md, which must exist. Versions with a suffix (1.1.0-rc1) are published
 # as pre-releases. The release title is pkg_smanlaytics-<version>. If the release already exists,
 # only its title is brought in line; its files and notes are never touched.
+# To rename an older release, run it with the "version" field set (for example 1.0.0): that run only
+# sets the title of the existing release v<version> and never builds or publishes anything.
 name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Only rename the existing release of this version (for example 1.0.0). Leave empty to release the current version.'
+        required: false
+        default: ''
   push:
     tags:
       - 'v*'
@@ -27,7 +34,23 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
+      - name: Rename an existing release only
+        if: inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::Not a version: $VERSION"; exit 1
+          fi
+          if ! gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "::error::There is no release v${VERSION} to rename"; exit 1
+          fi
+          gh release edit "v${VERSION}" --title "pkg_smanlaytics-${VERSION}"
+          gh release view "v${VERSION}" --json name,tagName,assets --jq '{name, tagName, assets: [.assets[].name]}'
+
       - name: PHP with the zip extension
+        if: inputs.version == ''
         run: |
           php --version
           if ! php -m | grep -qi '^zip$'; then
@@ -37,6 +60,7 @@ jobs:
           php -m | grep -qi '^zip$'
 
       - name: Read the version
+        if: inputs.version == ''
         id: version
         run: |
           # The single-quoted text is PHP code; the shell must not expand it.
@@ -55,6 +79,7 @@ jobs:
           echo "prerelease=${prerelease}" >> "$GITHUB_OUTPUT"
 
       - name: Check whether the release already exists
+        if: inputs.version == ''
         id: existing
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,7 +91,7 @@ jobs:
           fi
 
       - name: Set the title of the existing release (files and notes are not touched)
-        if: steps.existing.outputs.exists == 'true'
+        if: inputs.version == '' && steps.existing.outputs.exists == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -74,7 +99,7 @@ jobs:
           gh release view "v${{ steps.version.outputs.version }}" --json name,tagName,assets --jq '{name, tagName, assets: [.assets[].name]}'
 
       - name: Build the package
-        if: steps.existing.outputs.exists == 'false'
+        if: inputs.version == '' && steps.existing.outputs.exists == 'false'
         run: |
           php build/build.php
           cd dist
@@ -83,13 +108,13 @@ jobs:
           cat "pkg_smanlaytics-${{ steps.version.outputs.version }}.zip.sha256"
 
       - name: Check the package
-        if: steps.existing.outputs.exists == 'false'
+        if: inputs.version == '' && steps.existing.outputs.exists == 'false'
         run: |
           unzip -l "dist/pkg_smanlaytics-${{ steps.version.outputs.version }}.zip"
           unzip -p "dist/pkg_smanlaytics-${{ steps.version.outputs.version }}.zip" pkg_smanlaytics.xml | grep -q "<version>${{ steps.version.outputs.version }}</version>"
 
       - name: Publish the release
-        if: steps.existing.outputs.exists == 'false'
+        if: inputs.version == '' && steps.existing.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
