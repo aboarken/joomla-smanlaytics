@@ -215,8 +215,13 @@ final class ApiClient
         // {"request_status": "ERROR", "error_code": "E9001", "display_message": "..."} (Snap).
         return [
             \is_scalar($error) ? (string) $error : (string) ($data['code'] ?? $data['error_type'] ?? $data['error_code'] ?? ''),
-            (string) ($data['error_description'] ?? $data['error_message'] ?? $data['message'] ?? $data['detail']
-                ?? $data['display_message'] ?? $data['debug_message'] ?? ''),
+            // Some platforms (Google) send HTML entities in descriptions; the text is escaped again on output.
+            html_entity_decode(
+                (string) ($data['error_description'] ?? $data['error_message'] ?? $data['message'] ?? $data['detail']
+                    ?? $data['display_message'] ?? $data['debug_message'] ?? ''),
+                ENT_QUOTES | ENT_HTML5,
+                'UTF-8'
+            ),
         ];
     }
 }

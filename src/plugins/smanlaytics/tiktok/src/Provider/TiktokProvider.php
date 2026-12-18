@@ -194,11 +194,23 @@ final class TiktokProvider extends AbstractOAuth2Provider implements AnalyticsPr
      */
     public function revokeToken(AppCredentials $app, TokenSet $token): void
     {
-        $this->call(fn () => $this->api()->postForm($this->getRevokeEndpoint(), [
+        $data = $this->call(fn () => $this->api()->postForm($this->getRevokeEndpoint(), [
             'client_key'    => $app->clientId,
             'client_secret' => $app->clientSecret,
             'token'         => $token->accessToken,
-        ]));
+        ]))->json();
+
+        // TikTok reports a failed revocation with HTTP 200 and an "error" field (checked 2026-12-18).
+        $error = $data['error'] ?? '';
+
+        if (\is_string($error) && $error !== '' && $error !== 'ok') {
+            throw new ApiException(
+                'TikTok revoke error: ' . $error,
+                \in_array($error, ['invalid_grant', 'access_token_invalid'], true) ? ApiException::AUTH : ApiException::PERMANENT,
+                200,
+                $error
+            );
+        }
     }
 
     public function getIdentity(AppCredentials $app, TokenSet $token): ProviderIdentity

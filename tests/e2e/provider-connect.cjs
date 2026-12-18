@@ -66,7 +66,7 @@ const PLATFORMS = {
   },
   threads: {
     name: 'Threads',
-    endpoint: 'https://threads.com/oauth/authorize',
+    endpoint: 'https://www.threads.com/oauth/authorize',
     params: { scope: 'threads_basic,threads_manage_insights' },
     clientId: '9988776655443322',
     scopeHints: [/threads_basic/, /threads_manage_insights/],

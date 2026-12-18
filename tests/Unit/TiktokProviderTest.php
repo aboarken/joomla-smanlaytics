@@ -123,6 +123,19 @@ final class TiktokProviderTest extends TestCase
         $this->assertSame('awkey123', $form['client_key']);
     }
 
+    public function testRevokeFailureReportedInA200ResponseIsRaised(): void
+    {
+        // The live API's answer to an invalid token (2026-12-18).
+        $this->transport->queue(200, '{"error":"invalid_grant","error_description":"Access token is invalid or expired.","log_id":"x"}');
+
+        try {
+            $this->provider->revokeToken($this->app(), new TokenSet('act.1', 'rft.1', time() + 60));
+            $this->fail('Expected ApiException');
+        } catch (ApiException $e) {
+            $this->assertSame('invalid_grant', $e->providerErrorCode);
+        }
+    }
+
     public function testDiscoversTheSignedInAccount(): void
     {
         $this->transport->queue(200, $this->user());

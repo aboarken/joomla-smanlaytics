@@ -73,4 +73,14 @@ final class LogSanitizerTest extends TestCase
 
         $this->assertSame(100, mb_strlen($clean));
     }
+
+    public function testOAuthCredentialsAreRedactedButNotProse(): void
+    {
+        $s = new LogSanitizer();
+
+        $this->assertSame('The OAuth 2.0 client was not found.', $s->sanitizeText('The OAuth 2.0 client was not found.'));
+        $this->assertSame('Expected OAuth 2 access token', $s->sanitizeText('Expected OAuth 2 access token'));
+        $this->assertStringNotContainsString('ya29.a0AfH6SMBx1234567890', $s->sanitizeText('OAuth ya29.a0AfH6SMBx1234567890'));
+        $this->assertStringNotContainsString('abc123', $s->sanitizeText('Authorization: OAuth oauth_consumer_key="abc123",oauth_token="xyz"'));
+    }
 }

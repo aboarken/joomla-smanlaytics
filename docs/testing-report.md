@@ -421,3 +421,29 @@ This also closes the earlier open item "upload through the browser installer".
 ## 1.0.0, 2026-12-17
 
 Version change only (1.0.0-rc4 → 1.0.0, no code change); checked with an install-as-update and the smoke test on Joomla 5 and Joomla 6 (below). Live platform validation: **not yet done for any integration**.
+
+## Live API probe (version 1.0.1), 2026-12-18
+
+`tests/live/api-probe.php` sends every request of each integration to the **real platform API** with deliberately invalid credentials: the consent page with a fake app ID; the token exchange, refresh and revocation with fake app credentials; and every data method with a fake access token. 108 calls across the nine integrations. The complete output is in `docs/live-probe/2026-12-18.md`.
+
+| What it shows | Result |
+|---|---|
+| Every endpoint the integrations call exists | Yes: no call answered 404 |
+| The consent pages accept our parameters | Yes: each platform rejected the fake app ID itself (error page, login redirect or "invalid client" message) |
+| The token endpoints accept the form of our requests | Yes: fake app credentials or codes were rejected with each platform's documented OAuth errors (`invalid_client`, `invalid_grant`, Meta code 101, Pinterest code 2) |
+| An invalid access token leads to "Reauthorisation required" | Yes on all nine, after the X fix below (74 calls classified as authorization failures) |
+
+**Defects found and fixed (1.0.1):**
+- **X revocation:** the live API answered "Missing required parameter [token_type_hint]", which X's documentation examples leave out. Fixed; the live API now answers `{"revoked":true}`.
+- **X unknown token:** `/2/users/me` answers a token it does not recognise with HTTP 403 "Authenticating with OAuth 2.0 Application-Only is forbidden", which was classified as a permission problem. Fixed: it now means reauthorisation.
+- **TikTok revocation:** failures come with HTTP 200 and `{"error":"invalid_grant",…}`, which was ignored. Fixed: reported as an error.
+- **Threads consent page:** `threads.com/oauth/authorize` redirects permanently to `www.threads.com/oauth/authorize`. Now the canonical address is used.
+- **Error messages:** Google's descriptions contained HTML entities (`&#39;`), and the log sanitiser hid "OAuth 2.0" as `[redacted]`. Both fixed.
+
+**Confirmed open points:**
+- **Threads invalid token:** answered with error code 190, as the integration assumed.
+- **Meta (Facebook, Instagram, Threads):** invalid tokens are answered with HTTP 400 and code 190, not 401. The integrations already map 190 to reauthorisation.
+
+**Not shown by this test:** that real data is read correctly. That needs a real account per platform (`docs/validation/`). The integrations stay *Experimental*.
+
+Unit tests after the fixes: 180 tests, 679 assertions. Browser suites `provider-connect`, `oauth-flow` and `validate-flow` pass on Joomla 6.2.2 (MySQL) and Joomla 5.4.12 (PHP 8.1, MySQL). PHPCS and PHPStan (Joomla 6, and Joomla 5 with PHP 8.1 rules) report nothing.

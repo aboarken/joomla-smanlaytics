@@ -14,7 +14,7 @@ Facts were checked on developers.facebook.com/docs/threads on 2026-12-17. Source
 
 | Step | Endpoint |
 |---|---|
-| Consent screen | `https://threads.com/oauth/authorize` |
+| Consent screen | `https://www.threads.com/oauth/authorize` (`threads.com/…` redirects there permanently) |
 | Code → short-lived token (1 hour) | `POST https://graph.threads.com/oauth/access_token` |
 | → long-lived token (60 days) | `GET https://graph.threads.com/access_token?grant_type=th_exchange_token` |
 | Refresh | `GET https://graph.threads.com/refresh_access_token?grant_type=th_refresh_token` |
@@ -59,7 +59,7 @@ The documentation does not state a time zone. Daily values are mapped to **Pacif
 
 1. **Day mapping.** Check it for `views` (the documented example shows 08:00 UTC in July, which is not Pacific midnight in summer).
 2. **Daily totals.** Confirm that per-day `since`/`until` totals for likes, replies, reposts, quotes and clicks match the Threads app.
-3. **Invalid-token error code.** The Threads documentation lists none; code `190` is assumed by analogy with the Graph API. HTTP 401 is handled in any case.
+3. **Invalid-token error code.** The Threads documentation lists none. Confirmed against the live API on 2026-12-18: an invalid token is answered with HTTP 400 and code `190`, which the integration maps to reauthorisation.
 4. **Post views and shares.** Confirm whether they now return values.
 
 ## Validation checklist

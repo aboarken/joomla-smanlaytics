@@ -26,6 +26,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -122,6 +123,21 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
     protected function getTokenEndpointAuthMethod(): string
     {
         return self::AUTH_CLIENT_SECRET_BASIC;
+    }
+
+    /**
+     * Revokes the refresh token, then the access token. The live API requires `token_type_hint`
+     * ("Missing required parameter [token_type_hint]", checked 2026-12-18), although the examples in
+     * X's documentation leave it out.
+     */
+    public function revokeToken(AppCredentials $app, TokenSet $token): void
+    {
+        $tokens = array_filter(['refresh_token' => $token->refreshToken, 'access_token' => $token->accessToken]);
+
+        foreach ($tokens as $hint => $value) {
+            [$form, $headers] = $this->clientAuthentication($app, ['token' => (string) $value, 'token_type_hint' => $hint]);
+            $this->api()->postForm($this->getRevokeEndpoint(), $form, $headers);
+        }
     }
 
     public function getIdentity(AppCredentials $app, TokenSet $token): ProviderIdentity
@@ -221,7 +237,7 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
         }
 
         $url   = self::API . '/users/' . rawurlencode($account->externalId) . '/tweets';
-        $data  = $this->api()->get($url, $query, $this->bearer($account->token))->json();
+        $data  = $this->get($url, $query, $account->token);
         $items = [];
 
         foreach ($data['data'] ?? [] as $post) {
@@ -248,7 +264,7 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
 
         foreach (array_chunk(array_values(array_unique($externalIds)), self::PAGE_SIZE) as $chunk) {
             $query = ['ids' => implode(',', $chunk), 'post.fields' => 'public_metrics'];
-            $data  = $this->api()->get(self::API . '/tweets', $query, $this->bearer($account->token))->json();
+            $data  = $this->get(self::API . '/tweets', $query, $account->token);
 
             foreach ($data['data'] ?? [] as $post) {
                 $metrics = $post['public_metrics'] ?? [];
@@ -281,8 +297,31 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
     private function me(TokenSet $token): array
     {
         $query = ['user.fields' => 'public_metrics,username,name,profile_image_url'];
-        $data  = $this->api()->get(self::API . '/users/me', $query, $this->bearer($token))->json();
+        $data  = $this->get(self::API . '/users/me', $query, $token);
 
         return \is_array($data['data'] ?? null) ? $data['data'] : [];
+    }
+
+    /**
+     * GET with the user's token. X answers a token it does not recognise as a user token with
+     * HTTP 403 "Authenticating with OAuth 2.0 Application-Only is forbidden for this endpoint"
+     * (checked 2026-12-18) instead of 401; the remedy is the same, so it is treated as an
+     * authorization failure ("Reauthorisation required").
+     *
+     * @param   array<string, scalar>  $query
+     *
+     * @return  array<mixed>
+     */
+    private function get(string $url, array $query, TokenSet $token): array
+    {
+        try {
+            return $this->api()->get($url, $query, $this->bearer($token))->json();
+        } catch (ApiException $e) {
+            if ($e->httpStatus === 403 && stripos($e->getMessage(), 'Application-Only') !== false) {
+                throw new ApiException($e->getMessage(), ApiException::AUTH, 403, $e->providerErrorCode, null, $e);
+            }
+
+            throw $e;
+        }
     }
 }
