@@ -59,6 +59,9 @@ public function onRegisterProviders(RegisterProvidersEvent $event): void
 - `getAllowedHosts()` must list every API host the provider calls. The `ApiClient` refuses any other host, any non-HTTPS URL and any redirect.
 - Throw `Service\Http\ApiException`, using its categories, for API failures. The `ApiClient` already classifies HTTP errors.
 - Return an account-specific `TokenSet` in `AccountDescriptor` when the platform issues one, for example a Facebook Page token.
+- **Advertising providers:** return figures with the origin `paid`, use `ads.spend`, `ads.conversions` and `ads.conversion_value` for the common ad metrics, set `currency` and `network` (the social platform the ads run on) in `AccountDescriptor`, and return campaigns from `fetchPosts()` as items of type `campaign`. If campaign totals cover only recent days, set the account parameter `campaign_days`. Give the entry in `PlatformCatalog` an `ads` key.
+- **Extra settings:** implement `SettingsFormInterface` when the platform needs more than a client ID and secret (example: TikTok Ads).
+- **Limits on data:** `Capabilities::$refetchDays` for figures the platform revises later, `$maxStorageDays` where its terms limit how long data may be kept.
 - `tests/fixtures/plg_smanlaytics_stubprovider` is a complete minimal example.
 
 ## Services

@@ -44,6 +44,7 @@ Requests send `Linkedin-Version: 202611` and `X-Restli-Protocol-Version: 2.0.0`.
 
 ## Limits
 
+- **One year of storage.** LinkedIn allows its statistics to be kept for at most one year. The *Delete old data* task deletes older LinkedIn figures.
 - **Share statistics:** a rolling **12-month** window.
 - **Follower gains:** from 12 months back until **2 days before** the request date (UTC).
 - **Days:** in **UTC**, as epoch-millisecond buckets with start included and end excluded.

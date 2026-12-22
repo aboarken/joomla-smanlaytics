@@ -2,6 +2,14 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.0 – organic and paid analytics side by side
+- Six advertising integrations: YouTube (Google Ads), Facebook/Instagram/Threads (Meta Ads), LinkedIn, TikTok, Pinterest and X. All *Experimental*.
+- New screen **Organic and Paid**: free and paid results per platform, spend per currency, click rate, cost per click and per 1,000 impressions, ad accounts and campaigns. New report type *Advertising*.
+- Ads are grouped under their social platform in all filters and charts. Snapchat spend is now stored as `ads.spend` (converted on update).
+- LinkedIn figures older than one year are deleted by the *Delete old data* task, because LinkedIn does not allow longer storage.
+- Platforms can have their own settings on the credentials form (TikTok Ads: authorization URL).
+- The parameter name `secret` is now also removed from logged addresses.
+
 ## 1.0.2 – MariaDB and Joomla 5 → 6 upgrade tested
 - Reddit removed: its API documentation for current use could not be confirmed, so it is no longer listed as a planned platform.
 - Tested on MariaDB 10.11 and 11.4 (Joomla 6.2 and Joomla 5.4), and upgrading Joomla itself from 5.4 to 6.2 with the package installed: data and settings are kept.
