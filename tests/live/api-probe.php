@@ -32,6 +32,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DateRange;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SettingsFormInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiClient;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
@@ -57,7 +58,12 @@ $providers = [
     'tiktok'    => [Smanlaytics\Plugin\Smanlaytics\Tiktok\Provider\TiktokProvider::class, 'account', '-000fake-open-id'],
     'x'         => [Smanlaytics\Plugin\Smanlaytics\X\Provider\XProvider::class, 'account', '1000000000000000001'],
     'snapchat'  => [Smanlaytics\Plugin\Smanlaytics\Snapchat\Provider\SnapchatProvider::class, 'ad_account', '00000000-0000-4000-8000-000000000001'],
-    'googleads' => [Smanlaytics\Plugin\Smanlaytics\Googleads\Provider\GoogleadsProvider::class, 'ad_account', '1234567890'],
+    'metaads'     => [Smanlaytics\Plugin\Smanlaytics\Metaads\Provider\MetaadsProvider::class, 'ad_account', 'act_1000000000000001:facebook'],
+    'linkedinads' => [Smanlaytics\Plugin\Smanlaytics\Linkedinads\Provider\LinkedinadsProvider::class, 'ad_account', '500000001'],
+    'tiktokads'   => [Smanlaytics\Plugin\Smanlaytics\Tiktokads\Provider\TiktokadsProvider::class, 'ad_account', '7000000000000000001'],
+    'pinterestads' => [Smanlaytics\Plugin\Smanlaytics\Pinterestads\Provider\PinterestadsProvider::class, 'ad_account', '549755885175'],
+    'xads'        => [Smanlaytics\Plugin\Smanlaytics\Xads\Provider\XadsProvider::class, 'ad_account', '18ce54d4x5t'],
+    'googleads'   => [Smanlaytics\Plugin\Smanlaytics\Googleads\Provider\GoogleadsProvider::class, 'ad_account', '1234567890'],
 ];
 
 $curl = [CURLOPT_FOLLOWLOCATION => false];
@@ -134,8 +140,10 @@ foreach ($providers as $key => [$class, $type, $externalId]) {
     $caps    = $provider->getCapabilities();
     $context = new AccountContext(1, $externalId, $type, $token, [], 'UTC');
 
-    $calls = [
-        'consent page (authorize URL)' => fn () => $authorize($provider->getAuthorizationUrl($app, str_repeat('a', 64), 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM')),
+    // The advertiser authorization URL exists only inside a real TikTok app.
+    $ownUrl = $provider instanceof SettingsFormInterface;
+    $calls  = [
+        'consent page (authorize URL)' => fn () => $ownUrl ? null : $authorize($provider->getAuthorizationUrl($app, str_repeat('a', 64), 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM')),
         'token exchange (fake code)'    => fn () => $run(fn () => $provider->exchangeCode($app, 'probe-invalid-code', 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk')),
         'token refresh (fake token)'    => fn () => $caps->supportsRefresh ? $run(fn () => $provider->refreshToken($app, $token)) : null,
         'revoke (fake token)'           => fn () => $caps->supportsRevoke ? $run(fn () => $provider->revokeToken($app, $token)) : null,

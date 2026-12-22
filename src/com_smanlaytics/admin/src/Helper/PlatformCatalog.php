@@ -31,7 +31,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Extension\SmanlayticsCompone
 final class PlatformCatalog
 {
     /**
-     * "ads" names the social platform an advertising connection belongs to.
+     * "ads" names the social platform an advertising connection belongs to ("meta" covers several).
      *
      * @var array<string, array{label: string, api: string, origin: string, docs: string, ads?: string}>
      */
@@ -48,17 +48,38 @@ final class PlatformCatalog
             'origin' => 'organic',
             'docs'   => 'https://developers.facebook.com/docs/instagram-platform/',
         ],
+        'metaads' => [
+            'label'  => 'Facebook and Instagram (Meta Ads)',
+            'api'    => 'Meta Marketing API',
+            'origin' => 'paid',
+            'docs'   => 'https://developers.facebook.com/documentation/ads-commerce/marketing-api',
+            'ads'    => 'meta',
+        ],
         'linkedin' => [
             'label'  => 'LinkedIn Pages',
             'api'    => 'LinkedIn Community Management API',
             'origin' => 'organic',
             'docs'   => 'https://learn.microsoft.com/en-us/linkedin/marketing/',
         ],
+        'linkedinads' => [
+            'label'  => 'LinkedIn (Ads)',
+            'api'    => 'LinkedIn Advertising API',
+            'origin' => 'paid',
+            'docs'   => 'https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting',
+            'ads'    => 'linkedin',
+        ],
         'x' => [
             'label'  => 'X (Twitter)',
             'api'    => 'X API v2',
             'origin' => 'organic',
             'docs'   => 'https://docs.x.com/x-api/introduction',
+        ],
+        'xads' => [
+            'label'  => 'X (Ads)',
+            'api'    => 'X Ads API',
+            'origin' => 'paid',
+            'docs'   => 'https://docs.x.com/x-ads-api/introduction',
+            'ads'    => 'x',
         ],
         'youtube' => [
             'label'  => 'YouTube',
@@ -79,11 +100,25 @@ final class PlatformCatalog
             'origin' => 'organic',
             'docs'   => 'https://developers.tiktok.com/',
         ],
+        'tiktokads' => [
+            'label'  => 'TikTok (Ads)',
+            'api'    => 'TikTok API for Business',
+            'origin' => 'paid',
+            'docs'   => 'https://business-api.tiktok.com/portal/docs',
+            'ads'    => 'tiktok',
+        ],
         'pinterest' => [
             'label'  => 'Pinterest',
             'api'    => 'Pinterest API v5',
             'origin' => 'organic',
             'docs'   => 'https://developers.pinterest.com/docs/api/v5/',
+        ],
+        'pinterestads' => [
+            'label'  => 'Pinterest (Ads)',
+            'api'    => 'Pinterest API v5',
+            'origin' => 'paid',
+            'docs'   => 'https://developers.pinterest.com/docs/analytics-and-reports/ads-reporting/',
+            'ads'    => 'pinterest',
         ],
         'snapchat' => [
             'label'  => 'Snapchat (Ads)',

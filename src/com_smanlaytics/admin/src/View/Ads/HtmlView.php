@@ -54,7 +54,7 @@ class HtmlView extends AbstractHtmlView
 
     /**
      * @var list<array{id: int, name: string, started: string, account_id: int, provider: string, account: string,
-     *                 currency: string, metrics: array<string, float>}>
+     *                 currency: string, days: int, metrics: array<string, float>}>
      */
     protected array $campaigns = [];
 

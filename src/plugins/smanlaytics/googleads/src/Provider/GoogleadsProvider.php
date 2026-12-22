@@ -169,7 +169,8 @@ final class GoogleadsProvider extends AbstractOAuth2Provider implements Analytic
 
                 do {
                     $data = $this->search($token, $id, $id, 'SELECT customer_client.id, customer_client.descriptive_name, '
-                        . 'customer_client.currency_code, customer_client.time_zone, customer_client.manager, customer_client.test_account, customer_client.status '
+                        . 'customer_client.currency_code, customer_client.time_zone, customer_client.manager, '
+                        . 'customer_client.test_account, customer_client.status '
                         . "FROM customer_client WHERE customer_client.manager = FALSE AND customer_client.status = 'ENABLED'", $page);
 
                     foreach ($data['results'] ?? [] as $row) {

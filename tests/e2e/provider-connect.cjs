@@ -79,6 +79,43 @@ const PLATFORMS = {
     clientIdParam: 'client_key',
     scopeHints: [/user\.info\.stats/, /video\.list/],
   },
+  metaads: {
+    name: 'Facebook and Instagram (Meta Ads)',
+    endpoint: 'https://www.facebook.com/v27.0/dialog/oauth',
+    params: { scope: 'ads_read' },
+    clientId: '1122334455667788',
+    scopeHints: [/ads_read/],
+  },
+  linkedinads: {
+    name: 'LinkedIn (Ads)',
+    endpoint: 'https://www.linkedin.com/oauth/v2/authorization',
+    params: { scope: 'r_ads r_ads_reporting r_basicprofile' },
+    clientId: 'li-ads-client',
+    scopeHints: [/r_ads_reporting/],
+  },
+  tiktokads: {
+    name: 'TikTok (Ads)',
+    endpoint: 'https://business-api.tiktok.com/portal/auth',
+    params: { app_id: '7000000000000000009' },
+    clientId: '7000000000000000009',
+    scopeHints: [/Advertiser Authorization URL/],
+    ownUrl: true,
+  },
+  pinterestads: {
+    name: 'Pinterest (Ads)',
+    endpoint: 'https://www.pinterest.com/oauth/',
+    params: { scope: 'ads:read,user_accounts:read' },
+    clientId: '1500001',
+    scopeHints: [/ads:read/],
+  },
+  xads: {
+    name: 'X (Ads)',
+    endpoint: 'https://x.com/i/oauth2/authorize',
+    params: { scope: 'ads.read offline.access', code_challenge_method: 'S256' },
+    clientId: 'eC1hZHMtY2xpZW50',
+    pkce: true,
+    scopeHints: [/ads\.read/],
+  },
   googleads: {
     name: 'YouTube (Google Ads)',
     endpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
@@ -155,6 +192,9 @@ const check = async (name, fn) => {
       }
       await page.fill('#jform_client_id', p.clientId);
       await page.fill('#jform_client_secret', 'GOCSPX-not-a-real-secret');
+      if (p.ownUrl) {
+        await page.fill('#jform_settings_authorization_url', `${p.endpoint}?app_id=${p.clientId}&state=your_custom_params&redirect_uri=${encodeURIComponent(redirectUri)}`);
+      }
       await page.check('#jform_enabled1');
       await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('platform.save'))]);
       assert.match(await message(), /saved/i);
@@ -174,8 +214,10 @@ const check = async (name, fn) => {
       const url = new URL(response.headers().location);
       assert.equal(url.origin + url.pathname, p.endpoint);
       const q = url.searchParams;
-      assert.equal(q.get('response_type'), 'code');
-      assert.equal(q.get(p.clientIdParam || 'client_id'), p.clientId);
+      if (!p.ownUrl) {
+        assert.equal(q.get('response_type'), 'code');
+        assert.equal(q.get(p.clientIdParam || 'client_id'), p.clientId);
+      }
       assert.equal(q.get('redirect_uri'), redirectUri);
       for (const [name, value] of Object.entries(p.params)) {
         assert.equal(q.get(name), value, name);

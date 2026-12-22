@@ -313,6 +313,37 @@ final class MetricStore
     }
 
     /**
+     * Deletes all figures of one provider's accounts from before a date.
+     */
+    public function purgeProviderData(string $provider, \DateTimeImmutable $before): void
+    {
+        $date     = $before->format('Y-m-d');
+        $accounts = $this->db->createQuery()
+            ->select($this->db->quoteName('id'))
+            ->from($this->db->quoteName('#__smanlaytics_accounts'))
+            ->where($this->db->quoteName('provider') . ' = ' . $this->db->quote($provider));
+        $posts    = $this->db->createQuery()
+            ->select($this->db->quoteName('id'))
+            ->from($this->db->quoteName('#__smanlaytics_posts'))
+            ->where($this->db->quoteName('account_id') . ' IN (' . $accounts . ')');
+
+        $targets = [
+            ['#__smanlaytics_metrics_daily', 'metric_date', 'account_id', $accounts],
+            ['#__smanlaytics_audience', 'capture_date', 'account_id', $accounts],
+            ['#__smanlaytics_post_metrics', 'capture_date', 'post_id', $posts],
+        ];
+
+        foreach ($targets as [$table, $column, $key, $ids]) {
+            $query = $this->db->createQuery()
+                ->delete($this->db->quoteName($table))
+                ->where($this->db->quoteName($column) . ' < :before')
+                ->where($this->db->quoteName($key) . ' IN (' . $ids . ')')
+                ->bind(':before', $date);
+            $this->db->setQuery($query)->execute();
+        }
+    }
+
+    /**
      * Deletes post captures older than the retention period, keeping each post's latest capture.
      */
     public function purgePostCaptures(\DateTimeImmutable $before): int

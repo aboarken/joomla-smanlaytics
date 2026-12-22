@@ -168,6 +168,7 @@ echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter
                             <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_ADS_CAMPAIGN'); ?></th>
                             <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_ACCOUNT'); ?></th>
                             <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_ADS_STARTED'); ?></th>
+                            <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_ADS_TOTALS_FOR'); ?></th>
                             <?php foreach ($adHead as $head) : ?>
                                 <th scope="col" class="text-end"><?php echo Text::_($head); ?></th>
                             <?php endforeach; ?>
@@ -179,6 +180,7 @@ echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter
                                 <th scope="row" class="fw-normal"><?php echo $this->escape($row['name'] !== '' ? $row['name'] : Text::_('COM_SMANLAYTICS_UNTITLED')); ?></th>
                                 <td><?php echo $this->escape($row['account']); ?><div class="small text-body-secondary"><?php echo $this->escape(Presentation::platformLabel($row['provider'])); ?></div></td>
                                 <td><?php echo $row['started'] !== '' ? $this->escape($row['started']) : '—'; ?></td>
+                                <td><?php echo $row['days'] > 0 ? Text::sprintf('COM_SMANLAYTICS_ADS_LAST_DAYS', $row['days']) : Text::_('COM_SMANLAYTICS_ADS_SINCE_START'); ?></td>
                                 <?php foreach ($adCells($row + AdvertisingService::rates($row['metrics']), $row['currency']) as $cell) : ?>
                                     <td class="text-end"><?php echo $this->escape($cell); ?></td>
                                 <?php endforeach; ?>

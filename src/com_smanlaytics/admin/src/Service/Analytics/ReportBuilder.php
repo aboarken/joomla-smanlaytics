@@ -439,6 +439,9 @@ final class ReportBuilder
             'COM_SMANLAYTICS_ADS_CPM',
             'COM_SMANLAYTICS_METRIC_ADS_CONVERSIONS',
         ]);
+        $period   = static fn (int $days): string => $days > 0
+            ? Text::sprintf('COM_SMANLAYTICS_ADS_LAST_DAYS', $days)
+            : Text::_('COM_SMANLAYTICS_ADS_SINCE_START');
         $currency = [];
         $account  = [];
         $campaign = [];
@@ -453,7 +456,7 @@ final class ReportBuilder
 
         foreach ($this->analytics->campaigns(AdvertisingService::withPaid($filter)) as $c) {
             $campaign[] = array_merge(
-                [$c['name'], Presentation::platformLabel($c['provider']), $c['account'], $c['started'], $c['currency']],
+                [$c['name'], Presentation::platformLabel($c['provider']), $c['account'], $c['started'], $period($c['days']), $c['currency']],
                 $figures($c + AdvertisingService::rates($c['metrics']))
             );
         }
@@ -492,6 +495,7 @@ final class ReportBuilder
                         'COM_SMANLAYTICS_HEADING_PLATFORM',
                         'COM_SMANLAYTICS_HEADING_ACCOUNT',
                         'COM_SMANLAYTICS_ADS_STARTED',
+                        'COM_SMANLAYTICS_ADS_TOTALS_FOR',
                         'COM_SMANLAYTICS_HEADING_CURRENCY'
                     ),
                     $head

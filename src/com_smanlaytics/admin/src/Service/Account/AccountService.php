@@ -433,7 +433,11 @@ final class AccountService
         $app      = $this->credentials($provider);
         $pending  = $this->states()->begin($provider->getKey(), $userId, $purpose, $connectionId);
 
-        return $provider->getAuthorizationUrl($app, $pending->state, OAuthStateManager::codeChallenge($pending->codeVerifier));
+        try {
+            return $provider->getAuthorizationUrl($app, $pending->state, OAuthStateManager::codeChallenge($pending->codeVerifier));
+        } catch (ApiException $e) {
+            throw new AccountException('COM_SMANLAYTICS_ERROR_PLATFORM_SETTINGS', [$provider->getName()], $e);
+        }
     }
 
     private function provider(string $key): ProviderInterface

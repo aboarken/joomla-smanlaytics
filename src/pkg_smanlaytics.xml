@@ -26,6 +26,11 @@
 		<file type="plugin" id="snapchat" group="smanlaytics">plg_smanlaytics_snapchat.zip</file>
 		<file type="plugin" id="smanlaytics" group="task">plg_task_smanlaytics.zip</file>
 		<file type="plugin" id="googleads" group="smanlaytics">plg_smanlaytics_googleads.zip</file>
+		<file type="plugin" id="metaads" group="smanlaytics">plg_smanlaytics_metaads.zip</file>
+		<file type="plugin" id="linkedinads" group="smanlaytics">plg_smanlaytics_linkedinads.zip</file>
+		<file type="plugin" id="tiktokads" group="smanlaytics">plg_smanlaytics_tiktokads.zip</file>
+		<file type="plugin" id="pinterestads" group="smanlaytics">plg_smanlaytics_pinterestads.zip</file>
+		<file type="plugin" id="xads" group="smanlaytics">plg_smanlaytics_xads.zip</file>
 	</files>
 	<languages folder="language">
 		<language tag="en-GB">en-GB/pkg_smanlaytics.sys.ini</language>

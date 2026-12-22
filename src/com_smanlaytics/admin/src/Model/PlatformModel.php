@@ -15,6 +15,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\AdminModel;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SettingsFormInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\PlatformRepository;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -31,6 +32,8 @@ class PlatformModel extends AdminModel
 {
     use ComponentTrait;
 
+    private int $formRecordId = 0;
+
     /**
      * @var string
      */
@@ -44,7 +47,34 @@ class PlatformModel extends AdminModel
      */
     public function getForm($data = [], $loadData = true)
     {
+        // When saving, the record ID is only in the submitted data, not in the model state.
+        $this->formRecordId = (int) ($data['id'] ?? 0);
+
         return $this->loadForm('com_smanlaytics.platform', 'platform', ['control' => 'jform', 'load_data' => $loadData]);
+    }
+
+    /**
+     * Adds the settings a provider needs besides the client ID and secret.
+     *
+     * @param   \Joomla\CMS\Form\Form  $form
+     * @param   mixed                  $data
+     * @param   string                 $group
+     */
+    protected function preprocessForm(\Joomla\CMS\Form\Form $form, $data, $group = 'content')
+    {
+        $id    = (int) (((array) $data)['id'] ?? 0) ?: $this->formRecordId ?: (int) $this->getState('platform.id');
+        $table = $this->getTable();
+
+        if ($id > 0 && $table->load($id)) {
+            $registry = $this->smanlaytics()->getProviderRegistry();
+            $provider = $registry->has((string) $table->provider) ? $registry->get((string) $table->provider) : null;
+
+            if ($provider instanceof SettingsFormInterface) {
+                $form->load($provider->getSettingsForm());
+            }
+        }
+
+        parent::preprocessForm($form, $data, $group);
     }
 
     /**

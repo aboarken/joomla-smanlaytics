@@ -89,7 +89,8 @@ class OauthController extends BaseController
 
         $query = $this->input->get;
         $state = substr($query->getAlnum('state', ''), 0, 128);
-        $code  = substr($query->getString('code', ''), 0, 4096);
+        // TikTok for Business sends its code as "auth_code".
+        $code  = substr($query->getString('auth_code', '') ?: $query->getString('code', ''), 0, 4096);
         $error = substr($query->getCmd('error', ''), 0, 100);
 
         try {

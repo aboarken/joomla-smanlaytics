@@ -71,14 +71,14 @@ final class AnalyticsService
      * "provider" is the social platform the account belongs to (its network), so an ad account is
      * grouped, filtered and coloured together with the platform's organic accounts.
      *
-     * @return  array<int, array{id: int, provider: string, name: string, timezone: string, currency: string}>
+     * @return  array<int, array{id: int, provider: string, name: string, timezone: string, currency: string, campaign_days: int}>
      */
     public function accounts(AnalyticsFilter $filter): array
     {
         return $this->remember('accounts', $filter, [], function () use ($filter): array {
             $pending = 'pending';
             $query   = $this->db->createQuery()
-                ->select($this->db->quoteName(['id', 'network', 'name', 'timezone', 'currency']))
+                ->select($this->db->quoteName(['id', 'network', 'name', 'timezone', 'currency', 'params']))
                 ->from($this->db->quoteName('#__smanlaytics_accounts'))
                 ->where($this->db->quoteName('status') . ' <> :pending')
                 ->bind(':pending', $pending)
@@ -101,6 +101,7 @@ final class AnalyticsService
                     'name'     => (string) $row->name,
                     'timezone' => (string) $row->timezone,
                     'currency' => (string) $row->currency,
+                    'campaign_days' => (int) (json_decode((string) $row->params, true)['campaign_days'] ?? 0),
                 ];
             }
 
@@ -437,10 +438,11 @@ final class AnalyticsService
     }
 
     /**
-     * Ad campaigns of the covered accounts with their latest stored lifetime totals, newest first.
+     * Ad campaigns of the covered accounts with their latest stored totals, newest first. "days" is the number of
+     * recent days the totals cover, or 0 for the whole campaign.
      *
      * @return  list<array{id: int, name: string, started: string, account_id: int, provider: string, account: string,
-     *                     currency: string, metrics: array<string, float>}>
+     *                     currency: string, days: int, metrics: array<string, float>}>
      */
     public function campaigns(AnalyticsFilter $filter, int $limit = 100): array
     {
@@ -457,6 +459,9 @@ final class AnalyticsService
                 ->from($this->db->quoteName('#__smanlaytics_posts'))
                 ->whereIn($this->db->quoteName('account_id'), array_keys($accounts))
                 ->where($this->db->quoteName('post_type') . ' = :type')
+                // Campaigns that never ran on this platform have no figures here.
+                ->where('EXISTS (SELECT 1 FROM ' . $this->db->quoteName('#__smanlaytics_post_metrics', 'pm')
+                    . ' WHERE ' . $this->db->quoteName('pm.post_id') . ' = ' . $this->db->quoteName('#__smanlaytics_posts.id') . ')')
                 ->bind(':type', $type)
                 ->order($this->db->quoteName('published_at') . ' DESC, ' . $this->db->quoteName('id') . ' DESC')
                 ->setLimit(max(1, min(500, $limit)));
@@ -474,6 +479,7 @@ final class AnalyticsService
                     'provider'   => $account['provider'],
                     'account'    => $account['name'],
                     'currency'   => $account['currency'],
+                    'days'       => $account['campaign_days'],
                     'metrics'    => [],
                 ];
             }

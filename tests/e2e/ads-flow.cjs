@@ -88,7 +88,7 @@ const metric = (id, offset, key, value, origin) => sql(`INSERT INTO ${P}metrics_
     assert.ok(spec.datasets.some((d) => d.label.endsWith('(EUR)')));
   });
   await check('Campaigns show their latest lifetime totals, also when older than 90 days', async () => {
-    assert.deepEqual((await row('adsCampaigns', 'Fixture campaign')).slice(3, 5), ['1,000.00 USD', '200,000']);
+    assert.deepEqual((await row('adsCampaigns', 'Fixture campaign')).slice(3, 6), ['Since start', '1,000.00 USD', '200,000']);
   });
   await check('Account names are escaped', async () => {
     assert.equal(await page.locator('#adsAccounts b').count(), 0);

@@ -91,6 +91,11 @@ return new class () implements ServiceProviderInterface {
                     'x',
                     'snapchat',
                     'googleads',
+                    'metaads',
+                    'linkedinads',
+                    'tiktokads',
+                    'pinterestads',
+                    'xads',
                 ];
 
                 /**

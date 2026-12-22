@@ -163,6 +163,7 @@ return new class () implements ServiceProviderInterface {
                 $c->get(MetricStore::class),
                 $c->get(RateLimitStore::class),
                 $c->get(ActivityLogger::class),
+                $c->get(ProviderRegistry::class),
                 $params(),
                 static fn () => $c->get(AnalyticsService::class)->flush()
             )

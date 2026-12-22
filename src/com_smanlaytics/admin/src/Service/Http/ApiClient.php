@@ -216,7 +216,9 @@ final class ApiClient
             // because providers map them (e.g. Graph API code 190 = invalid token).
             return [
                 (string) ($error['status'] ?? $error['code'] ?? $error['type'] ?? ''),
-                (string) ($error['message'] ?? ''),
+                (string) ($error['message'] ?? '')
+                    // Meta's subcode tells e.g. a missing permission from a timeout under the same code.
+                    . (\is_scalar($error['error_subcode'] ?? null) ? ' [subcode ' . $error['error_subcode'] . ']' : ''),
             ];
         }
 

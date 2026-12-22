@@ -18,6 +18,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DateRange;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderRegistry;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
@@ -87,6 +88,7 @@ final class SyncService
         private readonly MetricStore $store,
         private readonly RateLimitStore $limits,
         private readonly ActivityLogger $logger,
+        private readonly ProviderRegistry $registry,
         private readonly Registry $params,
         private readonly ?\Closure $dataChanged = null
     ) {
@@ -226,6 +228,8 @@ final class SyncService
     /**
      * Deletes finished jobs, old log entries and old post captures, per the retention options.
      *
+     * Figures older than a platform's terms allow (Capabilities::$maxStorageDays) are deleted as well.
+     *
      * @return  array{jobs: int, logs: int, captures: int}
      */
     public function purge(?\DateTimeImmutable $now = null): array
@@ -250,6 +254,14 @@ final class SyncService
             ->bind(':before', $before);
         $this->db->setQuery($logs)->execute();
         $logCount = (int) $this->db->getAffectedRows();
+
+        foreach ($this->registry->all() as $key => $provider) {
+            $maxDays = $provider->getCapabilities()->maxStorageDays;
+
+            if ($maxDays > 0) {
+                $this->store->purgeProviderData((string) $key, $now->modify('-' . $maxDays . ' days'));
+            }
+        }
 
         return [
             'jobs'     => $jobCount,
