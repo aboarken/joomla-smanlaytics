@@ -433,7 +433,11 @@ final class AccountService
         $app      = $this->credentials($provider);
         $pending  = $this->states()->begin($provider->getKey(), $userId, $purpose, $connectionId);
 
-        return $provider->getAuthorizationUrl($app, $pending->state, OAuthStateManager::codeChallenge($pending->codeVerifier));
+        try {
+            return $provider->getAuthorizationUrl($app, $pending->state, OAuthStateManager::codeChallenge($pending->codeVerifier));
+        } catch (ApiException $e) {
+            throw new AccountException('COM_SMANLAYTICS_ERROR_PLATFORM_SETTINGS', [$provider->getName()], $e);
+        }
     }
 
     private function provider(string $key): ProviderInterface
@@ -563,7 +567,7 @@ final class AccountService
         $extId = $descriptor->externalId;
 
         $query = $this->db->createQuery()
-            ->select($this->db->quoteName(['id', 'status', 'connection_id']))
+            ->select($this->db->quoteName(['id', 'status', 'connection_id', 'params']))
             ->from($this->db->quoteName('#__smanlaytics_accounts'))
             ->where($this->db->quoteName('provider') . ' = :provider')
             ->where($this->db->quoteName('external_id') . ' = :ext')
@@ -577,6 +581,8 @@ final class AccountService
             'name'          => mb_substr($descriptor->name, 0, 255),
             'handle'        => mb_substr($descriptor->handle, 0, 255),
             'avatar_url'    => str_starts_with($descriptor->avatarUrl, 'https://') ? mb_substr($descriptor->avatarUrl, 0, 1024) : '',
+            'currency'      => preg_match('/^[A-Z]{3}$/', $descriptor->currency) ? $descriptor->currency : '',
+            'network'       => mb_substr($descriptor->network !== '' ? $descriptor->network : $provider, 0, 50),
             'modified'      => $now,
             'modified_by'   => $userId,
         ];
@@ -586,6 +592,12 @@ final class AccountService
         // is replaced, so an account can be recovered with a different login.
         if ($existing && (int) $existing->connection_id !== $connectionId && !$this->connectionIsBroken((int) $existing->connection_id)) {
             return false;
+        }
+
+        if ($descriptor->params || $existing) {
+            $stored           = $existing ? json_decode((string) $existing->params, true) : [];
+            $merged           = array_merge(\is_array($stored) ? $stored : [], $descriptor->params);
+            $fields['params'] = json_encode($merged, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT);
         }
 
         if ($existing) {

@@ -475,3 +475,18 @@ On the MariaDB 10.11 site, validate-flow first failed one check: the test expect
 
 Unit tests: 190 tests, 699 assertions. PHPCS and PHPStan (Joomla 6, and Joomla 5 with PHP 8.1 rules) report nothing.
 
+## 1.1.0: organic and paid analytics, 2026-12-22
+
+| Test | Result |
+|---|---|
+| All 8 browser suites on Joomla 6.2.2 (PHP 8.3) with MySQL and with PostgreSQL | Pass, no PHP messages |
+| All 8 browser suites on Joomla 5.4.12: PHP 8.1 with MySQL, and PostgreSQL | Pass, no PHP messages |
+| Unit tests (221), PHPCS, PHPStan against Joomla 5 and Joomla 6 | Pass |
+| Update 1.0.2 → 1.1.0 on MySQL and PostgreSQL: data kept, Snapchat spend converted, new plugins enabled, same schema as a fresh install | Pass |
+| Uninstall on MySQL and PostgreSQL: no tables, records, tasks or files left | Pass |
+| Live API probe of the six new integrations with invalid credentials ([results](live-probe/2026-12-22.md)): every endpoint exists, an invalid token becomes "Reauthorisation required" on all six | Pass |
+| **Real ad accounts** | **Not tested** |
+
+New suite: `tests/e2e/ads-flow.cjs`. Not repeated for 1.1.0: MariaDB, PHP 8.4 and 8.5, and the Joomla 5 → 6 upgrade (last run with 1.0.x).
+
+Defect found and fixed before release: the TikTok authorization URL was dropped when the credentials form was saved, because Joomla builds the form without a record ID at that point.

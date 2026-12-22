@@ -68,21 +68,24 @@ final class AnalyticsService
     /**
      * Accounts the filter covers (connected accounts only; unpublished accounts keep their history).
      *
-     * @return  array<int, array{id: int, provider: string, name: string, timezone: string}>
+     * "provider" is the social platform the account belongs to (its network), so an ad account is
+     * grouped, filtered and coloured together with the platform's organic accounts.
+     *
+     * @return  array<int, array{id: int, provider: string, name: string, timezone: string, currency: string, campaign_days: int}>
      */
     public function accounts(AnalyticsFilter $filter): array
     {
         return $this->remember('accounts', $filter, [], function () use ($filter): array {
             $pending = 'pending';
             $query   = $this->db->createQuery()
-                ->select($this->db->quoteName(['id', 'provider', 'name', 'timezone']))
+                ->select($this->db->quoteName(['id', 'network', 'name', 'timezone', 'currency', 'params']))
                 ->from($this->db->quoteName('#__smanlaytics_accounts'))
                 ->where($this->db->quoteName('status') . ' <> :pending')
                 ->bind(':pending', $pending)
-                ->order($this->db->quoteName('provider') . ', ' . $this->db->quoteName('name'));
+                ->order($this->db->quoteName('network') . ', ' . $this->db->quoteName('name'));
 
             if ($filter->providers) {
-                $query->whereIn($this->db->quoteName('provider'), $filter->providers, ParameterType::STRING);
+                $query->whereIn($this->db->quoteName('network'), $filter->providers, ParameterType::STRING);
             }
 
             if ($filter->accountIds) {
@@ -94,9 +97,11 @@ final class AnalyticsService
             foreach ($this->db->setQuery($query)->loadObjectList() as $row) {
                 $accounts[(int) $row->id] = [
                     'id'       => (int) $row->id,
-                    'provider' => (string) $row->provider,
+                    'provider' => (string) $row->network,
                     'name'     => (string) $row->name,
                     'timezone' => (string) $row->timezone,
+                    'currency' => (string) $row->currency,
+                    'campaign_days' => (int) (json_decode((string) $row->params, true)['campaign_days'] ?? 0),
                 ];
             }
 
@@ -318,7 +323,8 @@ final class AnalyticsService
                 return $empty;
             }
 
-            if ($kind === 'ratio') {
+            // Rates cannot be combined, and money only within one currency.
+            if ($kind === 'ratio' || (self::isMoney($key) && !$this->sameCurrency($accounts, array_keys($byAccount)))) {
                 $groupBy = 'account';
             }
 
@@ -393,7 +399,7 @@ final class AnalyticsService
                     $this->db->quoteName('p.permalink'),
                     $this->db->quoteName('p.post_type'),
                     $this->db->quoteName('p.published_at'),
-                    $this->db->quoteName('a.provider'),
+                    $this->db->quoteName('a.network', 'provider'),
                     $this->db->quoteName('a.name', 'account'),
                     $this->db->quoteName('pm.value'),
                 ])
@@ -408,6 +414,7 @@ final class AnalyticsService
                         . ' AND ' . $this->db->quoteName('pm.metric_key') . ' = :key2'
                 )
                 ->whereIn($this->db->quoteName('p.account_id'), $accountIds)
+                ->where($this->db->quoteName('p.post_type') . ' <> ' . $this->db->quote('campaign'))
                 ->where($this->db->quoteName('p.published_at') . ' >= :from')
                 ->where($this->db->quoteName('p.published_at') . ' < :to')
                 ->order($this->db->quoteName('pm.value') . ' DESC')
@@ -431,6 +438,98 @@ final class AnalyticsService
     }
 
     /**
+     * Ad campaigns of the covered accounts with their latest stored totals, newest first. "days" is the number of
+     * recent days the totals cover, or 0 for the whole campaign.
+     *
+     * @return  list<array{id: int, name: string, started: string, account_id: int, provider: string, account: string,
+     *                     currency: string, days: int, metrics: array<string, float>}>
+     */
+    public function campaigns(AnalyticsFilter $filter, int $limit = 100): array
+    {
+        return $this->remember('campaigns', $filter, [$limit], function () use ($filter, $limit): array {
+            $accounts = $this->accounts($filter);
+
+            if (!$accounts) {
+                return [];
+            }
+
+            $type  = 'campaign';
+            $query = $this->db->createQuery()
+                ->select($this->db->quoteName(['id', 'account_id', 'title', 'published_at']))
+                ->from($this->db->quoteName('#__smanlaytics_posts'))
+                ->whereIn($this->db->quoteName('account_id'), array_keys($accounts))
+                ->where($this->db->quoteName('post_type') . ' = :type')
+                // Campaigns that never ran on this platform have no figures here.
+                ->where('EXISTS (SELECT 1 FROM ' . $this->db->quoteName('#__smanlaytics_post_metrics', 'pm')
+                    . ' WHERE ' . $this->db->quoteName('pm.post_id') . ' = ' . $this->db->quoteName('#__smanlaytics_posts.id') . ')')
+                ->bind(':type', $type)
+                ->order($this->db->quoteName('published_at') . ' DESC, ' . $this->db->quoteName('id') . ' DESC')
+                ->setLimit(max(1, min(500, $limit)));
+
+            $campaigns = [];
+
+            foreach ($this->db->setQuery($query)->loadObjectList() as $r) {
+                $account = $accounts[(int) $r->account_id];
+
+                $campaigns[(int) $r->id] = [
+                    'id'         => (int) $r->id,
+                    'name'       => (string) $r->title,
+                    'started'    => substr((string) $r->published_at, 0, 10),
+                    'account_id' => (int) $r->account_id,
+                    'provider'   => $account['provider'],
+                    'account'    => $account['name'],
+                    'currency'   => $account['currency'],
+                    'days'       => $account['campaign_days'],
+                    'metrics'    => [],
+                ];
+            }
+
+            if (!$campaigns) {
+                return [];
+            }
+
+            // Ascending by capture date: the last row per metric is the latest value.
+            $query = $this->db->createQuery()
+                ->select($this->db->quoteName(['post_id', 'metric_key', 'value']))
+                ->from($this->db->quoteName('#__smanlaytics_post_metrics'))
+                ->whereIn($this->db->quoteName('post_id'), array_keys($campaigns))
+                ->order($this->db->quoteName('capture_date'));
+
+            foreach ($this->rows($query) as $r) {
+                $campaigns[(int) $r->post_id]['metrics'][(string) $r->metric_key] = (float) $r->value;
+            }
+
+            return array_values($campaigns);
+        });
+    }
+
+    /**
+     * Whether a metric is an amount of money, in the currency of its account.
+     */
+    public static function isMoney(string $key): bool
+    {
+        return \in_array($key, ['ads.spend', 'ads.conversion_value'], true);
+    }
+
+    /**
+     * @param   array<int, array{currency: string}>  $accounts
+     * @param   list<int>                            $ids
+     */
+    private function sameCurrency(array $accounts, array $ids): bool
+    {
+        $currencies = [];
+
+        foreach ($ids as $id) {
+            if (isset($accounts[$id])) {
+                $currencies[$accounts[$id]['currency']] = true;
+            }
+        }
+
+        // Accounts without a known currency can only stand alone.
+        return \count($currencies) <= 1 && (!isset($currencies['']) || \count($ids) <= 1);
+    }
+
+    /**
      * Post metrics stored for posts of the covered accounts.
      *
      * @return  list<string>
@@ -449,6 +548,7 @@ final class AnalyticsService
                 ->from($this->db->quoteName('#__smanlaytics_post_metrics', 'pm'))
                 ->join('INNER', $this->db->quoteName('#__smanlaytics_posts', 'p'), $this->equals('p.id', 'pm.post_id'))
                 ->whereIn($this->db->quoteName('p.account_id'), $accountIds)
+                ->where($this->db->quoteName('p.post_type') . ' <> ' . $this->db->quote('campaign'))
                 ->order($this->db->quoteName('pm.metric_key'));
 
             return array_values(array_map('strval', $this->db->setQuery($query)->loadColumn()));

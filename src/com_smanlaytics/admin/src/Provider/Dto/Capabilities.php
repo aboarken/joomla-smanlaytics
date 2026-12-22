@@ -30,6 +30,9 @@ final class Capabilities
      * @param   int           $refreshLeadSeconds  How long before expiry an access token is refreshed. Platforms whose tokens can
      *                                             only be refreshed while still valid (e.g. 60-day Meta tokens) need days, not seconds.
      * @param   bool          $refreshesWithAccessToken  The platform refreshes a still-valid access token itself, without a refresh token.
+     * @param   int           $refetchDays  Recent days the platform still revises, if more than the "Re-fetch Recent Days" option.
+     * @param   int           $maxStorageDays  Days the platform's terms allow its figures to be kept; older ones are deleted by the
+     *                                         cleanup task. 0 = no limit.
      */
     public function __construct(
         public readonly string $dataOrigin = self::ORIGIN_ORGANIC,
@@ -39,7 +42,9 @@ final class Capabilities
         public readonly string $documentationUrl = '',
         public readonly bool $experimental = false,
         public readonly int $refreshLeadSeconds = 120,
-        public readonly bool $refreshesWithAccessToken = false
+        public readonly bool $refreshesWithAccessToken = false,
+        public readonly int $refetchDays = 0,
+        public readonly int $maxStorageDays = 0
     ) {
     }
 }

@@ -79,7 +79,7 @@ final class Presentation
     {
         $prefix = strstr($key, '.', true);
 
-        return $prefix === false || $prefix === 'core' ? '' : PlatformCatalog::label($prefix);
+        return $prefix === false || $prefix === 'core' || $prefix === 'ads' ? '' : PlatformCatalog::label($prefix);
     }
 
     public static function dimensionLabel(string $dimension): string
@@ -138,6 +138,20 @@ final class Presentation
 
         // Daily averages of unique counts are shown as whole people.
         return $plain($value, $kind === 'unique' || abs($value - round($value)) < 0.005 ? 0 : 2);
+    }
+
+    /**
+     * An amount of money with its ISO currency code; the code is left out when it is unknown.
+     */
+    public static function money(?float $value, string $currency): string
+    {
+        if ($value === null) {
+            return '—';
+        }
+
+        $amount = number_format($value, 2, Text::_('DECIMALS_SEPARATOR'), Text::_('THOUSANDS_SEPARATOR'));
+
+        return $currency !== '' ? $amount . ' ' . $currency : $amount;
     }
 
     public static function percent(float $ratio): string

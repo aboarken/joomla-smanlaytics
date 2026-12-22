@@ -23,6 +23,7 @@ Uninstall **Social Media Analytics Package** in **System → Manage → Extensio
 | Overview | Setup checklist, account health, sync status |
 | Social Accounts | Connected accounts, their status, last successful sync, token expiry |
 | Platform Integrations | Supported platforms, whether their plugin is installed, whether app credentials are entered |
+| Organic and Paid | Free and paid results per platform, ad spend, ad accounts and campaigns |
 | Analytics | Charts and comparisons (once data exists) |
 | Content Performance | Posts, videos and other content with their metrics |
 | Audience Insights | Demographic and geographic breakdowns, where a platform provides them |
@@ -99,6 +100,12 @@ The Overview only combines **normalised metrics** (followers, impressions, engag
 
 **Content Performance** lists posts with their latest stored lifetime metrics, and can rank them by one metric (**Rank by**). **Audience Insights** shows each account's latest breakdown (country, age, gender, job function …) separately; breakdowns are never added up across accounts.
 
+**Organic and Paid** shows the two kinds of results of each platform next to each other. They are not added up, because some platforms count results of ads in the organic figures as well. Spend is grouped by currency and never converted. Click rate, cost per click and cost per 1,000 impressions are calculated from the totals of the ad accounts that report both figures. The campaign list shows each campaign's own totals: since its start, or the last 90 days (Pinterest) or 28 days (X), which are the longest periods those platforms can report.
+
+To see paid results, connect the platform's *(Ads)* entry under **Platform Integrations**. It is a separate sign-in with its own permissions, and for Google, LinkedIn, TikTok and X it should be a separate developer app.
+
+**LinkedIn data is kept for one year.** LinkedIn does not allow its statistics to be stored longer, so the *Delete old data* task deletes LinkedIn figures older than 365 days, for Pages and for ads. Export them first if you may keep them for another reason.
+
 **Caching.** Results are cached for **Options → Dashboard Cache** minutes (0 turns caching off). The cache is cleared whenever a synchronisation stores data or an account is disconnected.
 
 ## Validating an integration
@@ -108,7 +115,7 @@ The Overview only combines **normalised metrics** (followers, impressions, engag
 ## Reports and exports
 
 - **Export CSV / Export Excel** on the Analytics screen downloads every stored daily value for the current filter (date, platform, account, metric, value, kind, origin). Excel also gets summary sheets.
-- **Reports → New** saves a report definition: type (overview, platform comparison, account, engagement, follower growth), period (daily = yesterday, weekly = last 7 days, monthly = last calendar month, last 30 or 90 days, or a custom range), and optional platform, account and paid-data filters. A saved report always covers its period counted back from the day you open it.
+- **Reports → New** saves a report definition: type (overview, platform comparison, account, engagement, follower growth, advertising), period (daily = yesterday, weekly = last 7 days, monthly = last calendar month, last 30 or 90 days, or a custom range), and optional platform, account and paid-data filters. A saved report always covers its period counted back from the day you open it.
 - **View** shows the report with charts and tables. **Print / Save as PDF** uses the browser's print dialog; choose "Save as PDF" as the printer to create a PDF.
 - **CSV** downloads the report's tables one after another; **Excel** puts each table on its own sheet.
 
@@ -155,7 +162,7 @@ Connecting, reauthorising and disconnecting accounts, and changes to platform cr
 | Option | Default | Notes |
 |---|---|---|
 | Default Date Range | Last 30 days | |
-| Include Paid Data in Totals | No | Advertising data, such as Snapchat Ads, is always labelled paid. |
+| Include Paid Data in Totals | No | Advertising data is always labelled paid. |
 | Re-fetch Recent Days | 3 | Platforms revise recent figures. |
 | Initial History (days) | 90 | Platforms may provide less. |
 | Maximum Retry Attempts | 5 | |

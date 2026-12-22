@@ -42,7 +42,7 @@ final class LogSanitizer
         ['/\b(OAuth)\s+(?!\d+(?:\.\d+)?\b)(?=[A-Za-z0-9\-._~+\/=,"]*[0-9=_])[A-Za-z0-9\-._~+\/=,"]{8,}/i', '$1 ' . self::REDACTED],
         // key=value pairs in query strings, form bodies and messages.
         [
-            '/((?:access_token|refresh_token|id_token|client_secret|code_verifier|code|token|password|api_key|apikey|key|signature|sig)'
+            '/((?:access_token|refresh_token|id_token|client_secret|secret|code_verifier|code|token|password|api_key|apikey|key|signature|sig)'
             . '\s*[=:]\s*)("?)[^&\s"\',;]+\2/i',
             '$1$2' . self::REDACTED . '$2',
         ],

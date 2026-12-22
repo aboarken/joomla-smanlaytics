@@ -65,7 +65,7 @@ final class SnapchatProvider extends AbstractOAuth2Provider implements Analytics
         'impressions'        => ['core.impressions', MetricKind::Counter, 1, 'count'],
         'swipes'             => ['snapchat.swipes', MetricKind::Counter, 1, 'count'],
         'video_views'        => ['core.video_views', MetricKind::Counter, 1, 'count'],
-        'spend'              => ['snapchat.spend', MetricKind::Counter, self::MICRO, 'currency'],
+        'spend'              => ['ads.spend', MetricKind::Counter, self::MICRO, 'currency'],
         'screen_time_millis' => ['snapchat.screen_time_seconds', MetricKind::Counter, 1000, 'seconds'],
     ];
 
@@ -78,7 +78,7 @@ final class SnapchatProvider extends AbstractOAuth2Provider implements Analytics
         'impressions' => ['core.impressions', 1],
         'swipes'      => ['snapchat.swipes', 1],
         'video_views' => ['core.video_views', 1],
-        'spend'       => ['snapchat.spend', self::MICRO],
+        'spend'       => ['ads.spend', self::MICRO],
     ];
 
     public function getKey(): string
@@ -159,7 +159,8 @@ final class SnapchatProvider extends AbstractOAuth2Provider implements Analytics
                     trim((string) ($organization['name'] ?? '')),
                     '',
                     null,
-                    \in_array($timezone, \DateTimeZone::listIdentifiers(), true) ? $timezone : 'UTC'
+                    \in_array($timezone, \DateTimeZone::listIdentifiers(), true) ? $timezone : 'UTC',
+                    strtoupper((string) ($adAccount['currency'] ?? ''))
                 );
             }
         }

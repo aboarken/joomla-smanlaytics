@@ -32,6 +32,11 @@ class ProviderField extends ListField
         $options = parent::getOptions();
 
         foreach (PlatformCatalog::all() as $key => $platform) {
+            // Ads connections belong to a social platform and are found under it.
+            if (!empty($platform['ads'])) {
+                continue;
+            }
+
             $options[] = HTMLHelper::_('select.option', $key, $platform['label']);
         }
 

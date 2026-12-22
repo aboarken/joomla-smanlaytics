@@ -35,7 +35,7 @@ Daily ad account statistics (`GET /v1/adaccounts/{id}/stats`, `granularity=DAY`)
 | `impressions` | `core.impressions` (paid) | |
 | `swipes` | `snapchat.swipes` | swipe-ups |
 | `video_views` | `core.video_views` (paid) | |
-| `spend` | `snapchat.spend` | converted from micro-currency (÷ 1,000,000) into the ad account's currency |
+| `spend` | `ads.spend` | converted from micro-currency (÷ 1,000,000) into the ad account's currency |
 | `screen_time_millis` | `snapchat.screen_time_seconds` | converted to seconds |
 
 - **Finalised days only.** Snap finalises metrics 48 hours after the end of the day; days after `finalized_data_end_time` are skipped and fetched on a later run.

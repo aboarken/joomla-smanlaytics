@@ -27,7 +27,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Helper\Presentation;
  */
 final class ReportBuilder
 {
-    public const TYPES = ['overview', 'comparison', 'account', 'engagement', 'growth'];
+    public const TYPES = ['overview', 'comparison', 'account', 'engagement', 'growth', 'advertising'];
 
     /**
      * Report periods and the date preset each uses. Daily: yesterday; weekly: the last 7 days;
@@ -86,6 +86,7 @@ final class ReportBuilder
                 $this->daily($filter, self::ENGAGEMENT_KEYS),
             ],
             'growth'     => [$this->growth($filter), $this->daily($filter, ['core.followers'], 'platform')],
+            'advertising' => $this->advertising($filter),
             default      => [$this->summary($filter), $this->platformMatrix($filter), $this->topPosts($filter)],
         };
     }
@@ -108,6 +109,7 @@ final class ReportBuilder
                 Text::_('COM_SMANLAYTICS_HEADING_VALUE'),
                 Text::_('COM_SMANLAYTICS_HEADING_KIND'),
                 Text::_('COM_SMANLAYTICS_HEADING_ORIGIN'),
+                Text::_('COM_SMANLAYTICS_HEADING_CURRENCY'),
             ],
             'rows'  => $this->dailyLongRows($filter),
         ];
@@ -140,6 +142,7 @@ final class ReportBuilder
                 (float) $r->value,
                 (string) $r->kind,
                 (string) $r->origin,
+                AnalyticsService::isMoney($key) ? $account['currency'] : '',
             ];
         }
     }
@@ -390,6 +393,115 @@ final class ReportBuilder
                 Text::_('COM_SMANLAYTICS_HEADING_LINK'),
             ],
             'rows'  => $rows,
+        ];
+    }
+
+    /**
+     * Organic and paid per platform, spend per currency, ad accounts and campaigns.
+     *
+     * @return  list<array{title: string, head: list<string>, rows: list<list<string|int|float|null>>}>
+     */
+    private function advertising(AnalyticsFilter $filter): array
+    {
+        $ads      = new AdvertisingService($this->analytics);
+        $platform = [];
+
+        foreach ($ads->byPlatform($filter) as $provider => $sides) {
+            foreach (AdvertisingService::COMPARED as $key) {
+                if (isset($sides['organic'][$key]) || isset($sides['paid'][$key])) {
+                    $platform[] = [
+                        Presentation::platformLabel($provider),
+                        Presentation::metricLabel($key),
+                        $sides['organic'][$key] ?? null,
+                        $sides['paid'][$key] ?? null,
+                    ];
+                }
+            }
+        }
+
+        $rate     = static fn (?float $v): ?string => $v === null ? null : Presentation::percent($v);
+        $round    = static fn (?float $v): ?float => $v === null ? null : round($v, 2);
+        $figures  = static fn (array $r): array => [
+            $r['metrics']['ads.spend'] ?? null,
+            $r['metrics']['core.impressions'] ?? null,
+            $r['metrics']['core.clicks'] ?? null,
+            $rate($r['ctr']),
+            $round($r['cpc']),
+            $round($r['cpm']),
+            $r['metrics']['ads.conversions'] ?? null,
+        ];
+        $head     = array_map([Text::class, '_'], [
+            'COM_SMANLAYTICS_METRIC_ADS_SPEND',
+            'COM_SMANLAYTICS_METRIC_CORE_IMPRESSIONS',
+            'COM_SMANLAYTICS_METRIC_CORE_CLICKS',
+            'COM_SMANLAYTICS_ADS_CTR',
+            'COM_SMANLAYTICS_ADS_CPC',
+            'COM_SMANLAYTICS_ADS_CPM',
+            'COM_SMANLAYTICS_METRIC_ADS_CONVERSIONS',
+        ]);
+        $period   = static fn (int $days): string => $days > 0
+            ? Text::sprintf('COM_SMANLAYTICS_ADS_LAST_DAYS', $days)
+            : Text::_('COM_SMANLAYTICS_ADS_SINCE_START');
+        $currency = [];
+        $account  = [];
+        $campaign = [];
+
+        foreach ($ads->byCurrency($filter) as $code => $r) {
+            $currency[] = array_merge([str_starts_with($code, '#') ? '?' : $code, $r['accounts']], $figures($r));
+        }
+
+        foreach ($ads->byAccount($filter) as $r) {
+            $account[] = array_merge([$r['name'], Presentation::platformLabel($r['provider']), $r['currency']], $figures($r));
+        }
+
+        foreach ($this->analytics->campaigns(AdvertisingService::withPaid($filter)) as $c) {
+            $campaign[] = array_merge(
+                [$c['name'], Presentation::platformLabel($c['provider']), $c['account'], $c['started'], $period($c['days']), $c['currency']],
+                $figures($c + AdvertisingService::rates($c['metrics']))
+            );
+        }
+
+        $label = static fn (string ...$keys): array => array_map([Text::class, '_'], $keys);
+
+        return [
+            [
+                'title' => Text::_('COM_SMANLAYTICS_ADS_SECTION_COMPARE'),
+                'head'  => $label(
+                    'COM_SMANLAYTICS_HEADING_PLATFORM',
+                    'COM_SMANLAYTICS_HEADING_METRIC',
+                    'COM_SMANLAYTICS_ORIGIN_ORGANIC',
+                    'COM_SMANLAYTICS_ORIGIN_PAID'
+                ),
+                'rows'  => $platform,
+            ],
+            [
+                'title' => Text::_('COM_SMANLAYTICS_ADS_SECTION_CURRENCY'),
+                'head'  => array_merge($label('COM_SMANLAYTICS_HEADING_CURRENCY', 'COM_SMANLAYTICS_HEADING_ACCOUNTS'), $head),
+                'rows'  => $currency,
+            ],
+            [
+                'title' => Text::_('COM_SMANLAYTICS_ADS_SECTION_ACCOUNTS'),
+                'head'  => array_merge(
+                    $label('COM_SMANLAYTICS_HEADING_ACCOUNT', 'COM_SMANLAYTICS_HEADING_PLATFORM', 'COM_SMANLAYTICS_HEADING_CURRENCY'),
+                    $head
+                ),
+                'rows'  => $account,
+            ],
+            [
+                'title' => Text::_('COM_SMANLAYTICS_ADS_SECTION_CAMPAIGNS'),
+                'head'  => array_merge(
+                    $label(
+                        'COM_SMANLAYTICS_ADS_CAMPAIGN',
+                        'COM_SMANLAYTICS_HEADING_PLATFORM',
+                        'COM_SMANLAYTICS_HEADING_ACCOUNT',
+                        'COM_SMANLAYTICS_ADS_STARTED',
+                        'COM_SMANLAYTICS_ADS_TOTALS_FOR',
+                        'COM_SMANLAYTICS_HEADING_CURRENCY'
+                    ),
+                    $head
+                ),
+                'rows'  => $campaign,
+            ],
         ];
     }
 }

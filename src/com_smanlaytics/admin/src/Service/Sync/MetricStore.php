@@ -140,7 +140,8 @@ final class MetricStore
     }
 
     /**
-     * Posts whose metrics should be refreshed: published on or after $since, newest first.
+     * Posts whose metrics should be refreshed: published on or after $since, newest first. Ad campaigns
+     * are always included, because they keep running long after their start.
      *
      * @return  array<string, int>  External ID => local post ID
      */
@@ -151,7 +152,10 @@ final class MetricStore
             ->select($this->db->quoteName(['id', 'external_id']))
             ->from($this->db->quoteName('#__smanlaytics_posts'))
             ->where($this->db->quoteName('account_id') . ' = :account')
-            ->where($this->db->quoteName('published_at') . ' >= :since')
+            ->where(
+                '(' . $this->db->quoteName('published_at') . ' >= :since OR '
+                    . $this->db->quoteName('post_type') . ' = ' . $this->db->quote('campaign') . ')'
+            )
             ->order($this->db->quoteName('published_at') . ' DESC')
             ->bind(':account', $accountId, ParameterType::INTEGER)
             ->bind(':since', $sinceSql)
@@ -306,6 +310,37 @@ final class MetricStore
         $date = $this->db->setQuery($query)->loadResult();
 
         return $date ? substr((string) $date, 0, 10) : null;
+    }
+
+    /**
+     * Deletes all figures of one provider's accounts from before a date.
+     */
+    public function purgeProviderData(string $provider, \DateTimeImmutable $before): void
+    {
+        $date     = $before->format('Y-m-d');
+        $accounts = $this->db->createQuery()
+            ->select($this->db->quoteName('id'))
+            ->from($this->db->quoteName('#__smanlaytics_accounts'))
+            ->where($this->db->quoteName('provider') . ' = ' . $this->db->quote($provider));
+        $posts    = $this->db->createQuery()
+            ->select($this->db->quoteName('id'))
+            ->from($this->db->quoteName('#__smanlaytics_posts'))
+            ->where($this->db->quoteName('account_id') . ' IN (' . $accounts . ')');
+
+        $targets = [
+            ['#__smanlaytics_metrics_daily', 'metric_date', 'account_id', $accounts],
+            ['#__smanlaytics_audience', 'capture_date', 'account_id', $accounts],
+            ['#__smanlaytics_post_metrics', 'capture_date', 'post_id', $posts],
+        ];
+
+        foreach ($targets as [$table, $column, $key, $ids]) {
+            $query = $this->db->createQuery()
+                ->delete($this->db->quoteName($table))
+                ->where($this->db->quoteName($column) . ' < :before')
+                ->where($this->db->quoteName($key) . ' IN (' . $ids . ')')
+                ->bind(':before', $date);
+            $this->db->setQuery($query)->execute();
+        }
     }
 
     /**

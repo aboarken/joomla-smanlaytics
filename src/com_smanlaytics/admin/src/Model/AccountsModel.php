@@ -125,7 +125,7 @@ class AccountsModel extends ListModel
         $provider = (string) $this->getState('filter.provider');
 
         if ($provider !== '') {
-            $query->where($db->quoteName('a.provider') . ' = :provider')
+            $query->where($db->quoteName('a.network') . ' = :provider')
                 ->bind(':provider', $provider);
         }
 

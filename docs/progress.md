@@ -160,3 +160,7 @@ Requested after the release candidate: the package now supports **Joomla 5.3+ an
 ## 1.0.0
 
 Released at the project owner's decision **before** live validation of the integrations (the original plan was to wait for it). The extension is complete and tested; every platform integration remains labelled *Experimental* in the extension and the documentation until it passes its live validation (`docs/validation/`). Expect that the first live run of a platform may need a fix, released as 1.0.x.
+
+## 1.1.0
+
+Advertising analytics at the project owner's request: organic and paid results per platform. Six new integrations, all *Experimental* until validated with a real ad account.

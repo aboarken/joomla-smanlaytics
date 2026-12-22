@@ -105,7 +105,8 @@ final class LinkedinProvider extends AbstractOAuth2Provider implements Analytics
             true,
             false,
             'https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview',
-            true
+            true,
+            maxStorageDays: 365
         );
     }
 

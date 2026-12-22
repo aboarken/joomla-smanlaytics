@@ -201,12 +201,24 @@ final class ApiClient
         $error = $data['error'] ?? null;
 
         if (\is_array($error)) {
+            // Google Ads: {"error": {"details": [{"errors": [{"errorCode": {"authorizationError": "USER_PERMISSION_DENIED"},
+            // "message": "..."}]}]}}; the detail says what is wrong, the outer status only "PERMISSION_DENIED".
+            foreach (\is_array($error['details'] ?? null) ? $error['details'] : [] as $detail) {
+                $first = $detail['errors'][0] ?? null;
+
+                if (\is_array($first) && \is_array($first['errorCode'] ?? null) && $first['errorCode']) {
+                    return [(string) reset($first['errorCode']), (string) ($first['message'] ?? $error['message'] ?? '')];
+                }
+            }
+
             // Shapes like {"error": {"code": 190, "message": "...", "type": "OAuthException"}} (Graph API)
             // and {"error": {"code": 403, "status": "PERMISSION_DENIED"}} (Google). Numeric codes are kept,
             // because providers map them (e.g. Graph API code 190 = invalid token).
             return [
                 (string) ($error['status'] ?? $error['code'] ?? $error['type'] ?? ''),
-                (string) ($error['message'] ?? ''),
+                (string) ($error['message'] ?? '')
+                    // Meta's subcode tells e.g. a missing permission from a timeout under the same code.
+                    . (\is_scalar($error['error_subcode'] ?? null) ? ' [subcode ' . $error['error_subcode'] . ']' : ''),
             ];
         }
 

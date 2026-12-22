@@ -20,7 +20,7 @@ $p = "$root/src/pkg_smanlaytics.xml"; $s = file_get_contents($p);
 $s = str_replace("\t</files>", "\t\t<file type=\"plugin\" id=\"$key\" group=\"smanlaytics\">plg_smanlaytics_$key.zip</file>\n\t</files>", $s);
 file_put_contents($p, $s);
 $p = "$root/src/script.php"; $s = file_get_contents($p);
-$s = preg_replace("/(BUNDLED_PLUGINS = \[[^\]]*)\]/", "$1, \x27$key\x27]", $s, 1);
+$s = preg_replace("/(BUNDLED_PLUGINS = \[[^\]]*,\n)(\s*)\]/", "$1$2    \x27$key\x27,\n$2]", $s, 1);
 file_put_contents($p, $s);
 $p = "$root/tests/phpstan-bootstrap.php"; $s = file_get_contents($p);
 $line = sprintf("        %-58s => \x27/src/plugins/smanlaytics/%s/src/\x27,\n", "\x27Smanlaytics\\\\\\\\Plugin\\\\\\\\Smanlaytics\\\\\\\\$class\\\\\\\\\x27", $key);

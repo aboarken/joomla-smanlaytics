@@ -83,7 +83,7 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
                 </td>
                 <td class="text-center">
                     <?php if ($item->accounts > 0) : ?>
-                        <a href="<?php echo Route::_('index.php?option=com_smanlaytics&view=accounts&filter[provider]=' . $item->key); ?>"><?php echo (int) $item->accounts; ?></a>
+                        <a href="<?php echo Route::_('index.php?option=com_smanlaytics&view=accounts&filter[provider]=' . ($item->network === 'meta' ? '' : $item->network)); ?>"><?php echo (int) $item->accounts; ?></a>
                     <?php else : ?>
                         0
                     <?php endif; ?>

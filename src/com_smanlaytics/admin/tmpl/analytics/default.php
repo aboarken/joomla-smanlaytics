@@ -15,6 +15,7 @@ use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Router\Route;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ChartBuilder;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\Presentation;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsService;
 
 /** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Analytics\HtmlView $this */
 
@@ -70,7 +71,7 @@ $layouts = JPATH_ADMINISTRATOR . '/components/com_smanlaytics/layouts';
             $note .= ' ' . Text::_('COM_SMANLAYTICS_RATIO_PER_ACCOUNT');
         }
 
-        echo LayoutHelper::render('chart', ChartBuilder::line('analytics', $title, $this->series, $note, $this->metric), $layouts);
+        echo LayoutHelper::render('chart', ChartBuilder::line('analytics', $title, $this->series, $note, $this->metric, AnalyticsService::isMoney($this->metric) ? $this->accounts : []), $layouts);
         ?>
         <section class="card" aria-labelledby="by-account-title">
             <div class="card-body">
@@ -93,7 +94,7 @@ $layouts = JPATH_ADMINISTRATOR . '/components/com_smanlaytics/layouts';
                             <tr>
                                 <th scope="row" class="fw-normal"><?php echo $this->escape($account['name']); ?></th>
                                 <td><?php echo $this->escape(Presentation::platformLabel($account['provider'])); ?></td>
-                                <td class="text-end"><?php echo Presentation::number($m['value'], $m['kind'], $this->metric); ?></td>
+                                <td class="text-end"><?php echo AnalyticsService::isMoney($this->metric) ? $this->escape(Presentation::money($m['value'], $account['currency'])) : Presentation::number($m['value'], $m['kind'], $this->metric); ?></td>
                                 <td class="text-end"><?php echo (int) $m['points']; ?></td>
                             </tr>
                         <?php endforeach; ?>

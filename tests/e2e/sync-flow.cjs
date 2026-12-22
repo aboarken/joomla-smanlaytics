@@ -238,7 +238,16 @@ const utcDate = (offsetDays) => {
     assert.equal(Number(one(`SELECT COUNT(*) FROM ${P}smanlaytics_sync_jobs`)), jobsBefore);
   });
 
-  await check('Clean-up task deletes old finished jobs and keeps recent ones', async () => {
+  await check('Clean-up task deletes old jobs, and LinkedIn data after the year LinkedIn allows', async () => {
+    const NOW = '2026-01-01 00:00:00';
+    for (const [id, provider] of [[981, 'linkedin'], [982, 'linkedinads'], [983, 'youtube']]) {
+      sql(`INSERT INTO ${P}smanlaytics_accounts (id, provider, network, currency, external_id, name, status, params, created, modified) VALUES (${id}, '${provider}', '${provider}', '', 'fixture-${id}', 'Fixture ${id}', 'disabled', '{}', '${NOW}', '${NOW}')`);
+      sql(`INSERT INTO ${P}smanlaytics_posts (id, account_id, external_id, post_type, title) VALUES (${id}, ${id}, 'fixture', 'post', 'Fixture')`);
+      for (const date of [utcDate(-400), utcDate(-300)]) {
+        sql(`INSERT INTO ${P}smanlaytics_metrics_daily (account_id, metric_date, metric_key, value, kind, origin, source_metric, fetched_at) VALUES (${id}, '${date}', 'core.impressions', 1, 'counter', 'organic', 'fixture', '${NOW}')`);
+        sql(`INSERT INTO ${P}smanlaytics_post_metrics (post_id, capture_date, metric_key, value) VALUES (${id}, '${date}', 'core.impressions', 1)`);
+      }
+    }
     sql(`UPDATE ${P}smanlaytics_sync_jobs SET created = '2020-01-01 00:00:00' WHERE id = (SELECT id FROM (SELECT MIN(id) AS id FROM ${P}smanlaytics_sync_jobs) x)`);
     const before = Number(one(`SELECT COUNT(*) FROM ${P}smanlaytics_sync_jobs`));
     await page.goto(`${base}/administrator/index.php?option=com_scheduler&task=task.add&type=smanlaytics.cleanup`);
@@ -248,6 +257,12 @@ const utcDate = (offsetDays) => {
     const id = one(`SELECT id FROM ${P}scheduler_tasks WHERE type = 'smanlaytics.cleanup' ORDER BY id DESC`);
     cli(`scheduler:run --id=${id}`);
     assert.equal(Number(one(`SELECT COUNT(*) FROM ${P}smanlaytics_sync_jobs`)), before - 1);
+    const kept = (table, column) => [981, 982, 983].map((x) => Number(one(`SELECT COUNT(*) FROM ${P}smanlaytics_${table} WHERE ${column} = ${x}`)));
+    assert.deepEqual(kept('metrics_daily', 'account_id'), [1, 1, 2]);
+    assert.deepEqual(kept('post_metrics', 'post_id').slice(0, 2), [1, 1]);
+    for (const [table, column] of [['post_metrics', 'post_id'], ['posts', 'account_id'], ['metrics_daily', 'account_id'], ['accounts', 'id']]) {
+      sql(`DELETE FROM ${P}smanlaytics_${table} WHERE ${column} IN (981, 982, 983)`);
+    }
     sql(`DELETE FROM ${P}scheduler_tasks WHERE id = ${id}`);
   });
 

@@ -140,10 +140,13 @@ class PostsModel extends ListModel
             ->from($db->quoteName('#__smanlaytics_posts', 'p'))
             ->join('INNER', $db->quoteName('#__smanlaytics_accounts', 'a'), $db->quoteName('a.id') . ' = ' . $db->quoteName('p.account_id'));
 
+        // Ad campaigns are listed on the Organic & Paid screen.
+        $query->where($db->quoteName('p.post_type') . ' <> ' . $db->quote('campaign'));
+
         $provider = (string) $this->getState('filter.provider');
 
         if ($provider !== '') {
-            $query->where($db->quoteName('a.provider') . ' = :provider')
+            $query->where($db->quoteName('a.network') . ' = :provider')
                 ->bind(':provider', $provider);
         }
 

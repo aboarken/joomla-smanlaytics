@@ -24,6 +24,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\DateRangeP
  *     view: string,
  *     filter: \Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsFilter,
  *     accounts: array<int, array{id: int, provider: string, name: string}>,
+ *     paidFixed?: bool,
  *     extra?: array<string, array{label: string, value: string, options: array<string, string>}>
  * }  $displayData
  */
@@ -91,11 +92,13 @@ asort($providers);
             </div>
         <?php endforeach; ?>
         <div class="col-sm-6 col-lg-2">
+            <?php if (empty($displayData['paidFixed'])) : ?>
             <div class="form-check mb-2">
                 <input class="form-check-input" type="checkbox" id="smanlaytics-paid" name="paid" value="1"<?php echo $filter->includePaid ? ' checked' : ''; ?>>
                 <input type="hidden" name="paid_sent" value="1">
                 <label class="form-check-label" for="smanlaytics-paid"><?php echo Text::_('COM_SMANLAYTICS_FILTER_INCLUDE_PAID'); ?></label>
             </div>
+            <?php endif; ?>
             <button type="submit" class="btn btn-primary w-100"><?php echo Text::_('COM_SMANLAYTICS_FILTER_APPLY'); ?></button>
         </div>
     </div>
