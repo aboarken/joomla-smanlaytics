@@ -115,7 +115,13 @@ It prints a Markdown table (one row per call). Run it after changing an integrat
 2. Write the release notes to `docs/releases/<version>.md` and update `CHANGELOG.md`.
 3. Merge to `main`, then run **Actions → Release → Run workflow** on `main` (or push a tag `v<version>`).
 
-The workflow reads the version from `src/pkg_smanlaytics.xml`. It refuses to run if the release notes are missing or the tag doesn't match the version. The release is titled `pkg_smanlaytics-<version>` and gets `pkg_smanlaytics-<version>.zip` and its SHA-256 checksum. If a release for the version already exists, the workflow only sets its title to `pkg_smanlaytics-<version>` and leaves its files and notes as they are. To rename an older release, run the workflow with the **version** field set (for example `1.0.0`); that run only sets the title of release `v<version>` and builds nothing. Versions with a suffix such as `1.1.0-rc1` are published as pre-releases.
+The workflow reads the version from `src/pkg_smanlaytics.xml`. It refuses to run if the release notes are missing or the tag doesn't match the version. The release is titled `pkg_smanlaytics-<version>` and gets `pkg_smanlaytics-<version>.zip`, its SHA-256 checksum and `update.xml`. If a release for the version already exists, the workflow only sets its title to `pkg_smanlaytics-<version>` and leaves its files and notes as they are. To rename an older release, run the workflow with the **version** field set (for example `1.0.0`); that run only sets the title of release `v<version>` and builds nothing. Versions with a suffix such as `1.1.0-rc1` are published as pre-releases.
+
+### Update server
+
+`<updateservers>` in `src/pkg_smanlaytics.xml` points to `releases/latest/download/update.xml`. GitHub redirects that address to the file of the latest full release, so publishing a release offers it to all sites; pre-releases are not offered. The workflow writes the file with `build/update-xml.php`, which takes the version and checksums from the built package. **Never remove `update.xml` from the latest release**, and keep the Joomla and PHP limits in `build/update-xml.php` equal to those in the installer scripts.
+
+To test an update, build a package whose update address points to your own HTTPS server, install it, and offer the next version there.
 
 ## Static analysis
 

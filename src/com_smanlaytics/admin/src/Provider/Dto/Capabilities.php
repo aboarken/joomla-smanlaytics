@@ -33,6 +33,8 @@ final class Capabilities
      * @param   int           $refetchDays  Recent days the platform still revises, if more than the "Re-fetch Recent Days" option.
      * @param   int           $maxStorageDays  Days the platform's terms allow its figures to be kept; older ones are deleted by the
      *                                         cleanup task. 0 = no limit.
+     * @param   int           $maxRangeDays  Read and store daily figures in steps of this many days, for platforms that need many
+     *                                       requests per day of data. An interrupted run then continues where it stopped. 0 = all at once.
      */
     public function __construct(
         public readonly string $dataOrigin = self::ORIGIN_ORGANIC,
@@ -44,7 +46,8 @@ final class Capabilities
         public readonly int $refreshLeadSeconds = 120,
         public readonly bool $refreshesWithAccessToken = false,
         public readonly int $refetchDays = 0,
-        public readonly int $maxStorageDays = 0
+        public readonly int $maxStorageDays = 0,
+        public readonly int $maxRangeDays = 0
     ) {
     }
 }

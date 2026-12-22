@@ -164,3 +164,7 @@ Released at the project owner's decision **before** live validation of the integ
 ## 1.1.0
 
 Advertising analytics at the project owner's request: organic and paid results per platform. Six new integrations, all *Experimental* until validated with a real ad account.
+
+## 1.1.1
+
+Joomla update server, a separate security review of the advertising code with its findings fixed, the Joomla 5 → 6 upgrade repeated, and the press release rewritten for organic and paid analytics.

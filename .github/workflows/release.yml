@@ -3,7 +3,7 @@
 # Run it from the Actions tab ("Release" → "Run workflow") on main, or push a tag v<version>.
 # The version comes from src/pkg_smanlaytics.xml. The release notes come from
 # docs/releases/<version>.md, which must exist. Versions with a suffix (1.1.0-rc1) are published
-# as pre-releases. The release title is pkg_smanlaytics-<version>. If the release already exists,
+# as pre-releases. Each release also gets update.xml, which Joomla sites read to find updates. The release title is pkg_smanlaytics-<version>. If the release already exists,
 # only its title is brought in line; its files and notes are never touched.
 # To rename an older release, run it with the "version" field set (for example 1.0.0): that run only
 # sets the title of the existing release v<version> and never builds or publishes anything.
@@ -106,6 +106,13 @@ jobs:
           cp pkg_smanlaytics.zip "pkg_smanlaytics-${{ steps.version.outputs.version }}.zip"
           sha256sum "pkg_smanlaytics-${{ steps.version.outputs.version }}.zip" > "pkg_smanlaytics-${{ steps.version.outputs.version }}.zip.sha256"
           cat "pkg_smanlaytics-${{ steps.version.outputs.version }}.zip.sha256"
+          cd ..
+          # Joomla's updater reads this file from the latest release.
+          release="https://github.com/${GITHUB_REPOSITORY}/releases"
+          php build/update-xml.php "dist/pkg_smanlaytics-${{ steps.version.outputs.version }}.zip" \
+            "${release}/download/v${{ steps.version.outputs.version }}/pkg_smanlaytics-${{ steps.version.outputs.version }}.zip" \
+            "${release}/tag/v${{ steps.version.outputs.version }}"
+          cat dist/update.xml
 
       - name: Check the package
         if: inputs.version == '' && steps.existing.outputs.exists == 'false'
@@ -124,6 +131,7 @@ jobs:
           gh release create "v${version}" \
             "dist/pkg_smanlaytics-${version}.zip" \
             "dist/pkg_smanlaytics-${version}.zip.sha256" \
+            dist/update.xml \
             --target "${GITHUB_SHA}" \
             --title "pkg_smanlaytics-${version}" \
             --notes-file "docs/releases/${version}.md" \

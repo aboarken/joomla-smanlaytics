@@ -39,6 +39,11 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  */
 final class PinterestadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
 {
+    /**
+     * Stops reading a list of ad accounts if the platform never ends it.
+     */
+    private const MAX_PAGES = 100;
+
     private const API = 'https://api.pinterest.com/v5';
 
     /**
@@ -148,8 +153,10 @@ final class PinterestadsProvider extends AbstractOAuth2Provider implements Analy
     {
         $accounts = [];
         $bookmark = null;
+        $pages    = 0;
 
         do {
+            $last = $bookmark;
             $data = $this->get($token, '/ad_accounts', ['page_size' => 250] + ($bookmark !== null ? ['bookmark' => $bookmark] : []));
 
             foreach ($data['items'] ?? [] as $row) {
@@ -170,7 +177,7 @@ final class PinterestadsProvider extends AbstractOAuth2Provider implements Analy
             }
 
             $bookmark = $this->bookmark($data);
-        } while ($bookmark !== null);
+        } while ($bookmark !== null && $bookmark !== $last && ++$pages < self::MAX_PAGES);
 
         return $accounts;
     }

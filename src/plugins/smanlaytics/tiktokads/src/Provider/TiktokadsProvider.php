@@ -136,7 +136,14 @@ final class TiktokadsProvider extends AbstractOAuth2Provider implements Analytic
         $parts = parse_url($url);
         $host  = strtolower((string) ($parts['host'] ?? ''));
 
-        if (($parts['scheme'] ?? '') !== 'https' || ($host !== 'tiktok.com' && !str_ends_with($host, '.tiktok.com')) || isset($parts['user'])) {
+        // Plain host names only: parse_url() keeps characters such as "\" in the host, which browsers read as "/".
+        if (
+            ($parts['scheme'] ?? '') !== 'https'
+            || !preg_match('/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*tiktok\.com$/D', $host)
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || isset($parts['port'])
+        ) {
             throw new ApiException('The advertiser authorization URL is missing or is not a TikTok address.', ApiException::PERMANENT);
         }
 

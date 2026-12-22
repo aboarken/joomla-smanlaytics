@@ -42,6 +42,11 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  */
 final class GoogleadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
 {
+    /**
+     * Stops reading a list of ad accounts if the platform never ends it.
+     */
+    private const MAX_PAGES = 100;
+
     private const API      = 'https://googleads.googleapis.com/v26';
     private const REVOKE   = 'https://oauth2.googleapis.com/revoke';
     private const USERINFO = 'https://openidconnect.googleapis.com/v1/userinfo';
@@ -165,9 +170,11 @@ final class GoogleadsProvider extends AbstractOAuth2Provider implements Analytic
                 }
 
                 // All levels below the manager are returned at once.
-                $page = null;
+                $page  = null;
+                $pages = 0;
 
                 do {
+                    $last = $page;
                     $data = $this->search($token, $id, $id, 'SELECT customer_client.id, customer_client.descriptive_name, '
                         . 'customer_client.currency_code, customer_client.time_zone, customer_client.manager, '
                         . 'customer_client.test_account, customer_client.status '
@@ -178,7 +185,7 @@ final class GoogleadsProvider extends AbstractOAuth2Provider implements Analytic
                     }
 
                     $page = $data['nextPageToken'] ?? null;
-                } while (\is_string($page) && $page !== '');
+                } while (\is_string($page) && $page !== '' && $page !== $last && ++$pages < self::MAX_PAGES);
             } catch (ApiException $e) {
                 // One closed or inaccessible account must not hide the others.
                 if (!\in_array($e->category, [ApiException::PERMISSION, ApiException::PERMANENT], true)) {

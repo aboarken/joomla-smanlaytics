@@ -2,6 +2,15 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.1 – updates through Joomla, security review of the ads code
+- **Update server**: new versions appear under *System → Update → Extensions*. Every release carries `update.xml` with the SHA-256 and SHA-512 checksums, which Joomla checks before installing.
+- Security: the TikTok (Ads) authorization URL accepts plain TikTok host names only. An address with a backslash passed the check and could send administrators to another site with a valid sign-in state. It could only be entered by users with the permission to manage credentials.
+- Log and error texts: `auth_code` and tokens quoted in prose are also removed.
+- X (Ads): daily figures are read and stored in steps of 7 days, with constant memory use; an interrupted job continues where it stopped.
+- Synchronisation jobs that crash repeatedly are failed after *Maximum Retry Attempts*.
+- The printed advertising report no longer says "Organic data only".
+- Lists of ad accounts are read up to a fixed number of pages.
+
 ## 1.1.0 – organic and paid analytics side by side
 - Six advertising integrations: YouTube (Google Ads), Facebook/Instagram/Threads (Meta Ads), LinkedIn, TikTok, Pinterest and X. All *Experimental*.
 - New screen **Organic and Paid**: free and paid results per platform, spend per currency, click rate, cost per click and per 1,000 impressions, ad accounts and campaigns. New report type *Advertising*.

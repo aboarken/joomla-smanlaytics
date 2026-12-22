@@ -19,6 +19,7 @@ use Joomla\CMS\Session\Session;
 use Joomla\CMS\Toolbar\ToolbarHelper;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\FilterState;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AdvertisingService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsFilter;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\ReportBuilder;
 use Smanlaytics\Component\Smanlaytics\Administrator\View\AbstractHtmlView;
@@ -105,6 +106,12 @@ class HtmlView extends AbstractHtmlView
             $config,
             $app instanceof CMSApplication ? FilterState::timezone($app) : new \DateTimeZone('UTC')
         );
+
+        // This report always shows paid figures; its heading must say so.
+        if ((string) $this->item->report_type === 'advertising') {
+            $this->filter = AdvertisingService::withPaid($this->filter);
+        }
+
         $this->sections    = (new ReportBuilder($analytics))->build((string) $this->item->report_type, $this->filter);
         $this->exportToken = Session::getFormToken();
 

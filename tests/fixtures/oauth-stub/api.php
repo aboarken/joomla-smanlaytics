@@ -23,6 +23,12 @@ $failure = stub_state(function (array &$s) use ($op) {
 
     foreach ($s['fail'] ?? [] as $i => $f) {
         if ($f['op'] === $op) {
+            if (($f['after'] ?? 0) > 0) {
+                $s['fail'][$i]['after']--;
+
+                return null;
+            }
+
             unset($s['fail'][$i]);
             $s['fail'] = array_values($s['fail']);
 

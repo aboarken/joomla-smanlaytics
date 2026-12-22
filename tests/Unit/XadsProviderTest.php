@@ -120,6 +120,30 @@ final class XadsProviderTest extends TestCase
         $this->assertCount(3, $this->transport->requests);
     }
 
+    public function testAnEndlessAccountListStops(): void
+    {
+        $this->transport->respondWith(static fn (): array => [200, '{"next_cursor":"same","data":[{"id":"a1","name":"A"}]}']);
+        $this->provider->discoverAccounts($this->app(), new TokenSet('t'));
+
+        $this->assertLessThan(10, \count($this->transport->requests));
+    }
+
+    public function testActiveCampaignsAreReadOnceForAllCampaignTotals(): void
+    {
+        $day = gmdate('Y-m-d', time() - 3 * 86400);
+        $this->transport->respondWith(static fn (string $method, string $url): array => [200, match (true) {
+            str_contains($url, 'active_entities') => '{"data":[{"entity_id":"c1","activity_start_time":"' . $day . 'T10:00:00Z",'
+                . '"activity_end_time":"' . $day . 'T12:00:00Z","placements":["ALL_ON_TWITTER"]}]}',
+            default => self::stats('c1', ['impressions' => [5]]),
+        }]);
+        $first = $this->provider->fetchPostMetrics($this->app(), $this->account(), ['c1']);
+        $this->provider->fetchPostMetrics($this->app(), $this->account(), ['c2']);
+
+        $this->assertSame(20.0, $first[0]->values['core.impressions']);
+        $this->assertCount(1, array_filter($this->transport->requests, static fn (array $r): bool => str_contains($r['url'], 'active_entities')));
+        $this->assertSame(7, $this->provider->getCapabilities()->maxRangeDays);
+    }
+
     public function testMixedCurrenciesLeaveSpendOut(): void
     {
         $this->transport->respondWith(static fn (string $method, string $url): array => [200, match (true) {

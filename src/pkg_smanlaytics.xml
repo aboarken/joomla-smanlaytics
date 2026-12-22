@@ -9,7 +9,7 @@
 	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
 	<packager>Smanlaytics Project</packager>
 	<packagerurl>https://github.com/aboarken/joomla-smanlaytics</packagerurl>
-	<version>1.1.0</version>
+	<version>1.1.1</version>
 	<description>PKG_SMANLAYTICS_XML_DESCRIPTION</description>
 	<scriptfile>script.php</scriptfile>
 	<blockChildUninstall>true</blockChildUninstall>
@@ -32,6 +32,9 @@
 		<file type="plugin" id="pinterestads" group="smanlaytics">plg_smanlaytics_pinterestads.zip</file>
 		<file type="plugin" id="xads" group="smanlaytics">plg_smanlaytics_xads.zip</file>
 	</files>
+	<updateservers>
+		<server type="extension" priority="1" name="Social Media Analytics">https://github.com/aboarken/joomla-smanlaytics/releases/latest/download/update.xml</server>
+	</updateservers>
 	<languages folder="language">
 		<language tag="en-GB">en-GB/pkg_smanlaytics.sys.ini</language>
 	</languages>

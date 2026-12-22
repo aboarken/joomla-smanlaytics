@@ -515,3 +515,40 @@ No platform offers a sandbox that answers without a registered app and a sign-in
 - **Pinterest** (`api-sandbox.pinterest.com`): recognises every call of the ads integration. Organic daily analytics answer "This endpoint does not support sandbox requests"; Pin analytics are marked as unavailable in Pinterest's API description.
 - **TikTok for Business** (`sandbox-ads.tiktok.com`): recognises the calls of the ads integration that were tried (user, advertiser, campaigns, report).
 - **X Ads** (`ads-api-sandbox.x.com`): documented, but not reachable from the test environment.
+
+## 1.1.1: update server and security review of the ads code, 2026-12-22
+
+### Security review
+
+The code added between 1.0.2 and 1.1.0 was reviewed separately from its development, by an AI reviewer that did not write it. No high-severity finding, two medium, three low; all fixed.
+
+| Severity | Finding | Fix | Test |
+|---|---|---|---|
+| Medium | TikTok (Ads): an authorization URL with a backslash in the host passed the check and led to another site, with a valid sign-in state. Needs the permission to manage credentials | Plain TikTok host names only, no port or user name | Unit |
+| Medium | X (Ads): requests and memory grew with the number of campaigns, and a rate limit discarded all progress. Jobs that crash were restarted without limit | Steps of 7 days, resuming, constant memory; crashed jobs count as attempts | Unit, `sync-flow.cjs` (with the test platform) |
+| Low | Printed advertising report said "Organic data only" | Heading follows the report | `ads-flow.cjs` |
+| Low | Four account lists were read without a page limit | Limit of 100 pages, stop on a repeated cursor | Unit (X) |
+| Low | `auth_code` in JSON and tokens quoted in prose were not removed from texts | Patterns added | Unit |
+
+### Updating through Joomla
+
+A build marked 1.1.0 with its update address on a local HTTPS server was updated on *System → Update → Extensions*, on Joomla 6.2.2 (PHP 8.3) and Joomla 5.4.12 (PHP 8.1):
+
+- Joomla finds 1.1.1 and shows it with its release link.
+- A changed package is refused ("The checksum verification failed"), and 1.1.0 stays installed.
+- The correct package is installed, and the update address changes to the one of 1.1.1.
+
+### Regression
+
+| Test | Result |
+|---|---|
+| All 8 browser suites on Joomla 6.2.2 (PHP 8.3) with MySQL and with PostgreSQL | Pass, no PHP messages |
+| All 8 browser suites on Joomla 5.4.12: PHP 8.1 with MySQL, and PostgreSQL | Pass, no PHP messages |
+| Joomla 5.4 → 6.2.2 with 1.1.1 installed: all 12 tables, the extension records and the update address identical before and after; then all 8 browser suites on the upgraded site | Pass, no PHP messages |
+| Update 1.0.2 → 1.1.1 on MySQL and PostgreSQL: data kept, same schema as a fresh install | Pass |
+| Uninstall on MySQL and PostgreSQL: no tables, records, tasks, update address or files left | Pass |
+| Unit tests (225), PHPCS, PHPStan against Joomla 5 and 6 and for PHP 8.5 | Pass |
+
+The analytics suite first failed on two sites because several sites were tested at once and shared one test OAuth server, which another site had reset. It passed when the sites took turns.
+
+Not repeated for 1.1.1: MariaDB, PHP 8.4 and the browser suites on PHP 8.5 (last run with 1.1.0). **Real accounts: not tested.**
