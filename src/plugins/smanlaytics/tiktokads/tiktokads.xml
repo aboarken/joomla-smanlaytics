@@ -6,7 +6,7 @@
 	<copyright>(C) 2026 Smanlaytics Project</copyright>
 	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
 	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
-	<version>1.1.0</version>
+	<version>1.1.1</version>
 	<description>PLG_SMANLAYTICS_TIKTOKADS_XML_DESCRIPTION</description>
 	<namespace path="src">Smanlaytics\Plugin\Smanlaytics\Tiktokads</namespace>
 	<files>

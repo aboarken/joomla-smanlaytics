@@ -1,6 +1,6 @@
 # Administrator Guide
 
-This guide covers version 1.0.0. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
+This guide covers version 1.1.1. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
 
 ## Installation
 
@@ -8,7 +8,9 @@ This guide covers version 1.0.0. All platform integrations are still *Experiment
 2. The package runs on **Joomla 5.3 or later and Joomla 6**, with **PHP 8.1 or later** (Joomla 6 itself needs PHP 8.3). The installer stops with a message on older Joomla or PHP versions.
 3. Installing an older version over a newer one is refused.
 
-Re-uploading the same or a newer package updates the extension. Your settings and stored data are kept.
+**Updates.** From version 1.1.1 on, Joomla finds new versions itself: open **System → Update → Extensions**, choose **Check for Updates**, select *Social Media Analytics* and choose **Update**. Joomla reads the version information and the package from the project's GitHub releases, so the server must be able to reach `github.com` and GitHub's download servers (`*.githubusercontent.com`) over HTTPS. The package is checked against its published checksum before it is installed. Sites with 1.1.0 or older need one last manual update.
+
+Re-uploading the same or a newer package also updates the extension. Your settings and stored data are kept.
 
 ## Uninstallation
 

@@ -29,6 +29,8 @@ final class LogSanitizerTest extends TestCase
             'json secret'      => ['{"client_secret": "abc-secret"}', 'abc-secret'],
             'jwt'              => ['id token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl here', 'eyJhbGciOiJIUzI1NiJ9'],
             'own ciphertext'   => ['value smv1.0a1b2c3d.QUJDREVGR0hJSktMTU5PUA== end', 'QUJDREVGR0hJSktMTU5PUA=='],
+            'json auth_code'   => ['{"auth_code":"abcdef123"}', 'abcdef123'],
+            'token in prose'   => ['Malformed access token EAABsbCS1iHgBAKz0ZCexample', 'EAABsbCS1iHgBAKz0ZCexample'],
             'refresh in text'  => ['refresh_token: "1//0gSecretRefresh"', '1//0gSecretRefresh'],
         ];
     }

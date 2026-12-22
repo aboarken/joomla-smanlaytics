@@ -4,7 +4,7 @@ Social Media Analytics brings the statistics of your social media accounts and t
 
 It uses only each platform's **official API**, with access you grant through the platform's own sign-in. It never scrapes websites, and it never shows sample or estimated figures: a figure a platform doesn't provide is shown as "not available", not as 0.
 
-> **Status: 1.1.0.** The extension itself (accounts, synchronisation, dashboards, reports, exports, security) is complete and tested on Joomla 5.4 and Joomla 6.2 with MySQL 8.0, MariaDB 10.11 and 11.4, and PostgreSQL 16, including upgrading Joomla itself from 5 to 6 (see [docs/testing-report.md](docs/testing-report.md)).
+> **Status: 1.1.1.** The extension itself (accounts, synchronisation, dashboards, reports, exports, security) is complete and tested on Joomla 5.4 and Joomla 6.2 with MySQL 8.0, MariaDB 10.11 and 11.4, and PostgreSQL 16, including upgrading Joomla itself from 5 to 6 (see [docs/testing-report.md](docs/testing-report.md)).
 >
 > **The platform integrations (eight organic, seven advertising) are still labelled _Experimental_.** They follow each platform's official documentation, are tested against its documented response formats, and every API call has been sent to the live platform APIs with invalid credentials (every endpoint exists, errors are handled; see [docs/live-probe/](docs/live-probe/)). None has yet been run with a real account, so the first live connection of a platform may need a fix. Before relying on the figures, run **Logs and Diagnostics → Validate Integration** and compare them with the platform's own analytics; step-by-step guides are in [docs/validation/](docs/validation/).
 
@@ -162,7 +162,7 @@ Even so, each platform defines metrics such as "engagement" in its own way, so c
 2. In the Joomla administrator, go to **System → Install → Extensions** and upload the zip.
 3. Open **Components → Social Media Analytics** and follow the setup checklist on the Overview.
 
-- **Updating:** upload the newer zip the same way. Settings and collected data are kept. Installing an older version over a newer one is refused.
+- **Updating:** from version 1.1.1 on, Joomla shows new versions under **System → Update → Extensions** (use **Check for Updates** to look right away). Older versions need one last manual update: upload the newer zip as above. Settings and collected data are kept. Installing an older version over a newer one is refused.
 - **Upgrading Joomla from 5 to 6:** tested with the extension installed; its data and settings are kept. Install the latest extension version first, and back up the site, as for any Joomla upgrade.
 - **Uninstalling:** uninstall **Social Media Analytics Package** in **System → Manage → Extensions**. This removes the component, its plugins, its scheduled tasks and all its tables, **including the collected history and stored credentials**.
 

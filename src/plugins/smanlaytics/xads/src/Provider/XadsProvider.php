@@ -42,6 +42,11 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  */
 final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
 {
+    /**
+     * Stops reading a list of ad accounts if the platform never ends it.
+     */
+    private const MAX_PAGES = 100;
+
     private const ADS = 'https://ads-api.x.com/12';
     private const API = 'https://api.x.com/2';
 
@@ -73,6 +78,13 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
      */
     private ?array $accountList = null;
 
+    /**
+     * Active campaigns of the period read last.
+     *
+     * @var array{0: string, 1: array<string, list<string>>}|null
+     */
+    private ?array $activeList = null;
+
     public function getKey(): string
     {
         return 'xads';
@@ -95,7 +107,8 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
             true,
             'https://docs.x.com/x-ads-api/introduction',
             true,
-            refetchDays: 14
+            refetchDays: 14,
+            maxRangeDays: self::WINDOW_DAYS
         );
     }
 
@@ -208,9 +221,10 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
     {
         $totals = [];
 
-        foreach ($this->campaignDays($account, $range->startDate(), $range->endDate()) as [, $date, $key, $value]) {
+        $add = static function (string $id, string $date, string $key, float $value) use (&$totals): void {
             $totals[$date][$key] = ($totals[$date][$key] ?? 0.0) + $value;
-        }
+        };
+        $this->campaignDays($account, $range->startDate(), $range->endDate(), $add);
 
         ksort($totals);
         $fields = array_combine(array_column(self::METRICS, 0), array_keys(self::METRICS));
@@ -265,11 +279,12 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
         $totals = array_fill_keys(array_map('strval', $externalIds), array_fill_keys($keys, 0.0));
         $start  = $today->modify('-' . self::CAMPAIGN_DAYS . ' days')->format('Y-m-d');
 
-        foreach ($this->campaignDays($account, $start, $today->modify('-1 day')->format('Y-m-d'), $externalIds) as [$id, , $key, $value]) {
+        $add = static function (string $id, string $date, string $key, float $value) use (&$totals): void {
             if (isset($totals[$id])) {
                 $totals[$id][$key] += $value;
             }
-        }
+        };
+        $this->campaignDays($account, $start, $today->modify('-1 day')->format('Y-m-d'), $add, $externalIds);
 
         $result = [];
 
@@ -286,19 +301,18 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
     }
 
     /**
-     * Daily figures of every campaign that was active between two days (inclusive).
+     * Reads the daily figures of every campaign that was active between two days (inclusive). Each value
+     * is handed over as it arrives, because large accounts have too many to hold in memory.
      *
-     * @param   list<string>|null  $only  Campaign IDs, or null for all.
-     *
-     * @return  list<array{0: string, 1: string, 2: string, 3: float}>  [campaign ID, date, metric key, value]
+     * @param   callable(string, string, string, float): void  $add   Gets campaign ID, date, metric key and value.
+     * @param   list<string>|null                              $only  Campaign IDs, or null for all.
      */
-    private function campaignDays(AccountContext $account, string $from, string $to, ?array $only = null): array
+    private function campaignDays(AccountContext $account, string $from, string $to, callable $add, ?array $only = null): void
     {
         // X applies today's UTC offset to all days, also across a change of daylight-saving time.
         $offset = new \DateTimeZone((new \DateTimeImmutable('now', $this->timezone($account)))->format('P'));
         $start  = new \DateTimeImmutable($from . ' 00:00:00', $offset);
         $stop   = (new \DateTimeImmutable($to . ' 00:00:00', $offset))->modify('+1 day');
-        $rows   = [];
 
         foreach ($this->activeCampaigns($account, $start, $stop) as $placement => $ids) {
             $ids = $only === null ? $ids : array_values(array_intersect($ids, $only));
@@ -317,24 +331,19 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
                     ]);
 
                     foreach ($data['data'] ?? [] as $entity) {
-                        array_push($rows, ...$this->entityDays($account, $entity, $day));
+                        $this->entityDays($account, $entity, $day, $add);
                     }
                 }
             }
         }
-
-        return $rows;
     }
 
     /**
-     * @param   array<string, mixed>  $entity  One element of "data"; each metric holds one value per day, or null.
-     *
-     * @return  list<array{0: string, 1: string, 2: string, 3: float}>
+     * @param   array<string, mixed>                           $entity  One element of "data"; each metric holds one value per day, or null.
+     * @param   callable(string, string, string, float): void  $add
      */
-    private function entityDays(AccountContext $account, array $entity, \DateTimeImmutable $first): array
+    private function entityDays(AccountContext $account, array $entity, \DateTimeImmutable $first, callable $add): void
     {
-        $rows = [];
-
         foreach ($entity['id_data'] ?? [] as $segment) {
             foreach (self::METRICS as $field => [$key, $divisor]) {
                 if ($key === 'ads.spend' && !empty($account->params['mixed_currencies'])) {
@@ -343,14 +352,12 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
 
                 foreach ($segment['metrics'][$field] ?? [] as $i => $value) {
                     if (is_numeric($value)) {
-                        $date   = $first->modify('+' . (int) $i . ' days')->format('Y-m-d');
-                        $rows[] = [(string) ($entity['id'] ?? ''), $date, $key, (float) $value / $divisor];
+                        $date = $first->modify('+' . (int) $i . ' days')->format('Y-m-d');
+                        $add((string) ($entity['id'] ?? ''), $date, $key, (float) $value / $divisor);
                     }
                 }
             }
         }
-
-        return $rows;
     }
 
     /**
@@ -361,7 +368,15 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
      */
     private function activeCampaigns(AccountContext $account, \DateTimeImmutable $start, \DateTimeImmutable $stop): array
     {
-        $now    = new \DateTimeImmutable(gmdate('Y-m-d H:00:00'), new \DateTimeZone('UTC'));
+        $now = new \DateTimeImmutable(gmdate('Y-m-d H:00:00'), new \DateTimeZone('UTC'));
+        $key = hash('sha256', $account->token->accessToken)
+            . implode('|', [$account->externalId, $this->utc($start), $this->utc($stop), $this->utc($now)]);
+
+        // Campaign totals are read in several calls for the same days.
+        if ($this->activeList !== null && $this->activeList[0] === $key) {
+            return $this->activeList[1];
+        }
+
         $active = [];
 
         for ($from = $start; $from < $now; $from = $to) {
@@ -387,7 +402,9 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
             }
         }
 
-        return array_map(static fn (array $ids): array => array_map('strval', array_keys($ids)), $active);
+        $this->activeList = [$key, array_map(static fn (array $ids): array => array_map('strval', array_keys($ids)), $active)];
+
+        return $this->activeList[1];
     }
 
     /**
@@ -416,12 +433,14 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
     {
         $rows   = [];
         $cursor = null;
+        $pages  = 0;
 
         do {
+            $last   = $cursor;
             $data   = $this->ads($token, $path, $query + ['count' => 1000] + ($cursor !== null ? ['cursor' => $cursor] : []));
             $rows   = array_merge($rows, array_values($data['data'] ?? []));
             $cursor = $data['next_cursor'] ?? null;
-        } while (\is_string($cursor) && $cursor !== '');
+        } while (\is_string($cursor) && $cursor !== '' && $cursor !== $last && ++$pages < self::MAX_PAGES);
 
         return $rows;
     }

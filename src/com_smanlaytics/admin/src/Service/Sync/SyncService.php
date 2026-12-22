@@ -313,7 +313,7 @@ final class SyncService
 
         $items    = 0;
         $warnings = [];
-        $steps    = $this->steps($provider, $app, $context, $accountId, $now);
+        $steps    = $this->steps($provider, $app, $context, $accountId, $now, (string) $job->created);
 
         foreach ($steps as $name => $step) {
             try {
@@ -358,11 +358,13 @@ final class SyncService
         AppCredentials $app,
         AccountContext $context,
         int $accountId,
-        \DateTimeImmutable $now
+        \DateTimeImmutable $now,
+        string $jobCreated
     ): array {
         $timezone = $this->reportingTimezone($provider, $context);
         $today    = $now->setTimezone($timezone)->setTime(0, 0);
         $range    = $this->metricRange($provider, $accountId, $today);
+        $stepDays = $provider instanceof ProviderInterface ? $provider->getCapabilities()->maxRangeDays : 0;
 
         $audienceRange = new DateRange($today->modify('-' . self::AUDIENCE_DAYS . ' days'), $today->modify('-1 day'));
 
@@ -370,9 +372,16 @@ final class SyncService
             'snapshot'     => fn (): int => $this->store->saveDailyMetrics($accountId, $provider->fetchAccountSnapshot($app, $context), $now),
             'metrics'      => fn (): int => $range === null
                 ? 0
-                : $this->store->saveDailyMetrics($accountId, $provider->fetchAccountMetrics($app, $context, $range), $now),
+                : $this->syncDailyMetrics($provider, $app, $context, $accountId, $range, $stepDays, $now, $jobCreated),
             'posts'        => fn (): int => $this->syncPosts($provider, $app, $context, $accountId),
-            'post_metrics' => fn (): int => $this->syncPostMetrics($provider, $app, $context, $accountId, $today),
+            'post_metrics' => fn (): int => $this->syncPostMetrics(
+                $provider,
+                $app,
+                $context,
+                $accountId,
+                $today,
+                $stepDays > 0 ? $jobCreated : null
+            ),
             'audience'     => fn (): int => $this->store->saveAudience(
                 $accountId,
                 $provider->fetchAudience($app, $context, $audienceRange),
@@ -407,6 +416,41 @@ final class SyncService
         return $start <= $end ? new DateRange($start, $end) : null;
     }
 
+    /**
+     * Stores daily figures, in steps of $stepDays if the platform needs many requests. A job that was
+     * interrupted (rate limit, crash) skips the days it has already stored.
+     */
+    private function syncDailyMetrics(
+        AnalyticsProviderInterface $provider,
+        AppCredentials $app,
+        AccountContext $context,
+        int $accountId,
+        DateRange $range,
+        int $stepDays,
+        \DateTimeImmutable $now,
+        string $jobCreated
+    ): int {
+        if ($stepDays < 1) {
+            return $this->store->saveDailyMetrics($accountId, $provider->fetchAccountMetrics($app, $context, $range), $now);
+        }
+
+        $start = $range->start;
+        $done  = $this->store->lastMetricDate($accountId, $jobCreated);
+        $saved = 0;
+
+        if ($done !== null) {
+            $start = max($start, (new \DateTimeImmutable($done, $start->getTimezone()))->modify('+1 day'));
+        }
+
+        while ($start <= $range->end) {
+            $end    = min($start->modify('+' . ($stepDays - 1) . ' days'), $range->end);
+            $saved += $this->store->saveDailyMetrics($accountId, $provider->fetchAccountMetrics($app, $context, new DateRange($start, $end)), $now);
+            $start  = $end->modify('+1 day');
+        }
+
+        return $saved;
+    }
+
     private function syncPosts(AnalyticsProviderInterface $provider, AppCredentials $app, AccountContext $context, int $accountId): int
     {
         $cursor = null;
@@ -433,10 +477,11 @@ final class SyncService
         AppCredentials $app,
         AccountContext $context,
         int $accountId,
-        \DateTimeImmutable $today
+        \DateTimeImmutable $today,
+        ?string $notSince = null
     ): int {
         $days  = max(1, (int) $this->params->get('initial_backfill_days', 90));
-        $posts = $this->store->postsPublishedSince($accountId, $today->modify('-' . $days . ' days'), self::MAX_METRIC_POSTS);
+        $posts = $this->store->postsPublishedSince($accountId, $today->modify('-' . $days . ' days'), self::MAX_METRIC_POSTS, $notSince);
         $saved = 0;
 
         foreach (array_chunk(array_keys($posts), self::METRIC_CHUNK) as $chunk) {
@@ -582,7 +627,27 @@ final class SyncService
         $queued  = self::STATUS_QUEUED;
         $before  = $this->sql($this->now()->modify('-' . self::STALE_SECONDS . ' seconds'));
         $now     = $this->sql($this->now());
-        $query   = $this->db->createQuery()
+        $last    = max(1, (int) $this->params->get('max_attempts', 5)) - 1;
+
+        // A job that keeps crashing must not start again for ever.
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName(['id', 'account_id']))
+            ->from($this->db->quoteName('#__smanlaytics_sync_jobs'))
+            ->where($this->db->quoteName('status') . ' = :running')
+            ->where($this->db->quoteName('started_at') . ' < :before')
+            ->where($this->db->quoteName('attempts') . ' >= :last')
+            ->bind(':running', $running)
+            ->bind(':before', $before)
+            ->bind(':last', $last, ParameterType::INTEGER);
+
+        foreach ($this->db->setQuery($query)->loadObjectList() as $job) {
+            $message = 'The synchronisation stopped unexpectedly several times. See the PHP error log of the server.';
+            $this->finish((int) $job->id, self::STATUS_FAILED, 0, 'interrupted', $message);
+            $this->markAccount((int) $job->account_id, $this->now(), false, 'interrupted', $message);
+            $this->logger->log('error', $message, [], (int) $job->account_id, '', (int) $job->id);
+        }
+
+        $query = $this->db->createQuery()
             ->update($this->db->quoteName('#__smanlaytics_sync_jobs'))
             ->set($this->db->quoteName('status') . ' = :queued')
             ->set($this->db->quoteName('attempts') . ' = ' . $this->db->quoteName('attempts') . ' + 1')

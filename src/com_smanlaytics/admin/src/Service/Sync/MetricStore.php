@@ -143,9 +143,11 @@ final class MetricStore
      * Posts whose metrics should be refreshed: published on or after $since, newest first. Ad campaigns
      * are always included, because they keep running long after their start.
      *
+     * @param   string|null  $notSince  Leave out posts whose metrics were stored at or after this time (UTC).
+     *
      * @return  array<string, int>  External ID => local post ID
      */
-    public function postsPublishedSince(int $accountId, \DateTimeImmutable $since, int $limit): array
+    public function postsPublishedSince(int $accountId, \DateTimeImmutable $since, int $limit, ?string $notSince = null): array
     {
         $sinceSql = $since->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
         $query    = $this->db->createQuery()
@@ -160,6 +162,11 @@ final class MetricStore
             ->bind(':account', $accountId, ParameterType::INTEGER)
             ->bind(':since', $sinceSql)
             ->setLimit($limit);
+
+        if ($notSince !== null) {
+            $stamp = $this->db->quoteName('last_metrics_at');
+            $query->where('(' . $stamp . ' IS NULL OR ' . $stamp . ' < :fetched)')->bind(':fetched', $notSince);
+        }
 
         $map = [];
 
@@ -295,8 +302,10 @@ final class MetricStore
 
     /**
      * Latest date with a stored daily (non-gauge) value for the account, or null.
+     *
+     * @param   string|null  $fetchedSince  Only values stored at or after this time (UTC).
      */
-    public function lastMetricDate(int $accountId): ?string
+    public function lastMetricDate(int $accountId, ?string $fetchedSince = null): ?string
     {
         $gauge = 'gauge';
         $query = $this->db->createQuery()
@@ -306,6 +315,10 @@ final class MetricStore
             ->where($this->db->quoteName('kind') . ' <> :gauge')
             ->bind(':account', $accountId, ParameterType::INTEGER)
             ->bind(':gauge', $gauge);
+
+        if ($fetchedSince !== null) {
+            $query->where($this->db->quoteName('fetched_at') . ' >= :fetched')->bind(':fetched', $fetchedSince);
+        }
 
         $date = $this->db->setQuery($query)->loadResult();
 

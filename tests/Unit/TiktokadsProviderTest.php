@@ -110,7 +110,9 @@ final class TiktokadsProviderTest extends TestCase
 
     public function testOtherAddressesAreRefused(): void
     {
-        foreach (['', 'http://business-api.tiktok.com/x', 'https://eviltiktok.com/', 'https://tiktok.com.evil.test/', 'https://a@business-api.tiktok.com/'] as $url) {
+        foreach (['', 'http://business-api.tiktok.com/x', 'https://eviltiktok.com/', 'https://tiktok.com.evil.test/', 'https://a@business-api.tiktok.com/',
+            'https://evil.test\\.tiktok.com/x', 'https://evil.test;.tiktok.com/', "https://evil.test\t.tiktok.com/", 'https://evil.test%2f.tiktok.com/',
+            'https://business-api.tiktok.com:8443/', 'https://evil.test\\@business-api.tiktok.com/'] as $url) {
             $this->assertSame(ApiException::PERMANENT, $this->category(
                 fn () => $this->provider->getAuthorizationUrl($this->app(['authorization_url' => $url]), 'S', 'C')
             ), $url);

@@ -120,6 +120,8 @@ const metric = (id, offset, key, value, origin) => sql(`INSERT INTO ${P}metrics_
     await page.goto(`${admin}?option=com_smanlaytics&view=report&layout=print&id=${id}`);
     const text = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
     assert.match(text, /USD 2 160 40,000 200 1\.00 %/);
+    assert.match(text, /Paid \(advertising\) data included\./);
+    assert.doesNotMatch(text, /Organic data only\./);
   });
   await check('No browser errors', async () => assert.deepEqual(errors, []));
 

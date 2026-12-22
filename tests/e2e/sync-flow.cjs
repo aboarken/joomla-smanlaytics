@@ -170,6 +170,50 @@ const utcDate = (offsetDays) => {
     assert.equal(lastJob()[0], 'done');
   });
 
+  await check('A job stopped by a rate limit continues where it stopped (platforms read in steps)', async () => {
+    const steps = 'tmp/smanlaytics-stub-steps';
+    execSync(`docker exec -u www-data ${process.env.CONTAINER} touch ${steps}`);
+    try {
+      const id = accountId();
+      const days = () => one(`SELECT COUNT(*) FROM ${P}smanlaytics_metrics_daily WHERE account_id = ${id} AND metric_key = 'core.impressions'`);
+      sql(`DELETE FROM ${P}smanlaytics_metrics_daily WHERE account_id = ${id}`);
+      await new Promise((r) => setTimeout(r, 1100));
+      const start = (await stub('op=stats')).api_calls.length;
+      const count = async (op) => (await stub('op=stats')).api_calls.slice(start).filter((c) => c === op).length;
+      await stub('op=fail&api=daily&status=429&retry_after=600&after=1');
+      await syncNow();
+      assert.equal(lastJob()[0], 'queued');
+      assert.equal(days(), '30', 'the first step was not kept');
+      releaseQueue();
+      await stub('op=fail&api=audience&status=429&retry_after=600');
+      await syncNow();
+      assert.equal(lastJob()[0], 'queued');
+      assert.equal(days(), '90');
+      assert.equal(await count('daily'), 4, 'stored days were read again');
+      releaseQueue();
+      await syncNow();
+      assert.equal(lastJob()[0], 'done');
+      assert.equal(await count('daily'), 4);
+      assert.equal(await count('postmetrics'), 1, 'stored post figures were read again');
+    } finally {
+      execSync(`docker exec ${process.env.CONTAINER} rm -f ${steps}`);
+    }
+  });
+
+  await check('A job that keeps crashing is failed instead of starting again for ever', async () => {
+    const id = accountId();
+    const job = one(`SELECT MAX(id) FROM ${P}smanlaytics_sync_jobs`);
+    const state = () => one(`SELECT status FROM ${P}smanlaytics_sync_jobs WHERE id = ${job}`);
+    const crash = (attempts) => sql(`UPDATE ${P}smanlaytics_sync_jobs SET status = 'running', attempts = ${attempts}, started_at = '2020-01-01 00:00:00' WHERE id = ${job}`);
+    crash(4);
+    await syncNow();
+    assert.equal(state(), 'failed');
+    assert.match(one(`SELECT last_error_message FROM ${P}smanlaytics_accounts WHERE id = ${id}`), /stopped unexpectedly/);
+    crash(0);
+    await syncNow();
+    assert.equal(state(), 'done');
+  });
+
   await check('Temporary failure: retried later with one attempt counted, then succeeds', async () => {
     await stub('op=fail&api=posts&status=503');
     await syncNow();

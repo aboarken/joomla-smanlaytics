@@ -41,6 +41,11 @@ final class LinkedinadsProvider extends AbstractOAuth2Provider implements Analyt
 {
     public const API_VERSION = '202611';
 
+    /**
+     * Stops reading a list of ad accounts if the platform never ends it.
+     */
+    private const MAX_PAGES = 100;
+
     private const REST = 'https://api.linkedin.com/rest';
 
     /**
@@ -125,8 +130,10 @@ final class LinkedinadsProvider extends AbstractOAuth2Provider implements Analyt
     {
         $accounts = [];
         $page     = '';
+        $pages    = 0;
 
         do {
+            $last = $page;
             $data = $this->rest($token, '/adAccounts?q=search&pageSize=1000' . $page);
 
             foreach ($data['elements'] ?? [] as $row) {
@@ -148,7 +155,7 @@ final class LinkedinadsProvider extends AbstractOAuth2Provider implements Analyt
             }
 
             $page = $this->nextPage($data);
-        } while ($page !== '');
+        } while ($page !== '' && $page !== $last && ++$pages < self::MAX_PAGES);
 
         return $accounts;
     }

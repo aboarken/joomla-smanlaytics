@@ -48,7 +48,17 @@ final class StubOAuthProvider extends AbstractOAuth2Provider implements Analytic
 
     public function getCapabilities(): Capabilities
     {
-        return new Capabilities(Capabilities::ORIGIN_ORGANIC, ['stats.read', 'profile.read'], true, true, self::BASE . '/');
+        // The test creates this file to switch to reading daily figures in steps.
+        $steps = JPATH_ROOT . '/tmp/smanlaytics-stub-steps';
+
+        return new Capabilities(
+            Capabilities::ORIGIN_ORGANIC,
+            ['stats.read', 'profile.read'],
+            true,
+            true,
+            self::BASE . '/',
+            maxRangeDays: is_file($steps) ? 30 : 0
+        );
     }
 
     public function getAllowedHosts(): array
