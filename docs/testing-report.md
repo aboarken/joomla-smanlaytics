@@ -551,4 +551,21 @@ A build marked 1.1.0 with its update address on a local HTTPS server was updated
 
 The analytics suite first failed on two sites because several sites were tested at once and shared one test OAuth server, which another site had reset. It passed when the sites took turns.
 
-Not repeated for 1.1.1: MariaDB, PHP 8.4 and the browser suites on PHP 8.5 (last run with 1.1.0). **Real accounts: not tested.**
+**Real accounts: not tested.**
+
+### MariaDB, PHP 8.4 and PHP 8.5
+
+Run with the published `pkg_smanlaytics-1.1.1.zip`. Each site passed all 8 browser suites (161 checks) with no PHP message in the server log (debug on, error reporting *Maximum*).
+
+| Joomla | PHP | Database |
+|---|---|---|
+| 6.2.2 | 8.3 | MariaDB 10.11 |
+| 6.2.2 | 8.4 | MariaDB 11.4 |
+| 6.2.2 | 8.5 | MariaDB 11.4 |
+| 6.2.2 | 8.4 | MySQL 8.0 |
+| 6.2.2 | 8.5 | MySQL 8.0 |
+| 6.2.2 | 8.4 | PostgreSQL 16 |
+| 6.2.2 | 8.5 | PostgreSQL 16 |
+| 5.4.12 | 8.2 | MariaDB 11.4 |
+
+The 225 unit tests and PHPStan with each version's rules also pass for PHP 8.4 and 8.5.
