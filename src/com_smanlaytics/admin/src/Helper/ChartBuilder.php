@@ -12,6 +12,7 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Helper;
 
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsService;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -74,10 +75,12 @@ final class ChartBuilder
      * @param   array{dates: list<string>, kind: string,
      *                series: array<string, array{label: string, provider: string, values: list<float|null>}>}  $series
      *
+     * @param   array<int, array{currency: string}>  $accounts  Needed for amounts of money, to name each line's currency.
+     *
      * @return  array{id: string, title: string, note?: string, spec: array<string, mixed>,
      *                 table: array{head: list<string>, rows: list<list<string>>}}
      */
-    public static function line(string $id, string $title, array $series, string $note = '', string $key = ''): array
+    public static function line(string $id, string $title, array $series, string $note = '', string $key = '', array $accounts = []): array
     {
         $labels   = array_map(static fn (string $d): string => HTMLHelper::_('date', $d, Text::_('DATE_FORMAT_LC4'), false), $series['dates']);
         $datasets = [];
@@ -87,6 +90,8 @@ final class ChartBuilder
         foreach ($series['series'] as $group => $s) {
             $isPlatform = $s['provider'] !== '' && $s['label'] === $s['provider'];
             $name       = $group === 'total' ? $title : ($isPlatform ? Presentation::platformLabel($s['provider']) : $s['label']);
+            $currency   = $accounts[(int) substr((string) $group, 1)]['currency'] ?? '';
+            $name      .= $group !== 'total' && !$isPlatform && $currency !== '' ? ' (' . $currency . ')' : '';
             $datasets[] = [
                 'label' => $name,
                 'slot'  => $group === 'total' ? 1 : Presentation::platformSlot($s['provider']),
@@ -96,7 +101,7 @@ final class ChartBuilder
         }
 
         // The table lists every series; the chart shows at most MAX_SERIES distinguishable lines.
-        $chartSets = self::fold($datasets, $series['kind']);
+        $chartSets = self::fold($datasets, $key !== '' && AnalyticsService::isMoney($key) ? 'ratio' : $series['kind']);
 
         // Several accounts of one platform share its colour; give them the slots in a fixed order
         // instead, so lines stay distinguishable. "Other" stays neutral.

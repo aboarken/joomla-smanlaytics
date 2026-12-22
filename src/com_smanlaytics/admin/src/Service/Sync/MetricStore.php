@@ -140,7 +140,8 @@ final class MetricStore
     }
 
     /**
-     * Posts whose metrics should be refreshed: published on or after $since, newest first.
+     * Posts whose metrics should be refreshed: published on or after $since, newest first. Ad campaigns
+     * are always included, because they keep running long after their start.
      *
      * @return  array<string, int>  External ID => local post ID
      */
@@ -151,7 +152,10 @@ final class MetricStore
             ->select($this->db->quoteName(['id', 'external_id']))
             ->from($this->db->quoteName('#__smanlaytics_posts'))
             ->where($this->db->quoteName('account_id') . ' = :account')
-            ->where($this->db->quoteName('published_at') . ' >= :since')
+            ->where(
+                '(' . $this->db->quoteName('published_at') . ' >= :since OR '
+                    . $this->db->quoteName('post_type') . ' = ' . $this->db->quote('campaign') . ')'
+            )
             ->order($this->db->quoteName('published_at') . ' DESC')
             ->bind(':account', $accountId, ParameterType::INTEGER)
             ->bind(':since', $sinceSql)

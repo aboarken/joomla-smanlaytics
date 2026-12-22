@@ -35,7 +35,7 @@ class HtmlView extends AbstractHtmlView
     protected AnalyticsFilter $filter;
 
     /**
-     * @var array<int, array{id: int, provider: string, name: string, timezone: string}>
+     * @var array<int, array{id: int, provider: string, name: string, timezone: string, currency: string}>
      */
     protected array $accounts = [];
 

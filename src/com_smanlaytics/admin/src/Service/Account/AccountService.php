@@ -577,6 +577,8 @@ final class AccountService
             'name'          => mb_substr($descriptor->name, 0, 255),
             'handle'        => mb_substr($descriptor->handle, 0, 255),
             'avatar_url'    => str_starts_with($descriptor->avatarUrl, 'https://') ? mb_substr($descriptor->avatarUrl, 0, 1024) : '',
+            'currency'      => preg_match('/^[A-Z]{3}$/', $descriptor->currency) ? $descriptor->currency : '',
+            'network'       => mb_substr($descriptor->network !== '' ? $descriptor->network : $provider, 0, 50),
             'modified'      => $now,
             'modified_by'   => $userId,
         ];

@@ -27,7 +27,7 @@ if (!pass) {
 }
 
 const views = [
-  'dashboard', 'accounts', 'platforms', 'analytics', 'posts',
+  'dashboard', 'accounts', 'platforms', 'analytics', 'ads', 'posts',
   'audience', 'reports', 'syncjobs', 'logs', 'diagnostics', 'connect',
 ];
 

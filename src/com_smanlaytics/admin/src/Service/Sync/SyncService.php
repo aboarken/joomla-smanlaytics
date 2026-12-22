@@ -17,6 +17,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderIn
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DateRange;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
@@ -376,7 +377,9 @@ final class SyncService
     private function metricRange(AnalyticsProviderInterface $provider, int $accountId, \DateTimeImmutable $today): ?DateRange
     {
         $backfill = max(1, (int) $this->params->get('initial_backfill_days', 90));
-        $trailing = max(0, (int) $this->params->get('sync_trailing_days', 3));
+        // Ad platforms revise conversions for weeks; their provider asks for a longer window.
+        $revised  = $provider instanceof ProviderInterface ? $provider->getCapabilities()->refetchDays : 0;
+        $trailing = max(0, (int) $this->params->get('sync_trailing_days', 3), $revised);
         $end      = $today->modify('-' . (1 + max(0, $provider->getDataLatencyDays())) . ' days');
         $earliest = $today->modify('-' . $backfill . ' days');
         $last     = $this->store->lastMetricDate($accountId);

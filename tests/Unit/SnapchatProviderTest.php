@@ -163,7 +163,7 @@ final class SnapchatProviderTest extends TestCase
         }
 
         $this->assertSame(1000.0, $byKey['core.impressions']);
-        $this->assertSame(12.5, $byKey['snapchat.spend']);
+        $this->assertSame(12.5, $byKey['ads.spend']);
         $this->assertSame(90.5, $byKey['snapchat.screen_time_seconds']);
         $this->assertSame(300.0, $byKey['core.video_views']);
     }
@@ -220,7 +220,7 @@ final class SnapchatProviderTest extends TestCase
         $metrics = $this->provider->fetchPostMetrics($this->app(), $this->account(), ['c-1']);
 
         $this->assertSame('LIFETIME', $this->query(0)['granularity']);
-        $this->assertSame(['core.impressions' => 50000.0, 'snapchat.swipes' => 900.0, 'snapchat.spend' => 250.0], $metrics[0]->values);
+        $this->assertSame(['core.impressions' => 50000.0, 'snapchat.swipes' => 900.0, 'ads.spend' => 250.0], $metrics[0]->values);
     }
 
     public function testErrorStatusInsideA200ResponseIsRaised(): void

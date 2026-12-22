@@ -6,7 +6,7 @@
 	<copyright>(C) 2026 Smanlaytics Project</copyright>
 	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
 	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
-	<version>1.0.2</version>
+	<version>1.1.0</version>
 	<description>COM_SMANLAYTICS_XML_DESCRIPTION</description>
 	<namespace path="src">Smanlaytics\Component\Smanlaytics</namespace>
 	<scriptfile>script.php</scriptfile>
@@ -43,6 +43,7 @@
 			<menu link="option=com_smanlaytics&amp;view=accounts" view="accounts" img="class:users">COM_SMANLAYTICS_SUBMENU_ACCOUNTS</menu>
 			<menu link="option=com_smanlaytics&amp;view=platforms" view="platforms" img="class:plug">COM_SMANLAYTICS_SUBMENU_PLATFORMS</menu>
 			<menu link="option=com_smanlaytics&amp;view=analytics" view="analytics" img="class:chart">COM_SMANLAYTICS_SUBMENU_ANALYTICS</menu>
+			<menu link="option=com_smanlaytics&amp;view=ads" view="ads" img="class:chart">COM_SMANLAYTICS_SUBMENU_ADS</menu>
 			<menu link="option=com_smanlaytics&amp;view=posts" view="posts" img="class:file">COM_SMANLAYTICS_SUBMENU_POSTS</menu>
 			<menu link="option=com_smanlaytics&amp;view=audience" view="audience" img="class:users">COM_SMANLAYTICS_SUBMENU_AUDIENCE</menu>
 			<menu link="option=com_smanlaytics&amp;view=reports" view="reports" img="class:list">COM_SMANLAYTICS_SUBMENU_REPORTS</menu>

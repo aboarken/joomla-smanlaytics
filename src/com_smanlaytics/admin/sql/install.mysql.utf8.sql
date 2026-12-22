@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS `#__smanlaytics_accounts` (
   `status` varchar(20) NOT NULL DEFAULT 'active',
   `state` tinyint NOT NULL DEFAULT 1,
   `timezone` varchar(64) NOT NULL DEFAULT 'UTC',
+  `currency` varchar(3) NOT NULL DEFAULT '',
+  `network` varchar(50) NOT NULL DEFAULT '',
   `sync_interval_minutes` int unsigned NOT NULL DEFAULT 360,
   `last_sync_at` datetime NULL DEFAULT NULL,
   `last_success_at` datetime NULL DEFAULT NULL,
