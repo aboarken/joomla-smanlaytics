@@ -487,6 +487,31 @@ Unit tests: 190 tests, 699 assertions. PHPCS and PHPStan (Joomla 6, and Joomla 5
 | Live API probe of the six new integrations with invalid credentials ([results](live-probe/2026-12-22.md)): every endpoint exists, an invalid token becomes "Reauthorisation required" on all six | Pass |
 | **Real ad accounts** | **Not tested** |
 
-New suite: `tests/e2e/ads-flow.cjs`. Not repeated for 1.1.0: MariaDB, PHP 8.4 and 8.5, and the Joomla 5 → 6 upgrade (last run with 1.0.x).
+New suite: `tests/e2e/ads-flow.cjs`. Not repeated for 1.1.0: the Joomla 5 → 6 upgrade (last run with 1.0.2).
 
 Defect found and fixed before release: the TikTok authorization URL was dropped when the credentials form was saved, because Joomla builds the form without a record ID at that point.
+
+### MariaDB, PHP 8.4 and PHP 8.5
+
+Run on 2026-12-22 with the published `pkg_smanlaytics-1.1.0.zip`. Each site passed all 8 browser suites with no PHP message in the server log (debug on, error reporting *Maximum*).
+
+| Joomla | PHP | Database |
+|---|---|---|
+| 6.2.2 | 8.3 | MariaDB 10.11 |
+| 6.2.2 | 8.4 | MariaDB 11.4 |
+| 6.2.2 (new site, package uploaded in the browser) | 8.5 | MariaDB 11.4 |
+| 6.2.2 | 8.4 | MySQL 8.0 |
+| 6.2.2 | 8.5 | MySQL 8.0 |
+| 6.2.2 | 8.4 | PostgreSQL 16 |
+| 6.2.2 | 8.5 | PostgreSQL 16 |
+| 5.4.12 | 8.2 | MariaDB 11.4 |
+
+The 221 unit tests and PHPStan with each version's rules also pass for PHP 8.4 and 8.5.
+
+### Platform sandboxes
+
+No platform offers a sandbox that answers without a registered app and a sign-in. Checked with invalid tokens on 2026-12-22:
+
+- **Pinterest** (`api-sandbox.pinterest.com`): recognises every call of the ads integration. Organic daily analytics answer "This endpoint does not support sandbox requests"; Pin analytics are marked as unavailable in Pinterest's API description.
+- **TikTok for Business** (`sandbox-ads.tiktok.com`): recognises the calls of the ads integration that were tried (user, advertiser, campaigns, report).
+- **X Ads** (`ads-api-sandbox.x.com`): documented, but not reachable from the test environment.
