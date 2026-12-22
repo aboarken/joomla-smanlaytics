@@ -31,7 +31,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Extension\SmanlayticsCompone
 final class PlatformCatalog
 {
     /**
-     * @var array<string, array{label: string, api: string, origin: string, docs: string}>
+     * "ads" names the social platform an advertising connection belongs to.
+     *
+     * @var array<string, array{label: string, api: string, origin: string, docs: string, ads?: string}>
      */
     private const PLATFORMS = [
         'facebook' => [
@@ -64,6 +66,13 @@ final class PlatformCatalog
             'origin' => 'organic',
             'docs'   => 'https://developers.google.com/youtube/analytics',
         ],
+        'googleads' => [
+            'label'  => 'YouTube (Google Ads)',
+            'api'    => 'Google Ads API',
+            'origin' => 'paid',
+            'docs'   => 'https://developers.google.com/google-ads/api/docs/start',
+            'ads'    => 'youtube',
+        ],
         'tiktok' => [
             'label'  => 'TikTok',
             'api'    => 'TikTok for Developers / TikTok API for Business',
@@ -91,7 +100,7 @@ final class PlatformCatalog
     ];
 
     /**
-     * @return  array<string, array{label: string, api: string, origin: string, docs: string}>
+     * @return  array<string, array{label: string, api: string, origin: string, docs: string, ads?: string}>
      */
     public static function all(): array
     {

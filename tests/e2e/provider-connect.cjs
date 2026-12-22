@@ -79,6 +79,13 @@ const PLATFORMS = {
     clientIdParam: 'client_key',
     scopeHints: [/user\.info\.stats/, /video\.list/],
   },
+  googleads: {
+    name: 'YouTube (Google Ads)',
+    endpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+    params: { scope: 'openid https://www.googleapis.com/auth/adwords', access_type: 'offline', prompt: 'consent' },
+    clientId: 'ads-client-id.apps.googleusercontent.com',
+    scopeHints: [/auth\/adwords/],
+  },
   snapchat: {
     name: 'Snapchat Ads',
     endpoint: 'https://accounts.snapchat.com/login/oauth2/authorize',
@@ -96,7 +103,7 @@ const PLATFORMS = {
   },
 };
 // Matches a heading that starts with the platform name, so "X" does not match "Facebook Pages Experimental".
-const startsWith = (name) => new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`);
+const startsWith = (name) => new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s+Experimental|\\s*$)`);
 const selected = (process.env.PROVIDERS || Object.keys(PLATFORMS).join(',')).split(',');
 
 const results = [];
@@ -185,7 +192,7 @@ const check = async (name, fn) => {
 
     await check(`${p.name}: an "access denied" redirect is handled and stores nothing`, async () => {
       await page.goto(`${redirectUri}&error=access_denied&state=${state}`);
-      assert.match(await message(), new RegExp(`${p.name} did not grant access`));
+      assert.match(await message(), new RegExp(`${p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} did not grant access`));
       assert.equal(sql(`SELECT COUNT(*) FROM ${P}smanlaytics_connections WHERE provider = '${key}'`)[0], '0');
     });
 

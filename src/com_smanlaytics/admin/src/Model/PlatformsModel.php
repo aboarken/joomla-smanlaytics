@@ -76,6 +76,7 @@ class PlatformsModel extends BaseDatabaseModel
             $row     = $rows[$key] ?? null;
             $items[] = (object) [
                 'key'           => $key,
+                'network'       => $platform['ads'] ?? $key,
                 'label'         => isset($providers[$key]) ? $providers[$key]->getName() : $platform['label'],
                 'api'           => $platform['api'],
                 'origin'        => $platform['origin'],

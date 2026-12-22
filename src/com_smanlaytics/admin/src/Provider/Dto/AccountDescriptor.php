@@ -26,6 +26,8 @@ final class AccountDescriptor
      * @param   string     $currency  ISO 4217 code of an ad account's money values; empty for organic accounts.
      * @param   string     $network   Social platform the figures belong to ("facebook", "youtube" …), so that ad
      *                                accounts are shown with their platform; empty for the provider's own key.
+     * @param   array<string, scalar>  $params  Values the provider needs again for later calls (never secrets);
+     *                                passed back in AccountContext::$params.
      */
     public function __construct(
         public readonly string $externalId,
@@ -36,7 +38,8 @@ final class AccountDescriptor
         public readonly ?TokenSet $token = null,
         public readonly string $timezone = 'UTC',
         public readonly string $currency = '',
-        public readonly string $network = ''
+        public readonly string $network = '',
+        public readonly array $params = []
     ) {
     }
 }

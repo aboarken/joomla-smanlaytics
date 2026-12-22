@@ -57,6 +57,7 @@ $providers = [
     'tiktok'    => [Smanlaytics\Plugin\Smanlaytics\Tiktok\Provider\TiktokProvider::class, 'account', '-000fake-open-id'],
     'x'         => [Smanlaytics\Plugin\Smanlaytics\X\Provider\XProvider::class, 'account', '1000000000000000001'],
     'snapchat'  => [Smanlaytics\Plugin\Smanlaytics\Snapchat\Provider\SnapchatProvider::class, 'ad_account', '00000000-0000-4000-8000-000000000001'],
+    'googleads' => [Smanlaytics\Plugin\Smanlaytics\Googleads\Provider\GoogleadsProvider::class, 'ad_account', '1234567890'],
 ];
 
 $curl = [CURLOPT_FOLLOWLOCATION => false];

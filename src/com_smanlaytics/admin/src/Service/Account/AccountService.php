@@ -563,7 +563,7 @@ final class AccountService
         $extId = $descriptor->externalId;
 
         $query = $this->db->createQuery()
-            ->select($this->db->quoteName(['id', 'status', 'connection_id']))
+            ->select($this->db->quoteName(['id', 'status', 'connection_id', 'params']))
             ->from($this->db->quoteName('#__smanlaytics_accounts'))
             ->where($this->db->quoteName('provider') . ' = :provider')
             ->where($this->db->quoteName('external_id') . ' = :ext')
@@ -588,6 +588,12 @@ final class AccountService
         // is replaced, so an account can be recovered with a different login.
         if ($existing && (int) $existing->connection_id !== $connectionId && !$this->connectionIsBroken((int) $existing->connection_id)) {
             return false;
+        }
+
+        if ($descriptor->params || $existing) {
+            $stored           = $existing ? json_decode((string) $existing->params, true) : [];
+            $merged           = array_merge(\is_array($stored) ? $stored : [], $descriptor->params);
+            $fields['params'] = json_encode($merged, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT);
         }
 
         if ($existing) {

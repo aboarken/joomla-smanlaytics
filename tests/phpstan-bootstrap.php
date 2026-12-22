@@ -32,6 +32,7 @@ spl_autoload_register(static function (string $class): void {
         'Smanlaytics\\Plugin\\Smanlaytics\\Facebook\\'          => '/src/plugins/smanlaytics/facebook/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\Instagram\\'         => '/src/plugins/smanlaytics/instagram/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\Threads\\'           => '/src/plugins/smanlaytics/threads/src/',
+        'Smanlaytics\\Plugin\\Smanlaytics\\Googleads\\'    => '/src/plugins/smanlaytics/googleads/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\Snapchat\\'     => '/src/plugins/smanlaytics/snapchat/src/',
         'Smanlaytics\\Plugin\\Task\\Smanlaytics\\'         => '/src/plugins/task/smanlaytics/src/',
         'Smanlaytics\\Plugin\\Smanlaytics\\X\\'            => '/src/plugins/smanlaytics/x/src/',
