@@ -184,3 +184,6 @@ Facebook Pages and Instagram accounts of a Meta business portfolio can be connec
 ## 1.1.5
 
 Administrator screens follow Joomla's own buttons, icons, headings and forms, and are readable in light and dark mode. Wide tables scroll in place.
+
+## 1.1.6
+- Manual synchronisation made reliable after a user could not run it: waiting and interrupted jobs start again with a click, long jobs continue in parts, and every outcome is explained. New button *Sync All Accounts Now*.

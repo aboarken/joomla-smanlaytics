@@ -1,6 +1,6 @@
 # Administrator Guide
 
-This guide covers version 1.1.5. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
+This guide covers version 1.1.6. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
 
 ## Installation
 
@@ -54,7 +54,7 @@ Account actions:
 | **Test Connection** | Makes a lightweight API call with the stored token, refreshing the token first if it has expired. |
 | **Reauthorise** | Signs in at the platform again when access expired or was revoked. You must sign in as the same platform user as before. |
 | **Actions → Disconnect** | Deletes the account, its tokens and all analytics collected for it. If no other account uses the same authorisation, it is revoked at the platform (where the platform supports revocation) and deleted. |
-| **Sync Now** | Collects analytics for the selected accounts immediately (up to about 20 seconds per click; anything left over is finished by the scheduled task). Needs the *Run Synchronization* permission. |
+| **Sync Now** | Tick one or more accounts first; the button is greyed out until then. Collects their analytics immediately and says for each account what happened. A run stops after about 20 seconds and keeps what it has read: click again to continue, or let the scheduled task finish. **Sync All Accounts Now** on the Synchronization screen does the same for every enabled account. In narrow windows Joomla shows the toolbar after a click on the gear icon at the top right. Needs the *Run Synchronization* permission. |
 | **Actions → Disable** | Keeps the account and its data but excludes it from synchronisation. |
 
 ## Synchronisation

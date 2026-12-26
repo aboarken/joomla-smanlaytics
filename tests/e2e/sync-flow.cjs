@@ -106,7 +106,7 @@ const utcDate = (offsetDays) => {
 
   await check('Sync now: first run back-fills 90 days and reports one job', async () => {
     const msg = await syncNow();
-    assert.match(msg, /ran 1 job\(s\), 0 failed/);
+    assert.match(msg, /Stub Page A[^:]*: synchronised\./);
     assert.match(page.url(), /view=syncjobs/);
     assert.deepEqual(lastJob().slice(0, 1), ['done']);
     const id = accountId();
@@ -142,7 +142,7 @@ const utcDate = (offsetDays) => {
     const callsBefore = before.api_calls.length;
     await new Promise((r) => setTimeout(r, 1100));
     const msg = await syncNow();
-    assert.match(msg, /ran 1 job\(s\), 0 failed/);
+    assert.match(msg, /Stub Page A[^:]*: synchronised\./);
     const id = accountId();
     assert.equal(one(`SELECT COUNT(*) FROM ${P}smanlaytics_metrics_daily WHERE account_id = ${id} AND metric_key = 'core.impressions'`), '90');
     assert.equal(one(`SELECT COUNT(*) FROM ${P}smanlaytics_posts WHERE account_id = ${id}`), '3');
@@ -157,7 +157,7 @@ const utcDate = (offsetDays) => {
   await check('Rate limit: the job waits, the platform is paused, nothing else is called', async () => {
     await stub('op=fail&api=daily&status=429&retry_after=600');
     const msg = await syncNow();
-    assert.match(msg, /Jobs still waiting: 0/);
+    assert.match(msg, /Stub Page A[^:]*: not finished\. The platform's request limit was reached\. Next attempt/);
     assert.equal(lastJob()[0], 'queued');
     assert.ok(one(`SELECT paused_until FROM ${P}smanlaytics_rate_limits WHERE provider = 'stubprovider'`));
     const callsBefore = (await stub('op=stats')).api_calls.length;
@@ -201,14 +201,14 @@ const utcDate = (offsetDays) => {
   });
 
   await check('A job that keeps crashing is failed instead of starting again for ever', async () => {
-    const id = accountId();
     const job = one(`SELECT MAX(id) FROM ${P}smanlaytics_sync_jobs`);
     const state = () => one(`SELECT status FROM ${P}smanlaytics_sync_jobs WHERE id = ${job}`);
     const crash = (attempts) => sql(`UPDATE ${P}smanlaytics_sync_jobs SET status = 'running', attempts = ${attempts}, started_at = '2020-01-01 00:00:00' WHERE id = ${job}`);
     crash(4);
     await syncNow();
     assert.equal(state(), 'failed');
-    assert.match(one(`SELECT last_error_message FROM ${P}smanlaytics_accounts WHERE id = ${id}`), /stopped unexpectedly/);
+    assert.match(one(`SELECT error_message FROM ${P}smanlaytics_sync_jobs WHERE id = ${job}`), /stopped unexpectedly/);
+    assert.equal(lastJob()[0], 'done', 'the click did not start a new job');
     crash(0);
     await syncNow();
     assert.equal(state(), 'done');
@@ -225,6 +225,88 @@ const utcDate = (offsetDays) => {
     releaseQueue();
     await syncNow();
     assert.equal(lastJob()[0], 'done');
+  });
+
+  const behave = (what) => execSync(`docker exec -u www-data ${CONTAINER} sh -c ${JSON.stringify(what ? `echo ${what} > tmp/smanlaytics-stub-behaviour` : 'rm -f tmp/smanlaytics-stub-behaviour')}`);
+
+  await check('Sync now starts a job that waits for its next attempt', async () => {
+    await stub('op=fail&api=posts&status=503');
+    assert.match(await syncNow(), /Stub Page A[^:]*: not finished\. .+ Next attempt/);
+    assert.equal(lastJob()[0], 'queued');
+    assert.match(await syncNow(), /Stub Page A[^:]*: synchronised\./);
+    assert.equal(lastJob()[0], 'done');
+  });
+
+  await check('A sync the server stopped does not block the account and continues where it stopped', async () => {
+    const start = (await stub('op=stats')).api_calls.length;
+    try {
+      behave('exit:posts');
+      await page.goto(`${admin}?option=com_smanlaytics&view=accounts`);
+      await page.locator('#accountsList tbody tr', { hasText: 'Stub Page A' }).locator('input[name="cid[]"]').check();
+      await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('accounts.sync'))]);
+      assert.deepEqual(lastJob().slice(0, 3), ['queued', '1', 'interrupted']);
+    } finally {
+      behave('');
+    }
+    assert.match(await syncNow(), /Stub Page A[^:]*: synchronised\./);
+    assert.equal((await stub('op=stats')).api_calls.slice(start).filter((c) => c === 'daily').length, 1, 'daily figures were read again');
+  });
+
+  await check('A sync that was killed: taken over after 5 minutes, before that the message says it is running', async () => {
+    const job = one(`SELECT MAX(id) FROM ${P}smanlaytics_sync_jobs`);
+    const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString().slice(0, 19).replace('T', ' ');
+    const kill = (minutes) => sql(`UPDATE ${P}smanlaytics_sync_jobs SET status = 'running', claimed_by = 'manual:test', started_at = '${ago(minutes)}' WHERE id = ${job}`);
+    kill(2);
+    assert.match(await syncNow(), /already running since/);
+    kill(6);
+    assert.match(await syncNow(), /Stub Page A[^:]*: synchronised\./);
+  });
+
+  await check('A program error is named, keeps secrets out and does not block the account', async () => {
+    try {
+      behave('error:snapshot');
+      const msg = await syncNow();
+      assert.match(msg, /Stub Page A[^:]*: not synchronised\. Unexpected error \(TypeError, StubOAuthProvider\.php:\d+\)/);
+      assert.doesNotMatch(msg, /STUB-SECRET/);
+      assert.equal(one(`SELECT COUNT(*) FROM ${P}smanlaytics_logs WHERE message LIKE '%STUB-SECRET%'`), '0');
+    } finally {
+      behave('');
+    }
+    assert.match(await syncNow(), /Stub Page A[^:]*: synchronised\./);
+  });
+
+  await check('A sync longer than the time limit stores its progress and continues with the next click', async () => {
+    const start = (await stub('op=stats')).api_calls.length;
+    try {
+      behave('slow:daily');
+      assert.match(await syncNow(), /first part is stored/);
+      assert.deepEqual(lastJob().slice(0, 3), ['queued', '0', 'continues']);
+    } finally {
+      behave('');
+    }
+    assert.match(await syncNow(), /Stub Page A[^:]*: synchronised\./);
+    const calls = (await stub('op=stats')).api_calls.slice(start);
+    assert.equal(calls.filter((c) => c === 'daily').length, 1);
+    assert.equal(calls.filter((c) => c === 'snapshot').length, 1);
+    assert.equal(calls.filter((c) => c === 'audience').length, 1);
+  });
+
+  await check('A disabled account: the message says so', async () => {
+    sql(`UPDATE ${P}smanlaytics_accounts SET state = 0`);
+    assert.match(await syncNow(), /Stub Page A[^:]*: not synchronised\. The account is disabled/);
+    await page.goto(`${admin}?option=com_smanlaytics&view=syncjobs`);
+    await Promise.all([page.waitForNavigation(), page.locator('#toolbar-sync button').click()]);
+    assert.match(await message(page), /no enabled account/);
+    sql(`UPDATE ${P}smanlaytics_accounts SET state = 1`);
+  });
+
+  await check('Synchronization screen: "Sync All Accounts Now" works, also while the list is empty', async () => {
+    for (const empty of [false, true]) {
+      if (empty) sql(`DELETE FROM ${P}smanlaytics_sync_jobs`);
+      await page.goto(`${admin}?option=com_smanlaytics&view=syncjobs`);
+      await Promise.all([page.waitForNavigation(), page.locator('#toolbar-sync button').click()]);
+      assert.match(await message(page), /Stub Page A[^:]*: synchronised\./);
+    }
   });
 
   await check('Permission failure in one step: job partly done, other data stored, account stays active', async () => {

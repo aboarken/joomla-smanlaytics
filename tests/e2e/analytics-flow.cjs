@@ -95,7 +95,7 @@ const fmt = (n) => n.toLocaleString('en-GB');
     await page.goto(`${admin}?option=com_smanlaytics&view=accounts`);
     await page.locator('#accountsList input[name="checkall-toggle"]').check();
     await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('accounts.sync'))]);
-    assert.match(await text('#system-message-container'), /ran 2 job\(s\), 0 failed/);
+    assert.equal((await text('#system-message-container')).match(/: synchronised\./g)?.length, 2);
     // Earlier follower snapshots, as daily synchronisations would have stored them (FIXTURE values).
     for (const id of sql(`SELECT id FROM ${P}smanlaytics_accounts`)) {
       for (const [offset, value] of [[-20, 4000], [-10, 4200]]) {

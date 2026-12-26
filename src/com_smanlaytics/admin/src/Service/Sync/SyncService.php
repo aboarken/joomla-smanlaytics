@@ -78,6 +78,34 @@ final class SyncService
     private const METRIC_CHUNK     = 100;
 
     /**
+     * Some platforms need one or two requests per post. Start with a small group and enlarge it while
+     * the platform answers quickly, so a run can stop close to its time limit.
+     */
+    private const FIRST_METRIC_CHUNK = 10;
+    private const FAST_CHUNK_SECONDS = 2.0;
+
+    /**
+     * Jobs of "Sync Now" stop themselves within seconds. One still "running" after this time was cut off.
+     */
+    private const MANUAL_STALE_SECONDS = 300;
+    private const MANUAL_WORKER        = 'manual:';
+
+    /**
+     * Error code of a waiting job that stopped at the time limit.
+     */
+    public const CODE_CONTINUES = 'continues';
+
+    /**
+     * What the current job has already done, kept in its cursor_data.
+     *
+     * @var array{steps: list<string>, posts: list<string>, warnings: list<string>}
+     */
+    private array $progress = ['steps' => [], 'posts' => [], 'warnings' => []];
+
+    private int $currentJob         = 0;
+    private bool $shutdownRegistered = false;
+
+    /**
      * Days of audience data requested.
      */
     private const AUDIENCE_DAYS = 30;
@@ -158,17 +186,18 @@ final class SyncService
     }
 
     /**
-     * Runs queued jobs that are due, until none are left or the time budget is used up. A job is
-     * never interrupted: the budget is checked before each job starts.
+     * Runs queued jobs that are due, until none are left or the time budget is used up. A job that
+     * needs longer stops between two parts, keeps what it has stored and continues in the next run.
      *
      * @param   list<int>|null  $accountIds  Only jobs of these accounts (manual synchronisation).
+     * @param   bool            $manual      Started with "Sync Now" in the browser.
      *
      * @return  array{processed: int, failed: int, remaining: int}
      */
-    public function runQueue(int $timeBudgetSeconds, ?array $accountIds = null): array
+    public function runQueue(int $timeBudgetSeconds, ?array $accountIds = null, bool $manual = false): array
     {
         $started = microtime(true);
-        $worker  = substr(bin2hex(random_bytes(8)) . '@' . (gethostname() ?: 'host'), 0, 64);
+        $worker  = substr(($manual ? self::MANUAL_WORKER : '') . bin2hex(random_bytes(8)) . '@' . (gethostname() ?: 'host'), 0, 64);
         $result  = ['processed' => 0, 'failed' => 0, 'remaining' => 0];
 
         $this->recoverStale();
@@ -180,7 +209,15 @@ final class SyncService
                 break;
             }
 
-            $status = $this->runJob($job);
+            $this->guard((int) $job->id);
+
+            try {
+                $status = $this->runJob($job, $started + $timeBudgetSeconds);
+            } catch (\Throwable $e) {
+                $status = $this->failUnexpectedly($job, $e);
+            }
+
+            $this->currentJob = 0;
             $result['processed']++;
 
             if ($status === self::STATUS_FAILED) {
@@ -273,24 +310,38 @@ final class SyncService
     /**
      * Runs one claimed job and returns its final status.
      */
-    private function runJob(object $job): string
+    private function runJob(object $job, float $deadline): string
     {
         $jobId     = (int) $job->id;
         $accountId = (int) $job->account_id;
         $now       = $this->now();
         $account   = $this->loadAccount($accountId);
 
-        $usable = $account !== null && (int) $account->state === 1
-            && \in_array($account->status, [AccountService::STATUS_ACTIVE, AccountService::STATUS_ERROR], true);
+        $problem = match (true) {
+            $account === null => 'The account was removed.',
+            (int) $account->state !== 1 => 'The account is disabled. Enable it on the Social Accounts screen (Actions, Enable).',
+            \in_array($account->status, [AccountService::STATUS_ACTIVE, AccountService::STATUS_ERROR], true) => '',
+            $account->status === AccountService::STATUS_REAUTH_REQUIRED => 'The platform no longer accepts the sign-in. '
+                . 'Select the account on the Social Accounts screen and choose Reauthorise.',
+            default => 'The account is not connected completely. Connect it again.',
+        };
 
-        if (!$usable) {
-            return $this->finish($jobId, self::STATUS_FAILED, 0, 'account_unavailable', 'The account is disabled, removed or needs reauthorisation.');
+        if ($account === null || $problem !== '') {
+            return $this->finish($jobId, self::STATUS_FAILED, 0, 'account_unavailable', $problem);
+        }
+
+        if ($job->error_code === 'interrupted' && (int) $job->attempts >= max(1, (int) $this->params->get('max_attempts', 5))) {
+            $message = 'The synchronisation stopped unexpectedly several times. See the PHP error log of the server.';
+            $this->markAccount($accountId, $now, false, 'interrupted', $message);
+            $this->logger->log('error', $message, [], $accountId, (string) $account->provider, $jobId);
+
+            return $this->finish($jobId, self::STATUS_FAILED, 0, 'interrupted', $message);
         }
 
         $paused = $this->limits->pausedUntil((string) $account->provider, $now);
 
         if ($paused !== null) {
-            $this->requeue($jobId, $paused, false);
+            $this->requeue($jobId, $paused, false, 0, 'quota', 'The platform\'s request limit was reached.');
 
             return self::STATUS_QUEUED;
         }
@@ -311,16 +362,33 @@ final class SyncService
             return $this->finish($jobId, self::STATUS_DONE, 0, '', '');
         }
 
-        $items    = 0;
-        $warnings = [];
-        $steps    = $this->steps($provider, $app, $context, $accountId, $now, (string) $job->created);
+        $items          = 0;
+        $ranStep        = false;
+        $this->progress = $this->loadProgress((string) ($job->cursor_data ?? ''));
+        $steps          = $this->steps($provider, $app, $context, $accountId, $now, (string) $job->created, $jobId, $deadline);
 
         foreach ($steps as $name => $step) {
+            if (\in_array($name, $this->progress['steps'], true)) {
+                continue;
+            }
+
             try {
-                $items += $step();
+                // Every run finishes at least one part, so a job always gets to its end.
+                if ($ranStep && microtime(true) >= $deadline) {
+                    throw new TimeUpException();
+                }
+
+                $ranStep = true;
+                $items  += $step();
+            } catch (TimeUpException) {
+                $this->requeue($jobId, $this->now(), false, $items, self::CODE_CONTINUES, '');
+
+                return self::STATUS_QUEUED;
             } catch (ApiException $e) {
                 if (\in_array($e->category, [ApiException::PERMISSION, ApiException::PERMANENT], true)) {
-                    $warnings[] = $name . ': ' . $e->getMessage();
+                    $this->progress['warnings'][] = $name . ': ' . $e->getMessage();
+                    $this->progress['steps'][]    = $name;
+                    $this->saveProgress($jobId);
                     $this->logger->log('warning', 'Synchronisation step "' . $name . '" failed: ' . $e->getMessage(), [
                         'category'    => $e->category,
                         'http_status' => $e->httpStatus,
@@ -332,9 +400,13 @@ final class SyncService
 
                 return $this->handleApiFailure($job, $account, $e, $items, $now);
             }
+
+            $this->progress['steps'][] = $name;
+            $this->saveProgress($jobId);
         }
 
-        $status = $warnings ? self::STATUS_PARTIAL : self::STATUS_DONE;
+        $warnings = $this->progress['warnings'];
+        $status   = $warnings ? self::STATUS_PARTIAL : self::STATUS_DONE;
         $this->markAccount($accountId, $now, true, $warnings ? 'partial' : '', $warnings ? implode('; ', $warnings) : '');
         $this->logger->log(
             $warnings ? 'warning' : 'info',
@@ -359,7 +431,9 @@ final class SyncService
         AccountContext $context,
         int $accountId,
         \DateTimeImmutable $now,
-        string $jobCreated
+        string $jobCreated,
+        int $jobId,
+        float $deadline
     ): array {
         $timezone = $this->reportingTimezone($provider, $context);
         $today    = $now->setTimezone($timezone)->setTime(0, 0);
@@ -372,7 +446,7 @@ final class SyncService
             'snapshot'     => fn (): int => $this->store->saveDailyMetrics($accountId, $provider->fetchAccountSnapshot($app, $context), $now),
             'metrics'      => fn (): int => $range === null
                 ? 0
-                : $this->syncDailyMetrics($provider, $app, $context, $accountId, $range, $stepDays, $now, $jobCreated),
+                : $this->syncDailyMetrics($provider, $app, $context, $accountId, $range, $stepDays, $now, $jobCreated, $deadline),
             'posts'        => fn (): int => $this->syncPosts($provider, $app, $context, $accountId),
             'post_metrics' => fn (): int => $this->syncPostMetrics(
                 $provider,
@@ -380,7 +454,9 @@ final class SyncService
                 $context,
                 $accountId,
                 $today,
-                $stepDays > 0 ? $jobCreated : null
+                $stepDays > 0 ? $jobCreated : null,
+                $jobId,
+                $deadline
             ),
             'audience'     => fn (): int => $this->store->saveAudience(
                 $accountId,
@@ -428,7 +504,8 @@ final class SyncService
         DateRange $range,
         int $stepDays,
         \DateTimeImmutable $now,
-        string $jobCreated
+        string $jobCreated,
+        float $deadline
     ): int {
         if ($stepDays < 1) {
             return $this->store->saveDailyMetrics($accountId, $provider->fetchAccountMetrics($app, $context, $range), $now);
@@ -446,6 +523,10 @@ final class SyncService
             $end    = min($start->modify('+' . ($stepDays - 1) . ' days'), $range->end);
             $saved += $this->store->saveDailyMetrics($accountId, $provider->fetchAccountMetrics($app, $context, new DateRange($start, $end)), $now);
             $start  = $end->modify('+1 day');
+
+            if ($start <= $range->end && microtime(true) >= $deadline) {
+                throw new TimeUpException();
+            }
         }
 
         return $saved;
@@ -478,15 +559,31 @@ final class SyncService
         AccountContext $context,
         int $accountId,
         \DateTimeImmutable $today,
-        ?string $notSince = null
+        ?string $notSince,
+        int $jobId,
+        float $deadline
     ): int {
         $days  = max(1, (int) $this->params->get('initial_backfill_days', 90));
         $posts = $this->store->postsPublishedSince($accountId, $today->modify('-' . $days . ' days'), self::MAX_METRIC_POSTS, $notSince);
         $saved = 0;
+        $size  = self::FIRST_METRIC_CHUNK;
+        $open  = array_values(array_diff(array_map('strval', array_keys($posts)), $this->progress['posts']));
 
-        foreach (array_chunk(array_keys($posts), self::METRIC_CHUNK) as $chunk) {
-            $chunk  = array_map('strval', $chunk);
-            $saved += $this->store->savePostMetrics($provider->fetchPostMetrics($app, $context, $chunk), $posts, $today->format('Y-m-d'));
+        while ($open) {
+            $chunk   = array_splice($open, 0, $size);
+            $started = microtime(true);
+            $saved  += $this->store->savePostMetrics($provider->fetchPostMetrics($app, $context, $chunk), $posts, $today->format('Y-m-d'));
+
+            $this->progress['posts'] = array_merge($this->progress['posts'], $chunk);
+            $this->saveProgress($jobId);
+
+            if ($open && microtime(true) >= $deadline) {
+                throw new TimeUpException();
+            }
+
+            if (microtime(true) - $started < self::FAST_CHUNK_SECONDS) {
+                $size = self::METRIC_CHUNK;
+            }
         }
 
         return $saved;
@@ -502,7 +599,7 @@ final class SyncService
         if ($e->category === ApiException::QUOTA) {
             $until = $now->modify('+' . max(60, $e->retryAfterSeconds ?? self::DEFAULT_PAUSE_SECONDS) . ' seconds');
             $this->limits->pause($provider, $until, $now);
-            $this->requeue($jobId, $until, false, $items);
+            $this->requeue($jobId, $until, false, $items, 'quota', 'The platform\'s request limit was reached.');
             $message = 'Rate limit reached; synchronisation paused until ' . $this->sql($until) . ' UTC.';
             $this->logger->log('warning', $message, $context, $accountId, $provider, $jobId);
 
@@ -516,7 +613,7 @@ final class SyncService
             if ($attempts < $max) {
                 // 5, 15, 45, 135 … minutes
                 $delay = 300 * (3 ** ($attempts - 1));
-                $this->requeue($jobId, $now->modify('+' . min($delay, 86400) . ' seconds'), true, $items);
+                $this->requeue($jobId, $now->modify('+' . min($delay, 86400) . ' seconds'), true, $items, $e->category, $e->getMessage());
                 $message = 'Temporary failure; retry ' . $attempts . ' of ' . ($max - 1) . ' scheduled: ' . $e->getMessage();
                 $this->logger->log('warning', $message, $context, $accountId, $provider, $jobId);
 
@@ -661,6 +758,162 @@ final class SyncService
         $this->db->setQuery($query)->execute();
     }
 
+    /**
+     * Synchronises accounts because a person asked for it: a job waiting for its next attempt starts
+     * right away, and a "Sync Now" that the server cut off is taken over. A platform's request limit
+     * is still respected.
+     *
+     * @param   list<int>  $accountIds
+     *
+     * @return  list<object>  Per account: name, status, error_code, error_message, next_run_at, started_at
+     */
+    public function syncNow(array $accountIds, int $userId, int $timeBudgetSeconds): array
+    {
+        if (!$accountIds) {
+            return [];
+        }
+
+        $this->recoverStale();
+        $this->releaseForUser($accountIds);
+        $this->queueAccounts($accountIds, self::TRIGGER_MANUAL, $userId);
+        $this->runQueue($timeBudgetSeconds, $accountIds, true);
+
+        $result = [];
+
+        foreach ($accountIds as $accountId) {
+            $query = $this->db->createQuery()
+                ->select($this->db->quoteName(['a.name', 'j.status', 'j.error_code', 'j.error_message', 'j.next_run_at', 'j.started_at']))
+                ->from($this->db->quoteName('#__smanlaytics_sync_jobs', 'j'))
+                ->join(
+                    'INNER',
+                    $this->db->quoteName('#__smanlaytics_accounts', 'a'),
+                    $this->db->quoteName('a.id') . ' = ' . $this->db->quoteName('j.account_id')
+                )
+                ->where($this->db->quoteName('j.account_id') . ' = :account')
+                ->order($this->db->quoteName('j.id') . ' DESC')
+                ->bind(':account', $accountId, ParameterType::INTEGER)
+                ->setLimit(1);
+
+            if ($row = $this->db->setQuery($query)->loadObject()) {
+                $result[] = $row;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Enabled accounts, for synchronising all of them at once.
+     *
+     * @return  list<int>
+     */
+    public function enabledAccounts(): array
+    {
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName('id'))
+            ->from($this->db->quoteName('#__smanlaytics_accounts'))
+            ->where($this->db->quoteName('state') . ' = 1')
+            ->where($this->db->quoteName('status') . ' <> ' . $this->db->quote(AccountService::STATUS_PENDING))
+            ->order($this->db->quoteName('last_sync_at') . ' ASC, ' . $this->db->quoteName('id') . ' ASC');
+
+        return array_map('intval', $this->db->setQuery($query)->loadColumn());
+    }
+
+    /**
+     * @param   list<int>  $accountIds
+     */
+    private function releaseForUser(array $accountIds): void
+    {
+        $now     = $this->sql($this->now());
+        $before  = $this->sql($this->now()->modify('-' . self::MANUAL_STALE_SECONDS . ' seconds'));
+        $queued  = self::STATUS_QUEUED;
+        $running = self::STATUS_RUNNING;
+        $worker  = self::MANUAL_WORKER . '%';
+
+        $query = $this->db->createQuery()
+            ->update($this->db->quoteName('#__smanlaytics_sync_jobs'))
+            ->set($this->db->quoteName('status') . ' = :status')
+            ->set($this->db->quoteName('next_run_at') . ' = :now')
+            ->set($this->db->quoteName('error_code') . ' = ' . $this->db->quote(''))
+            ->set($this->db->quoteName('error_message') . ' = ' . $this->db->quote(''))
+            ->whereIn($this->db->quoteName('account_id'), $accountIds)
+            ->where(
+                '(' . $this->db->quoteName('status') . ' = :queued OR ('
+                    . $this->db->quoteName('status') . ' = :running AND '
+                    . $this->db->quoteName('claimed_by') . ' LIKE :worker AND ' . $this->db->quoteName('started_at') . ' < :before))'
+            )
+            ->bind(':status', $queued)
+            ->bind(':now', $now)
+            ->bind(':queued', $queued)
+            ->bind(':running', $running)
+            ->bind(':worker', $worker)
+            ->bind(':before', $before);
+        $this->db->setQuery($query)->execute();
+    }
+
+    /**
+     * Puts the job back in the queue if PHP stops in the middle of it (for example at its time limit).
+     */
+    private function guard(int $jobId): void
+    {
+        $this->currentJob = $jobId;
+
+        if ($this->shutdownRegistered) {
+            return;
+        }
+
+        $this->shutdownRegistered = true;
+
+        register_shutdown_function(function (): void {
+            if ($this->currentJob === 0) {
+                return;
+            }
+
+            try {
+                $message = 'The server stopped the synchronisation before it was finished.';
+                $this->requeue($this->currentJob, $this->now(), true, 0, 'interrupted', $message);
+            } catch (\Throwable) {
+                // The clean-up of interrupted jobs handles it later.
+            }
+        });
+    }
+
+    /**
+     * A program error must not leave the job "running", which would block the account.
+     */
+    private function failUnexpectedly(object $job, \Throwable $e): string
+    {
+        $jobId     = (int) $job->id;
+        $accountId = (int) $job->account_id;
+        $place     = (new \ReflectionClass($e))->getShortName() . ', ' . basename($e->getFile()) . ':' . $e->getLine();
+        $message   = 'Unexpected error (' . $place . '). See the Logs screen.';
+
+        $this->logger->log('error', 'Unexpected error (' . $place . '): ' . $e->getMessage(), [], $accountId, '', $jobId);
+        $this->markAccount($accountId, $this->now(), false, 'unexpected', $message);
+
+        return $this->finish($jobId, self::STATUS_FAILED, 0, 'unexpected', $message);
+    }
+
+    /**
+     * @return  array{steps: list<string>, posts: list<string>, warnings: list<string>}
+     */
+    private function loadProgress(string $json): array
+    {
+        $data = json_decode($json, true);
+        $list = static fn (string $key): array => array_values(
+            array_map('strval', array_filter((array) ($data[$key] ?? []), 'is_scalar'))
+        );
+
+        return ['steps' => $list('steps'), 'posts' => $list('posts'), 'warnings' => $list('warnings')];
+    }
+
+    private function saveProgress(int $jobId): void
+    {
+        $json = json_encode($this->progress, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_SLASHES);
+        $row  = (object) ['id' => $jobId, 'cursor_data' => $json];
+        $this->db->updateObject('#__smanlaytics_sync_jobs', $row, 'id');
+    }
+
     private function hasOpenJob(int $accountId): bool
     {
         $open  = [self::STATUS_QUEUED, self::STATUS_RUNNING];
@@ -685,7 +938,7 @@ final class SyncService
         return $this->db->setQuery($query)->loadObject() ?: null;
     }
 
-    private function requeue(int $jobId, \DateTimeImmutable $at, bool $countAttempt, int $items = 0): void
+    private function requeue(int $jobId, \DateTimeImmutable $at, bool $countAttempt, int $items, string $code, string $message): void
     {
         $row = (object) [
             'id'              => $jobId,
@@ -693,6 +946,8 @@ final class SyncService
             'next_run_at'     => $this->sql($at),
             'claimed_by'      => '',
             'items_processed' => $items,
+            'error_code'      => mb_substr($code, 0, 50),
+            'error_message'   => mb_substr($message, 0, 1024),
         ];
 
         $this->db->updateObject('#__smanlaytics_sync_jobs', $row, 'id');
@@ -713,6 +968,7 @@ final class SyncService
             'id'              => $jobId,
             'status'          => $status,
             'finished_at'     => $this->sql($this->now()),
+            'cursor_data'     => '',
             'items_processed' => $items,
             'error_code'      => mb_substr($code, 0, 50),
             'error_message'   => mb_substr($message, 0, 1024),

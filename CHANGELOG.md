@@ -2,6 +2,14 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.6 – Sync Now always does something
+- **Fixed:** *Sync Now* did nothing, and still showed a green message, while an earlier synchronisation of the account waited for a retry or had been cut off by the server (up to 30 minutes).
+- **Fixed:** a long synchronisation could be cut off by the server, for example the first one of a Facebook Page with many posts. It now stops after about 20 seconds, keeps what it has read and continues with the next click or the scheduled task.
+- **Fixed:** an unexpected program error left the synchronisation "running". It is now reported and does not block the account.
+- After *Sync Now*, Joomla says for each account what happened and why, instead of only counting jobs.
+- New button **Sync All Accounts Now** on the Synchronization screen.
+- An interrupted synchronisation no longer reads the same data again when it continues.
+
 ## 1.1.5 – Joomla look, light and dark
 - **Fixed:** in dark mode the *Configure*, report and export buttons, the *Organic*, *Queued* and *info* labels and the small texts on the Overview were hard to read. The stylesheet used variable names that Joomla's template does not define.
 - **Fixed:** the *Diagnostics* button had no icon, because Joomla does not include it.
