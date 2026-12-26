@@ -1,6 +1,6 @@
 # Administrator Guide
 
-This guide covers version 1.1.6. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
+This guide covers version 1.1.7. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
 
 ## Installation
 
@@ -149,7 +149,7 @@ Like every third-party component, Social Media Analytics is available only to **
 | Connect Accounts | Connecting, reauthorising and testing accounts |
 | Disconnect Accounts | Disconnecting accounts and deleting their data |
 | Manage API Credentials | Entering or replacing platform client IDs and secrets |
-| Run Synchronization | Starting manual syncs, retrying failed jobs |
+| Run Synchronization | Starting manual syncs and Validate Integration |
 | Manage Reports | Creating, editing and deleting saved reports |
 | Export Reports | CSV, Excel and PDF export |
 | View Logs and Diagnostics | The Logs, Diagnostics and Validate Integration screens |

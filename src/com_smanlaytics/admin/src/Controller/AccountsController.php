@@ -30,6 +30,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\SyncService;
 class AccountsController extends AdminController
 {
     use ComponentTrait;
+    use NoDisplayTrait;
 
     /**
      * Time limit for "Sync now" in one request, kept below common PHP and proxy timeouts.
@@ -51,6 +52,18 @@ class AccountsController extends AdminController
     public function getModel($name = 'Account', $prefix = 'Administrator', $config = ['ignore_request' => true])
     {
         return parent::getModel($name, $prefix, $config);
+    }
+
+    /**
+     * Enables or disables accounts, then clears the cached figures that include them.
+     *
+     * @return  void
+     */
+    public function publish()
+    {
+        parent::publish();
+
+        $this->smanlaytics()->getAnalyticsService()->flush();
     }
 
     /**

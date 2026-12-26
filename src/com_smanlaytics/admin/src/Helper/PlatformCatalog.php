@@ -142,6 +142,37 @@ final class PlatformCatalog
         return self::PLATFORMS;
     }
 
+    /**
+     * Brand icon of a platform, from the Font Awesome brand icons that Joomla ships.
+     */
+    private const ICONS = [
+        'facebook'     => 'fa-facebook',
+        'instagram'    => 'fa-instagram',
+        'metaads'      => 'fa-meta',
+        'linkedin'     => 'fa-linkedin',
+        'linkedinads'  => 'fa-linkedin',
+        'x'            => 'fa-x-twitter',
+        'xads'         => 'fa-x-twitter',
+        'youtube'      => 'fa-youtube',
+        'googleads'    => 'fa-google',
+        'tiktok'       => 'fa-tiktok',
+        'tiktokads'    => 'fa-tiktok',
+        'pinterest'    => 'fa-pinterest',
+        'pinterestads' => 'fa-pinterest',
+        'snapchat'     => 'fa-snapchat',
+        'threads'      => 'fa-threads',
+    ];
+
+    /**
+     * An icon element for the platform (decorative: always shown next to the platform's name).
+     */
+    public static function icon(string $key): string
+    {
+        $class = isset(self::ICONS[$key]) ? 'fa-brands ' . self::ICONS[$key] : 'icon-plug';
+
+        return '<span class="' . $class . ' fa-fw smanlaytics-brand" aria-hidden="true"></span>';
+    }
+
     public static function has(string $key): bool
     {
         return isset(self::PLATFORMS[$key]);

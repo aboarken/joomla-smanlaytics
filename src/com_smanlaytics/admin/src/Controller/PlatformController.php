@@ -30,6 +30,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 class PlatformController extends FormController
 {
     use ComponentTrait;
+    use NoDisplayTrait;
 
     private const ACTION = 'smanlaytics.credentials.manage';
 
@@ -97,6 +98,29 @@ class PlatformController extends FormController
      *
      * @return  boolean
      */
+    /**
+     * After a failed save Joomla keeps the submitted form in the session, to fill it in again.
+     * The client secret must not stay there in plain text.
+     *
+     * @param   string|null  $key
+     * @param   string|null  $urlVar
+     *
+     * @return  boolean
+     */
+    public function save($key = null, $urlVar = null)
+    {
+        $saved   = parent::save($key, $urlVar);
+        $context = $this->option . '.edit.' . $this->context . '.data';
+        $data    = $this->app->getUserState($context);
+
+        if (\is_array($data) && \array_key_exists('client_secret', $data)) {
+            unset($data['client_secret']);
+            $this->app->setUserState($context, $data);
+        }
+
+        return $saved;
+    }
+
     public function add()
     {
         $this->setRedirect(Route::_('index.php?option=com_smanlaytics&view=platforms', false));

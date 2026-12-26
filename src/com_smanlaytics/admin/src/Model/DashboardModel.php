@@ -66,9 +66,11 @@ class DashboardModel extends BaseDatabaseModel
             ->where($db->quoteName('enabled') . ' = 1');
         $platforms = (int) $db->setQuery($query)->loadResult();
 
+        // Only "is there any data" is needed; counting every row is slow on large sites.
         $query = $db->createQuery()
-            ->select('COUNT(*)')
-            ->from($db->quoteName('#__smanlaytics_metrics_daily'));
+            ->select('1')
+            ->from($db->quoteName('#__smanlaytics_metrics_daily'))
+            ->setLimit(1);
         $metricRows = (int) $db->setQuery($query)->loadResult();
 
         $since = Factory::getDate('-24 hours')->toSql();

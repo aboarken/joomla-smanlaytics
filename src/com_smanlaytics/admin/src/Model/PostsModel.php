@@ -29,7 +29,15 @@ class PostsModel extends ListModel
     /**
      * Post metrics offered for ranking and shown as columns, in this order.
      */
-    public const RANK_METRICS = ['core.video_views', 'core.impressions', 'core.reactions', 'core.comments', 'core.shares', 'core.saves'];
+    public const RANK_METRICS = [
+        'core.video_views',
+        'core.views',
+        'core.impressions',
+        'core.reactions',
+        'core.comments',
+        'core.shares',
+        'core.saves',
+    ];
 
     /**
      * @param   array<string, mixed>      $config   Model configuration.

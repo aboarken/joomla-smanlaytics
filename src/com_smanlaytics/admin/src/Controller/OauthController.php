@@ -34,6 +34,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountExcep
 class OauthController extends BaseController
 {
     use ComponentTrait;
+    use NoDisplayTrait;
 
     private const ACTION = 'smanlaytics.account.connect';
 
@@ -95,6 +96,8 @@ class OauthController extends BaseController
 
         try {
             $result = $this->smanlaytics()->getAccountService()->completeAuthorization($state, $code, $error, (int) $this->app->getIdentity()->id);
+            // Names, currencies and the list of accounts may have changed.
+            $this->smanlaytics()->getAnalyticsService()->flush();
         } catch (AccountException $e) {
             $this->fail($e, 'index.php?option=com_smanlaytics&view=accounts');
 
@@ -141,6 +144,7 @@ class OauthController extends BaseController
 
         $selected = array_values(array_filter(array_map('intval', (array) $this->input->post->get('cid', [], 'array'))));
         $count    = $this->smanlaytics()->getAccountService()->confirmPending($connectionId, $selected);
+        $this->smanlaytics()->getAnalyticsService()->flush();
         PendingSelection::forget($session, $connectionId);
 
         $this->setRedirect(

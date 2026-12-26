@@ -10,6 +10,7 @@
 
 namespace Smanlaytics\Component\Smanlaytics\Administrator\View\Logs;
 
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ViewGuard;
 use Smanlaytics\Component\Smanlaytics\Administrator\View\AbstractListView;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -23,6 +24,13 @@ use Smanlaytics\Component\Smanlaytics\Administrator\View\AbstractListView;
  */
 class HtmlView extends AbstractListView
 {
+    public function display($tpl = null): void
+    {
+        ViewGuard::require($this->getCurrentUser(), 'smanlaytics.logs.view');
+
+        parent::display($tpl);
+    }
+
     protected function getTitleKey(): string
     {
         return 'COM_SMANLAYTICS_TITLE_LOGS';

@@ -25,6 +25,7 @@
 			>
 			<option value="">COM_SMANLAYTICS_FILTER_RANK_BY_NONE</option>
 			<option value="core.video_views">COM_SMANLAYTICS_METRIC_CORE_VIDEO_VIEWS</option>
+			<option value="core.views">COM_SMANLAYTICS_METRIC_CORE_VIEWS</option>
 			<option value="core.impressions">COM_SMANLAYTICS_METRIC_CORE_IMPRESSIONS</option>
 			<option value="core.reactions">COM_SMANLAYTICS_METRIC_CORE_REACTIONS</option>
 			<option value="core.comments">COM_SMANLAYTICS_METRIC_CORE_COMMENTS</option>

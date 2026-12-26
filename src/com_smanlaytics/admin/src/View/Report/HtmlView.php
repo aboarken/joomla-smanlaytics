@@ -10,6 +10,7 @@
 
 namespace Smanlaytics\Component\Smanlaytics\Administrator\View\Report;
 
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ViewGuard;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
@@ -72,6 +73,8 @@ class HtmlView extends AbstractHtmlView
 
             return;
         }
+
+        ViewGuard::require($this->getCurrentUser(), 'smanlaytics.report.manage');
 
         $this->form = $model->getForm();
 

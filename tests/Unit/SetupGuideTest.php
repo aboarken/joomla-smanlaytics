@@ -107,6 +107,15 @@ final class SetupGuideTest extends TestCase
     /**
      * TikTok refuses a redirect URI with parameters and LinkedIn drops them.
      */
+    public function testIntegrationGuideIsUpToDate(): void
+    {
+        self::assertSame(
+            SetupDocs::renderGuide(),
+            (string) @file_get_contents(SetupDocs::guideFile()),
+            'Run: JOOMLA_ROOT=... php build/setup-docs.php'
+        );
+    }
+
     public function testPlatformsThatNeedARedirectUriWithoutQuery(): void
     {
         $static = array_filter(SetupDocs::providers(), static fn (ProviderInterface $p): bool => $p->getCapabilities()->staticRedirectUri);

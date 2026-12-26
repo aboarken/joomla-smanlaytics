@@ -1,18 +1,58 @@
 /* com_smanlaytics administrator styles. Colours come from Atum's CSS variables, which have no --bs- prefix, so light and dark mode both work. */
-.smanlaytics-stat__label {
-  font-size: .875rem;
-  color: var(--secondary-color, inherit);
+/* Tiles on the Overview are Joomla's quick icons (as on the Home Dashboard), with one extra line. */
+.quick-icons.smanlaytics-tiles .nav {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
 
-.smanlaytics-stat__value {
-  font-size: 2rem;
-  font-weight: 600;
-  line-height: 1.2;
+.quick-icons.smanlaytics-tiles .quickicon a {
+  justify-content: flex-start;
+  padding-block: .25rem .6rem;
+}
+
+.quick-icons.smanlaytics-tiles .quickicon a .quickicon-info {
+  align-items: center;
+  gap: .25rem;
+}
+
+.quick-icons.smanlaytics-tiles .quickicon a .quickicon-name {
+  padding-block-end: .125rem;
+}
+
+/* The figure takes the tile's text colour, so it stays readable in dark mode and on coloured tiles. */
+.quick-icons.smanlaytics-tiles .quickicon a .quickicon-amount,
+.quick-icons.smanlaytics-tiles .quickicon a:hover .quickicon-amount,
+.quick-icons.smanlaytics-tiles .quickicon a:focus .quickicon-amount {
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 2rem;
   font-variant-numeric: tabular-nums;
+  color: inherit;
+  background: transparent;
 }
 
-.smanlaytics-stat__value--small {
-  font-size: 1.125rem;
+.smanlaytics-tile__note {
+  font-size: .8125rem;
+  line-height: 1.35;
+}
+
+/* Numbered steps: Bootstrap's list group, with the colours of Atum's cards. */
+.smanlaytics-steps .list-group-item {
+  color: inherit;
+  background-color: transparent;
+  border-color: var(--border-color, rgba(0, 0, 0, .125));
+}
+
+.smanlaytics-steps .list-group-item::before {
+  font-weight: 700;
+}
+
+/* Brand icons take the text colour, as Joomla's icons do. */
+.smanlaytics-brand {
+  margin-inline-end: .25rem;
+}
+
+.card-header .card-title > [class^="icon-"] {
+  margin-inline-end: .35rem;
 }
 
 .smanlaytics-chart {
@@ -64,15 +104,6 @@
 .smanlaytics-numbers td,
 .smanlaytics-numbers th {
   font-variant-numeric: tabular-nums;
-}
-
-.smanlaytics-kpi .card-body {
-  padding: 1rem;
-}
-
-.smanlaytics-kpi__note {
-  font-size: .8125rem;
-  color: var(--secondary-color, inherit);
 }
 
 /* Atum lets wide content stretch the page. Loaded on this component's screens only. */

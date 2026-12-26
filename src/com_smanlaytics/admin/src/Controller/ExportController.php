@@ -35,6 +35,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Export\XlsxWriter;
 class ExportController extends BaseController
 {
     use ComponentTrait;
+    use NoDisplayTrait;
 
     private const CSV  = 'text/csv; charset=utf-8';
     private const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

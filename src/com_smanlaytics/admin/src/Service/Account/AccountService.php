@@ -30,6 +30,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\AuditLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\InvalidStateException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\OAuthStateManager;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\PendingAuthorization;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -195,8 +196,12 @@ final class AccountService
             ['platform' => $provider->getName()]
         );
 
-        if (!$discovered) {
-            throw $this->noAccounts($provider, $app, $token);
+        if (!$this->connectionHasAccounts($connectionId)) {
+            // Nothing to analyse: do not keep the sign-in. The reason is read first, while the token works.
+            $problem = $this->noAccounts($provider, $app, $token);
+            $this->removeConnectionIfUnused($connectionId);
+
+            throw $problem;
         }
 
         return new AuthorizationResult($connectionId, $provider->getKey(), $pendingCount, $updated, $reauthorize);
@@ -337,7 +342,13 @@ final class AccountService
      */
     public function getAccountContext(int $accountId, bool $forceRefresh = false): array
     {
-        $account    = $this->loadAccount($accountId);
+        $account = $this->loadAccount($accountId);
+
+        // Not confirmed yet by the administrator who signed in: nobody may use it.
+        if ($account->status === self::STATUS_PENDING) {
+            throw new AccountException('COM_SMANLAYTICS_ERROR_ACCOUNT_PENDING');
+        }
+
         $connection = $this->loadConnection((int) $account->connection_id);
         $provider   = $this->provider($account->provider);
         $app        = $this->credentials($provider);
@@ -395,6 +406,13 @@ final class AccountService
                 $token = $provider->refreshToken($app, $token);
             } catch (ApiException $e) {
                 if ($e->category === ApiException::AUTH) {
+                    // Another request may have refreshed at the same moment and used up the refresh token.
+                    $stored = $this->tokens->load((int) $connection->id, $ownerId, $ctx);
+
+                    if ($stored !== null && $stored->accessToken !== $token->accessToken && !$stored->isExpired(time())) {
+                        return $this->context($provider, $app, $account, $stored);
+                    }
+
                     $this->markConnectionReauthRequired((int) $connection->id, $e->getMessage());
                     $this->logger->warning('Token refresh rejected: ' . $e->getMessage(), [], $accountId, $account->provider);
 
@@ -495,6 +513,18 @@ final class AccountService
         }
 
         return $app;
+    }
+
+    /**
+     * True for an account that exists and was chosen after the sign-in (not merely offered).
+     */
+    public function isConfirmed(int $accountId): bool
+    {
+        try {
+            return $this->loadAccount($accountId)->status !== self::STATUS_PENDING;
+        } catch (AccountException) {
+            return false;
+        }
     }
 
     private function loadAccount(int $accountId): object
@@ -687,7 +717,7 @@ final class AccountService
             'id'                 => $accountId,
             'status'             => $status,
             'last_error_code'    => mb_substr($errorCode, 0, 50),
-            'last_error_message' => mb_substr($errorMessage, 0, 1024),
+            'last_error_message' => (new LogSanitizer())->sanitizeText($errorMessage, 1024),
         ];
         $this->db->updateObject('#__smanlaytics_accounts', $row, 'id');
     }
@@ -696,7 +726,7 @@ final class AccountService
     {
         $status  = self::STATUS_REAUTH_REQUIRED;
         $code    = 'reauth_required';
-        $message = mb_substr($reason, 0, 1024);
+        $message = (new LogSanitizer())->sanitizeText($reason, 1024);
         $pending = self::STATUS_PENDING;
 
         $query = $this->db->createQuery()
@@ -820,7 +850,7 @@ final class AccountService
     /**
      * Revokes (where supported) and deletes an authorization that no account uses any more.
      */
-    private function removeConnectionIfUnused(int $connectionId): void
+    private function connectionHasAccounts(int $connectionId): bool
     {
         $query = $this->db->createQuery()
             ->select('COUNT(*)')
@@ -828,7 +858,12 @@ final class AccountService
             ->where($this->db->quoteName('connection_id') . ' = :conn')
             ->bind(':conn', $connectionId, ParameterType::INTEGER);
 
-        if ((int) $this->db->setQuery($query)->loadResult() > 0) {
+        return (int) $this->db->setQuery($query)->loadResult() > 0;
+    }
+
+    private function removeConnectionIfUnused(int $connectionId): void
+    {
+        if ($this->connectionHasAccounts($connectionId)) {
             return;
         }
 

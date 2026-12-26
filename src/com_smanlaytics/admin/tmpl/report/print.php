@@ -66,7 +66,7 @@ $cell = static function (mixed $value, string $kind = 'counter'): string {
                     <p class="mb-0 text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_NO_DATA_IN_RANGE'); ?></p>
                 <?php else : ?>
                     <div class="table-responsive">
-                        <table class="table table-sm smanlaytics-numbers">
+                        <table class="table table-sm smanlaytics-numbers" aria-labelledby="section-<?php echo $s; ?>">
                             <thead>
                                 <tr>
                                     <?php foreach ($section['head'] as $h => $head) : ?>

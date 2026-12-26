@@ -45,7 +45,7 @@ final class ApiClient
      * @param   array<string, string|int>  $query
      * @param   array<string, string>      $headers
      */
-    public function get(string $url, array $query = [], array $headers = []): ApiResponse
+    public function get(#[\SensitiveParameter] string $url, array $query = [], array $headers = []): ApiResponse
     {
         return $this->send('GET', $this->withQuery($url, $query), null, $headers);
     }
@@ -54,7 +54,7 @@ final class ApiClient
      * @param   array<string, string|int>  $query
      * @param   array<string, string>      $headers
      */
-    public function delete(string $url, array $query = [], array $headers = []): ApiResponse
+    public function delete(#[\SensitiveParameter] string $url, array $query = [], array $headers = []): ApiResponse
     {
         return $this->send('DELETE', $this->withQuery($url, $query), null, $headers);
     }
@@ -65,7 +65,7 @@ final class ApiClient
      * @param   array<string, string|int>  $form
      * @param   array<string, string>      $headers
      */
-    public function postForm(string $url, array $form, array $headers = []): ApiResponse
+    public function postForm(#[\SensitiveParameter] string $url, array $form, array $headers = []): ApiResponse
     {
         $headers['Content-Type'] = 'application/x-www-form-urlencoded';
 
@@ -78,7 +78,7 @@ final class ApiClient
      * @param   array<mixed>           $data
      * @param   array<string, string>  $headers
      */
-    public function postJson(string $url, array $data, array $headers = []): ApiResponse
+    public function postJson(#[\SensitiveParameter] string $url, array $data, array $headers = []): ApiResponse
     {
         $headers['Content-Type'] = 'application/json';
 
@@ -122,7 +122,7 @@ final class ApiClient
     /**
      * @param   array<string, string>  $headers
      */
-    private function send(string $method, string $url, ?string $body, array $headers): ApiResponse
+    private function send(string $method, #[\SensitiveParameter] string $url, ?string $body, array $headers): ApiResponse
     {
         $this->assertAllowedUrl($url);
 

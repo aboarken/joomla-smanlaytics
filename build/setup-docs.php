@@ -21,3 +21,6 @@ foreach (SetupDocs::providers() as $key => $provider) {
     file_put_contents(SetupDocs::file($key), SetupDocs::render($key, $provider));
     echo $key, "\n";
 }
+
+file_put_contents(SetupDocs::guideFile(), SetupDocs::renderGuide());
+echo "integration-guide\n";
