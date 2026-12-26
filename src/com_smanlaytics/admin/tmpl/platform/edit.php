@@ -63,8 +63,8 @@ $capabilities = $this->provider?->getCapabilities();
         <?php if ($this->setupSteps) : ?>
             <section class="card mt-3" id="smanlaytics-setup" aria-labelledby="smanlaytics-setup-title">
                 <div class="card-body">
-                    <h3 class="h5" id="smanlaytics-setup-title"><?php echo Text::_('COM_SMANLAYTICS_SETUP_TITLE'); ?></h3>
-                    <p class="text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_SETUP_INTRO'); ?></p>
+                    <h3 class="h5" id="smanlaytics-setup-title"><?php echo Text::_('COM_SMANLAYTICS_SETUP_GUIDE_TITLE'); ?></h3>
+                    <p class="text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_SETUP_GUIDE_INTRO'); ?></p>
                     <div class="alert alert-info"><?php echo Text::_('COM_SMANLAYTICS_SETUP_READ_ONLY'); ?></div>
                     <ol class="mb-0">
                         <?php foreach ($this->setupSteps as $step) : ?>

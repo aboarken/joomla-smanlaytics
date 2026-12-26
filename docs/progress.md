@@ -176,3 +176,7 @@ Setup steps with links on every Configure screen and in the platform documents. 
 ## 1.1.3
 
 Each permission to choose is named and explained in the setup steps of every platform, with the ones to leave out.
+
+## 1.1.4
+
+Facebook Pages and Instagram accounts of a Meta business portfolio can be connected (`business_management`). Clear reasons when no account is offered. App Domains added to the Meta setup steps.

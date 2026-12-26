@@ -39,14 +39,14 @@ const PLATFORMS = {
   facebook: {
     name: 'Facebook Pages',
     endpoint: 'https://www.facebook.com/v27.0/dialog/oauth',
-    params: { scope: 'pages_show_list,pages_read_engagement,pages_read_user_content,read_insights' },
+    params: { scope: 'pages_show_list,business_management,pages_read_engagement,pages_read_user_content,read_insights' },
     clientId: '1122334455667788',
     scopeHints: [/read_insights/, /pages_read_engagement/],
   },
   instagram: {
     name: 'Instagram',
     endpoint: 'https://www.facebook.com/v27.0/dialog/oauth',
-    params: { scope: 'instagram_basic,instagram_manage_insights,pages_show_list,pages_read_engagement' },
+    params: { scope: 'instagram_basic,instagram_manage_insights,pages_show_list,business_management,pages_read_engagement' },
     clientId: '1122334455667799',
     scopeHints: [/instagram_basic/, /instagram_manage_insights/],
   },

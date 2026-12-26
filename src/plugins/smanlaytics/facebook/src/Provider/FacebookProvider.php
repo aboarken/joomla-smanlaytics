@@ -12,12 +12,14 @@ namespace Smanlaytics\Plugin\Smanlaytics\Facebook\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\DiscoveryDiagnosticsInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\Capabilities;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ConnectionStatus;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DateRange;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DiscoveryProblem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricDefinition;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricKind;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricValue;
@@ -43,7 +45,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  0.5.0
  */
-final class FacebookProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
+final class FacebookProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface, DiscoveryDiagnosticsInterface
 {
     /**
      * Graph API version this integration was written against.
@@ -117,7 +119,7 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
     {
         return new Capabilities(
             Capabilities::ORIGIN_ORGANIC,
-            ['pages_show_list', 'pages_read_engagement', 'pages_read_user_content', 'read_insights'],
+            ['pages_show_list', 'business_management', 'pages_read_engagement', 'pages_read_user_content', 'read_insights'],
             false,
             true,
             'https://developers.facebook.com/docs/pages-api',
@@ -142,6 +144,7 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
                 'Meta App Dashboard' => 'https://developers.facebook.com/apps/',
             ], permissions: [
                 'pages_show_list' => 'PLG_SMANLAYTICS_FACEBOOK_PERMISSION_1',
+                'business_management' => 'PLG_SMANLAYTICS_FACEBOOK_PERMISSION_5',
                 'pages_read_engagement' => 'PLG_SMANLAYTICS_FACEBOOK_PERMISSION_2',
                 'pages_read_user_content' => 'PLG_SMANLAYTICS_FACEBOOK_PERMISSION_3',
                 'read_insights' => 'PLG_SMANLAYTICS_FACEBOOK_PERMISSION_4',
@@ -166,6 +169,14 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
     protected function getAuthorizeEndpoint(): string
     {
         return 'https://www.facebook.com/' . self::API_VERSION . '/dialog/oauth';
+    }
+
+    /**
+     * Without auth_type=rerequest Meta does not ask again for a permission the user declined before.
+     */
+    protected function getExtraAuthorizationParams(AppCredentials $app): array
+    {
+        return ['auth_type' => 'rerequest'];
     }
 
     protected function getTokenEndpoint(): string
@@ -278,6 +289,43 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
         }
 
         return $accounts;
+    }
+
+    /**
+     * Since Graph API v17.0, Pages linked to a business portfolio are listed only with business_management.
+     */
+    public function explainNoAccounts(AppCredentials $app, TokenSet $token): ?DiscoveryProblem
+    {
+        $missing = $this->missingPermissions($token);
+
+        if ($missing) {
+            return new DiscoveryProblem(DiscoveryProblem::PERMISSION, $missing);
+        }
+
+        $pages = array_map(
+            static fn (array $item): string => (string) ($item['name'] ?? $item['id'] ?? ''),
+            $this->graph($token->accessToken, '/me/accounts', ['fields' => 'id,name'])['data'] ?? []
+        );
+
+        return $pages ? new DiscoveryProblem(DiscoveryProblem::ROLE, $pages) : null;
+    }
+
+    /**
+     * Permissions the user has not granted (GET /me/permissions), among the ones this integration requests.
+     *
+     * @return  list<string>
+     */
+    private function missingPermissions(TokenSet $token): array
+    {
+        $granted = [];
+
+        foreach ($this->graph($token->accessToken, '/me/permissions')['data'] ?? [] as $item) {
+            if (($item['status'] ?? '') === 'granted') {
+                $granted[] = (string) ($item['permission'] ?? '');
+            }
+        }
+
+        return array_values(array_diff($this->getCapabilities()->scopes, $granted));
     }
 
     public function validateConnection(AppCredentials $app, AccountContext $account): ConnectionStatus

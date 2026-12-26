@@ -597,3 +597,16 @@ Only the setup instructions changed; the requested permissions and the calls to 
 - **Browser suites:** all 8 on Joomla 6.2 with MySQL and PostgreSQL, and on Joomla 5.4 with PHP 8.1. `provider-connect` now also checks that every Configure screen shows the permission table.
 - **Wording:** permission names and purposes come from the platforms' official permission pages. Pages behind a developer login could not be seen.
 - **Not repeated:** MariaDB, PHP 8.4 and 8.5. **Never tested:** real accounts.
+
+## 1.1.4 – Facebook Pages of a business portfolio (2026-12-26)
+
+The first problems found with a real Facebook account. Two were reported by a user:
+
+1. **“The domain of this URL isn't included in the app's domains.”** Solved in the Meta app settings. The setup steps now include App Domains and the exact-match rule. Which setting solved it was not recorded.
+2. **“Access was granted, but Facebook Pages returned no accounts you can manage.”** Since Graph API v17.0, `GET /me/accounts` leaves out Pages linked to a business portfolio unless `business_management` is granted ([changelog](https://developers.facebook.com/docs/graph-api/changelog/version17.0)). The extension did not request it. Fixture tests could not show this, because the fixture always returned Pages.
+
+- **Unit tests:** 277 pass, with new ones for the requested permission, for asking again after a refusal, for each explanation of an empty result, and for language keys defined twice.
+- **PHPCS, and PHPStan for Joomla 5 and 6:** clean.
+- **Browser suites:** all 8 on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4 (PHP 8.1).
+- **Not confirmed yet:** that the user's Page is offered with 1.1.4. No figures were compared, so the integrations stay *Experimental*.
+- **Not repeated:** MariaDB, PHP 8.4 and 8.5.

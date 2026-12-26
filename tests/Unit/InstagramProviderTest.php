@@ -15,6 +15,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DateRange;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricKind;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DiscoveryProblem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiClient;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
@@ -77,7 +78,8 @@ final class InstagramProviderTest extends TestCase
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
         $this->assertStringStartsWith('https://www.facebook.com/v27.0/dialog/oauth?', $url);
-        $this->assertSame('instagram_basic,instagram_manage_insights,pages_show_list,pages_read_engagement', $query['scope']);
+        $this->assertSame('instagram_basic,instagram_manage_insights,pages_show_list,business_management,pages_read_engagement', $query['scope']);
+        $this->assertSame('rerequest', $query['auth_type']);
         $this->assertArrayNotHasKey('code_challenge', $query);
         $this->assertFalse($this->provider->getCapabilities()->supportsRefresh);
         $this->assertFalse($this->provider->getCapabilities()->supportsRevoke);
@@ -104,6 +106,18 @@ final class InstagramProviderTest extends TestCase
         $this->assertNull($accounts[0]->token);
         $this->assertSame('instagram_business_account', $this->query(1)['fields']);
         $this->assertSame('EAAuser', $this->query(1)['access_token']);
+    }
+
+    public function testNoLinkedAccountIsExplained(): void
+    {
+        $scopes = $this->provider->getCapabilities()->scopes;
+        $this->transport->queue(200, (string) json_encode(['data' => array_map(static fn ($s) => ['permission' => $s, 'status' => 'granted'], $scopes)]));
+        $this->transport->queue(200, '{"data": [{"id": "1", "name": "Example Page"}]}');
+
+        $problem = $this->provider->explainNoAccounts($this->app(), new TokenSet('EAAuser'));
+
+        $this->assertSame(DiscoveryProblem::NOT_LINKED, $problem?->reason);
+        $this->assertSame(['Example Page'], $problem->details);
     }
 
     public function testDailyMetricsAreQueriedPerPacificDayAsTotals(): void
