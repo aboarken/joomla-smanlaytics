@@ -56,6 +56,10 @@
 			<option value="a.status DESC">COM_SMANLAYTICS_HEADING_STATUS_DESC</option>
 			<option value="a.last_success_at ASC">COM_SMANLAYTICS_HEADING_LAST_SYNC_ASC</option>
 			<option value="a.last_success_at DESC">COM_SMANLAYTICS_HEADING_LAST_SYNC_DESC</option>
+			<option value="a.state ASC">JSTATUS_ASC</option>
+			<option value="a.state DESC">JSTATUS_DESC</option>
+			<option value="token_expires ASC">COM_SMANLAYTICS_HEADING_TOKEN_EXPIRES_ASC</option>
+			<option value="token_expires DESC">COM_SMANLAYTICS_HEADING_TOKEN_EXPIRES_DESC</option>
 			<option value="a.id ASC">JGRID_HEADING_ID_ASC</option>
 			<option value="a.id DESC">JGRID_HEADING_ID_DESC</option>
 		</field>

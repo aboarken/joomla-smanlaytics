@@ -28,7 +28,7 @@ enum MetricKind: string
     /** An amount per day (views, likes): sum over time. */
     case Counter = 'counter';
 
-    /** Unique people (reach): neither summed over time nor across accounts. */
+    /** Unique people (reach): not summed over time. Totals across accounts add them and say so, because people can overlap. */
     case Unique = 'unique';
 
     /** An average or rate (average view duration): never summed; recompute from its parts. */

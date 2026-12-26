@@ -107,8 +107,8 @@ class LogsModel extends ListModel
         $search = trim((string) $this->getState('filter.search'));
 
         if ($search !== '') {
-            $like = '%' . str_replace(' ', '%', $search) . '%';
-            $query->where($db->quoteName('l.message') . ' LIKE :search')
+            $like = '%' . str_replace(' ', '%', addcslashes(mb_strtolower($search), '%_\\')) . '%';
+            $query->where('LOWER(' . $db->quoteName('l.message') . ') LIKE :search')
                 ->bind(':search', $like);
         }
 

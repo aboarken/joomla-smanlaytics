@@ -1,6 +1,6 @@
 # Administrator Guide
 
-This guide covers version 1.1.7. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
+This guide covers version 1.1.8. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
 
 ## Installation
 
@@ -73,7 +73,7 @@ What one synchronisation collects for an account:
 
 1. **Current values** (followers and other totals), stored for today.
 2. **Daily metrics** for the days not yet stored. The first run goes back **Initial History** days (default 90); later runs also fetch the last **Re-fetch Recent Days** (default 3) again, because platforms revise recent figures. Days a platform has not finalised yet are skipped and fetched later.
-3. **Posts** (newest first, up to 5 pages per run) and the current totals of posts published within the initial-history period.
+3. **Posts** (newest first, up to 5 pages per run; older posts inside the history period follow in the next runs) and the current totals of posts published within the initial-history period.
 4. **Audience** breakdowns, where the platform provides them.
 
 Each part is saved as soon as it arrives. When a platform rejects one part (for example a missing permission), the job ends as **Partly done**, the error is shown on the account, and the other parts are kept. When a platform reports a **rate limit**, every job for that platform waits until the platform's reset time. **Temporary** errors are retried after 5, 15, 45… minutes, up to **Maximum Retry Attempts**. If the platform rejects the authorisation, the account is marked **Reauthorisation required** and is not synchronised until you reauthorise it.

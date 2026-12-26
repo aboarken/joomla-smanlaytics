@@ -105,8 +105,8 @@ class DiagnosticsModel extends BaseDatabaseModel
             $webcron = (bool) $params->get('webcron.enabled', 0);
             $checks[] = $this->check(
                 'COM_SMANLAYTICS_DIAG_SCHEDULER_TRIGGER',
-                self::STATUS_OK,
-                Text::sprintf(
+                $lazy || $webcron ? self::STATUS_OK : self::STATUS_WARNING,
+                ($lazy || $webcron ? '' : Text::_('COM_SMANLAYTICS_DIAG_SCHEDULER_TRIGGER_NONE') . ' ') . Text::sprintf(
                     'COM_SMANLAYTICS_DIAG_SCHEDULER_TRIGGER_DETAIL',
                     Text::_($lazy ? 'JENABLED' : 'JDISABLED'),
                     Text::_($webcron ? 'JENABLED' : 'JDISABLED')

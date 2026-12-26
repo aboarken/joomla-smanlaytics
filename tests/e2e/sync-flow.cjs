@@ -177,6 +177,8 @@ const utcDate = (offsetDays) => {
       const id = accountId();
       const days = () => one(`SELECT COUNT(*) FROM ${P}smanlaytics_metrics_daily WHERE account_id = ${id} AND metric_key = 'core.impressions'`);
       sql(`DELETE FROM ${P}smanlaytics_metrics_daily WHERE account_id = ${id}`);
+      // As for an account that was never read: no stored position either.
+      sql(`UPDATE ${P}smanlaytics_accounts SET params = '{}' WHERE id = ${id}`);
       await new Promise((r) => setTimeout(r, 1100));
       const start = (await stub('op=stats')).api_calls.length;
       const count = async (op) => (await stub('op=stats')).api_calls.slice(start).filter((c) => c === op).length;
@@ -309,6 +311,50 @@ const utcDate = (offsetDays) => {
     }
   });
 
+  await check('An account with more posts than one run reads gets the older ones in the next runs', async () => {
+    const id = accountId();
+    const posts = () => one(`SELECT COUNT(*) FROM ${P}smanlaytics_posts WHERE account_id = ${id} AND external_id LIKE 'q%'`);
+    const cursor = () => one(`SELECT params FROM ${P}smanlaytics_accounts WHERE id = ${id}`);
+    await stub('op=many_posts');
+    await syncNow();
+    assert.equal(posts(), '5');
+    assert.match(cursor(), /"posts_cursor":"6"/);
+    await syncNow();
+    assert.equal(posts(), '8');
+    assert.doesNotMatch(cursor(), /posts_cursor/);
+    const before = (await stub('op=stats')).api_calls.filter((c) => c === 'posts').length;
+    await syncNow();
+    assert.equal((await stub('op=stats')).api_calls.filter((c) => c === 'posts').length - before, 2, 'a caught-up account reads two pages');
+    await stub('op=reset_posts');
+    sql(`DELETE FROM ${P}smanlaytics_posts WHERE account_id = ${id} AND external_id LIKE 'q%'`);
+  });
+
+  await check('The account time zone does not move the days of a platform that reports in UTC', async () => {
+    const id = accountId();
+    // A zone in which "yesterday" differs from yesterday in UTC at this hour.
+    const zone = new Date().getUTCHours() >= 10 ? 'Pacific/Kiritimati' : 'Pacific/Pago_Pago';
+    sql(`UPDATE ${P}smanlaytics_accounts SET timezone = '${zone}' WHERE id = ${id}`);
+    sql(`DELETE FROM ${P}smanlaytics_metrics_daily WHERE account_id = ${id} AND metric_key = 'core.impressions'`);
+    await new Promise((r) => setTimeout(r, 1100));
+    await syncNow();
+    assert.equal(one(`SELECT MAX(metric_date) FROM ${P}smanlaytics_metrics_daily WHERE account_id = ${id} AND metric_key = 'core.impressions'`), utcDate(-1));
+    sql(`UPDATE ${P}smanlaytics_accounts SET timezone = 'UTC' WHERE id = ${id}`);
+  });
+
+  await check('Two jobs of one account never run at the same time', async () => {
+    const id = accountId();
+    sql(`INSERT INTO ${P}smanlaytics_sync_jobs (account_id, job_type, status, trigger_src, next_run_at, started_at, created, created_by, cursor_data, claimed_by) VALUES (${id}, 'full', 'running', 'scheduled', '2000-01-01 00:00:00', '${new Date().toISOString().slice(0, 19).replace('T', ' ')}', '2000-01-01 00:00:00', 0, '', 'other-worker')`);
+    const running = one(`SELECT MAX(id) FROM ${P}smanlaytics_sync_jobs`);
+    sql(`INSERT INTO ${P}smanlaytics_sync_jobs (account_id, job_type, status, trigger_src, next_run_at, created, created_by, cursor_data) VALUES (${id}, 'full', 'queued', 'scheduled', '2000-01-01 00:00:00', '2000-01-01 00:00:00', 0, '')`);
+    const waiting = one(`SELECT MAX(id) FROM ${P}smanlaytics_sync_jobs`);
+    try {
+      assert.match(await syncNow(), /already running since/);
+      assert.equal(one(`SELECT status FROM ${P}smanlaytics_sync_jobs WHERE id = ${waiting}`), 'queued');
+    } finally {
+      sql(`DELETE FROM ${P}smanlaytics_sync_jobs WHERE id IN (${running}, ${waiting})`);
+    }
+  });
+
   await check('Permission failure in one step: job partly done, other data stored, account stays active', async () => {
     await stub('op=fail&api=audience&status=403');
     const fetchedBefore = one(`SELECT MAX(fetched_at) FROM ${P}smanlaytics_metrics_daily`);
@@ -402,6 +448,28 @@ const utcDate = (offsetDays) => {
     const jobsBefore = Number(one(`SELECT COUNT(*) FROM ${P}smanlaytics_sync_jobs`));
     cli(`scheduler:run --id=${taskId}`);
     assert.equal(Number(one(`SELECT COUNT(*) FROM ${P}smanlaytics_sync_jobs`)), jobsBefore);
+  });
+
+  await check('Search ignores upper and lower case and takes % literally', async () => {
+    const rows = async (term) => {
+      await page.goto(`${admin}?option=com_smanlaytics&view=accounts&filter[search]=${encodeURIComponent(term)}`);
+      return page.locator('#accountsList tbody tr').count();
+    };
+    assert.equal(await rows('STUB page a'), 1);
+    assert.equal(await rows('100%'), 0);
+    await rows('');
+  });
+
+  await check('An account left open by another user can be checked in from the list', async () => {
+    const id = accountId();
+    const other = one(`SELECT id FROM ${P}users WHERE username = 'manager1'`);
+    sql(`UPDATE ${P}smanlaytics_accounts SET checked_out = ${other}, checked_out_time = '2026-01-01 00:00:00' WHERE id = ${id}`);
+    await page.goto(`${admin}?option=com_smanlaytics&view=accounts`);
+    const button = page.locator('#accountsList tbody tr', { hasText: 'Stub Page A' }).locator('[data-item-task="accounts.checkin"]');
+    assert.equal(await button.count(), 1, 'no check-in button');
+    await Promise.all([page.waitForNavigation(), button.click()]);
+    assert.match(await message(page), /checked in/i);
+    assert.ok(['NULL', '0', '', undefined].includes(one(`SELECT checked_out FROM ${P}smanlaytics_accounts WHERE id = ${id}`)));
   });
 
   await check('Disconnecting deletes the account\'s analytics, posts and jobs', async () => {

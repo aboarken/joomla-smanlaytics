@@ -21,6 +21,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
 $listOrder = $this->escape($this->state->get('list.ordering'));
 $listDirn  = $this->escape($this->state->get('list.direction'));
 $dateFmt   = Text::_('DATE_FORMAT_LC5');
+$user      = $this->getCurrentUser();
 $canManage = $this->getCurrentUser()->authorise('smanlaytics.report.manage', 'com_smanlaytics');
 $canExport = $this->getCurrentUser()->authorise('smanlaytics.report.export', 'com_smanlaytics');
 $token     = \Joomla\CMS\Session\Session::getFormToken();
@@ -69,6 +70,10 @@ $token     = \Joomla\CMS\Session\Session::getFormToken();
                                             <?php echo HTMLHelper::_('grid.id', $i, $item->id, false, 'cid', 'cb', $item->title); ?>
                                         </td>
                                         <th scope="row">
+                                            <?php if ($item->checked_out) : ?>
+                                                <?php $canCheckin = $user->authorise('core.manage', 'com_checkin') || (int) $item->checked_out === (int) $user->id; ?>
+                                                <?php echo HTMLHelper::_('jgrid.checkedout', $i, $item->editor, $item->checked_out_time, 'reports.', $canCheckin); ?>
+                                            <?php endif; ?>
                                             <?php if ($canManage) : ?>
                                                 <a href="<?php echo Route::_('index.php?option=com_smanlaytics&task=report.edit&id=' . (int) $item->id); ?>"><?php echo $this->escape($item->title); ?></a>
                                             <?php else : ?>

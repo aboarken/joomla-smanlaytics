@@ -2,6 +2,20 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.8 – open findings of the audit
+- **Fixed:** only the first five pages of an account's posts were ever read. Older posts inside the history period are now read over the following runs.
+- **Fixed:** Google reports an exhausted quota and a rate limit with HTTP 403. YouTube and Google Ads treated that as a missing permission and skipped the data; synchronisation now pauses and continues later.
+- **Fixed:** two runs at the same moment could synchronise one account twice.
+- **Fixed:** changing an account's time zone moved the day boundaries of platforms that report in UTC. The setting now applies to ad accounts only, which report in their own time zone.
+- **Fixed:** a quiet account, for which the platform leaves out days without activity, asked for its whole history again on every run.
+- **Fixed:** search was case-sensitive on PostgreSQL, and `%` or `_` in a search term matched anything.
+- **Fixed:** *Top posts* cut its period in UTC instead of the administrator's time zone.
+- **Fixed:** the follower chart jumped on the day a second account of a platform started reporting. A line now starts when every account has a value.
+- **Fixed:** "accounts updated" after a sign-in counted accounts that were skipped. The item count of a continued job counted only its last run.
+- Accounts and reports left open by another user can be checked in from the list.
+- The Logs filter lists the advertising integrations. Social Accounts can be sorted by status and token expiry in the sort list.
+- Diagnostics warns when neither the lazy scheduler nor the web cron is enabled.
+
 ## 1.1.7 – audit: security fixes, Joomla dashboard style, integration guide
 Security (found by an independent review; none can be used without a backend login):
 - **Fixed:** the Logs, Diagnostics and Validate screens and the report form could be opened without their permission, through the `display` task of another controller. Every screen now checks its own permission.

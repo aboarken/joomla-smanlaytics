@@ -32,8 +32,9 @@ class ProviderField extends ListField
         $options = parent::getOptions();
 
         foreach (PlatformCatalog::all() as $key => $platform) {
-            // Ads connections belong to a social platform and are found under it.
-            if (!empty($platform['ads'])) {
+            // Ads connections belong to a social platform and are found under it, unless the list
+            // filters by integration (ads="true"), as the log does.
+            if (!empty($platform['ads']) && (string) $this->element['ads'] !== 'true') {
                 continue;
             }
 

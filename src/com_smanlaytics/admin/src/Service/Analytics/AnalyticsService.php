@@ -328,7 +328,9 @@ final class AnalyticsService
                 $groupBy = 'account';
             }
 
-            $series = [];
+            $series  = [];
+            $members = [];
+            $counted = [];
 
             foreach ($byAccount as $accountId => $values) {
                 if (!isset($accounts[$accountId])) {
@@ -348,6 +350,7 @@ final class AnalyticsService
                     'values'   => array_fill(0, \count($dates), null),
                 ];
                 $carry = null;
+                $members[$group] = ($members[$group] ?? 0) + 1;
 
                 foreach ($dates as $i => $date) {
                     $value = $values[$date] ?? null;
@@ -359,6 +362,19 @@ final class AnalyticsService
 
                     if ($value !== null) {
                         $series[$group]['values'][$i] = ($series[$group]['values'][$i] ?? 0.0) + $value;
+                        $counted[$group][$i]          = ($counted[$group][$i] ?? 0) + 1;
+                    }
+                }
+            }
+
+            // A level (followers) of several accounts is only a total once all of them have a value.
+            // Before that the line would jump on the day another account starts reporting.
+            if ($kind === 'gauge') {
+                foreach ($series as $group => $data) {
+                    foreach ($data['values'] as $i => $value) {
+                        if ($value !== null && ($counted[$group][$i] ?? 0) < ($members[$group] ?? 0)) {
+                            $series[$group]['values'][$i] = null;
+                        }
                     }
                 }
             }
@@ -384,8 +400,10 @@ final class AnalyticsService
                 return [];
             }
 
-            $from   = $filter->startDate() . ' 00:00:00';
-            $to     = $filter->end->modify('+1 day')->format('Y-m-d') . ' 00:00:00';
+            // published_at is stored in UTC; the period is in the administrator's time zone.
+            $utc    = new \DateTimeZone('UTC');
+            $from   = $filter->start->setTime(0, 0)->setTimezone($utc)->format('Y-m-d H:i:s');
+            $to     = $filter->end->modify('+1 day')->setTime(0, 0)->setTimezone($utc)->format('Y-m-d H:i:s');
             $latest = $this->db->createQuery()
                 ->select([$this->db->quoteName('post_id'), $this->maxAs('capture_date', 'captured')])
                 ->from($this->db->quoteName('#__smanlaytics_post_metrics'))

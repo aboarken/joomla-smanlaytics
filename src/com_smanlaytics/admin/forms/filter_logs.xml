@@ -11,6 +11,7 @@
 		<field
 			name="provider"
 			type="provider"
+			ads="true"
 			label="COM_SMANLAYTICS_FIELD_PROVIDER_LABEL"
 			class="js-select-submit-on-change"
 			>
