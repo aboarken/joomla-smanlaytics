@@ -10,6 +10,7 @@
 
 namespace Smanlaytics\Component\Smanlaytics\Administrator\View\Platforms;
 
+use Joomla\CMS\Toolbar\Toolbar;
 use Smanlaytics\Component\Smanlaytics\Administrator\View\AbstractHtmlView;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -34,7 +35,6 @@ class HtmlView extends AbstractHtmlView
         $model       = $this->getModel();
         $this->items = $model->getItems();
 
-        $this->getDocument()->getWebAssetManager()->useStyle('com_smanlaytics.admin');
 
         $this->addToolbar();
 
@@ -49,5 +49,14 @@ class HtmlView extends AbstractHtmlView
     protected function getTitleIcon(): string
     {
         return 'plug';
+    }
+
+    protected function addToolbarButtons(Toolbar $toolbar): void
+    {
+        if ($this->getCurrentUser()->authorise('smanlaytics.logs.view', 'com_smanlaytics')) {
+            $toolbar->linkButton('diagnostics', 'COM_SMANLAYTICS_TOOLBAR_DIAGNOSTICS')
+                ->url('index.php?option=com_smanlaytics&view=diagnostics')
+                ->icon('icon-health');
+        }
     }
 }

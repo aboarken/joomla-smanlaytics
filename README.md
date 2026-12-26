@@ -4,9 +4,9 @@ Social Media Analytics brings the statistics of your social media accounts and t
 
 It uses only each platform's **official API**, with access you grant through the platform's own sign-in. It never scrapes websites, and it never shows sample or estimated figures: a figure a platform doesn't provide is shown as "not available", not as 0.
 
-> **Status: 1.1.4.** The extension itself (accounts, synchronisation, dashboards, reports, exports, security) is complete and tested on Joomla 5.4 and Joomla 6.2 with MySQL 8.0, MariaDB 10.11 and 11.4, and PostgreSQL 16, including upgrading Joomla itself from 5 to 6 (see [docs/testing-report.md](docs/testing-report.md)).
+> **Status: 1.1.5.** The extension itself (accounts, synchronisation, dashboards, reports, exports, security) is complete and tested on Joomla 5.4 and Joomla 6.2 with MySQL 8.0, MariaDB 10.11 and 11.4, and PostgreSQL 16, including upgrading Joomla itself from 5 to 6 (see [docs/testing-report.md](docs/testing-report.md)).
 >
-> **The platform integrations (eight organic, seven advertising) are still labelled _Experimental_.** They follow each platform's official documentation, are tested against its documented response formats, and every API call has been sent to the live platform APIs with invalid credentials (every endpoint exists, errors are handled; see [docs/live-probe/](docs/live-probe/)). None has yet been run with a real account, so the first live connection of a platform may need a fix. Before relying on the figures, run **Logs and Diagnostics → Validate Integration** and compare them with the platform's own analytics; step-by-step guides are in [docs/validation/](docs/validation/).
+> **The platform integrations (eight organic, seven advertising) are still labelled _Experimental_.** They follow each platform's official documentation, are tested against its documented response formats, and every API call has been sent to the live platform APIs with invalid credentials (every endpoint exists, errors are handled; see [docs/live-probe/](docs/live-probe/)). None has yet been run with a real account, so the first live connection of a platform may need a fix. Before relying on the figures, run **Diagnostics → Validate Integration** and compare them with the platform's own analytics; step-by-step guides are in [docs/validation/](docs/validation/).
 
 ![The Overview dashboard](docs/screenshots/dashboard-light.png)
 
@@ -92,7 +92,8 @@ All screens are under **Components → Social Media Analytics**:
 | **Audience Insights** | Country, age, gender and other breakdowns, per account |
 | **Reports** | Saved reports: view, print or save as PDF, export to CSV or Excel |
 | **Synchronization** | The queue and history of synchronisation jobs |
-| **Logs and Diagnostics** | Synchronisation and API messages (with secrets removed), environment checks, and **Validate Integration** |
+| **Logs** | Synchronisation and API messages (with secrets removed) |
+| **Diagnostics** | Environment checks and **Validate Integration** |
 
 Overview, Analytics and Audience Insights share one filter bar: period (today, yesterday, last 7, 30 or 90 days, this month, last month or a custom range), platform, account, and whether paid data is included. Every chart has a **Show data as a table** link with the same numbers, and the screens follow Joomla's light and dark themes.
 
@@ -111,7 +112,7 @@ Overview, Analytics and Audience Insights share one filter bar: period (today, y
    | *Social Media Analytics - Delete old data* | daily |
 
    For reliable timing, run Joomla's scheduler from the server's cron (`php cli/joomla.php scheduler:run`) rather than relying on visitor traffic.
-6. **Check the figures:** run **Logs and Diagnostics → Validate Integration** for a connected account and compare the results with the platform's own analytics. The guides in [docs/validation/](docs/validation/) say what to compare.
+6. **Check the figures:** run **Diagnostics → Validate Integration** for a connected account and compare the results with the platform's own analytics. The guides in [docs/validation/](docs/validation/) say what to compare.
 
 The full walkthrough, including all options, is in the [administrator guide](docs/administrator-guide.md).
 

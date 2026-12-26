@@ -24,7 +24,7 @@ The same steps are shown in Joomla under **Platform Integrations → Snapchat Ad
 6. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 7. Open **Social Accounts → Connect Account**, choose the platform and sign in.
 8. At the sign-in, use the Snapchat account that has access to the ad account, and approve the request.
-9. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/snapchat-live.md)).
+9. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/snapchat-live.md)).
 
 **If something does not work**
 

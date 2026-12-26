@@ -47,13 +47,13 @@ class HtmlView extends AbstractHtmlView
 
     protected function getTitleIcon(): string
     {
-        return 'info-circle';
+        return 'health';
     }
 
     protected function addToolbarButtons(Toolbar $toolbar): void
     {
         $toolbar->linkButton('validate', 'COM_SMANLAYTICS_SUBMENU_VALIDATE')
             ->url('index.php?option=com_smanlaytics&view=validate')
-            ->icon('icon-check');
+            ->icon('icon-check-circle');
     }
 }

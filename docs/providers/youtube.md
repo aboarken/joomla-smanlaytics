@@ -29,7 +29,7 @@ The same steps are shown in Joomla under **Platform Integrations → YouTube →
 7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
 9. At the sign-in, choose the Google account that owns the YouTube channel. Google warns that it has not verified the app, because the app is your own and in Testing: choose Continue. Then tick every permission in the list and continue. If you miss one, choose Reauthorise for the account in Joomla and tick all of them.
-10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/youtube-live.md)).
+10. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/youtube-live.md)).
 
 **If something does not work**
 
@@ -135,7 +135,7 @@ Run this with a Google Cloud OAuth client in production status, or in testing st
 2. Test Connection succeeds.
 3. In the Joomla database, `#__smanlaytics_connections.external_user_id` holds a numeric Google `sub`, not an email address.
 4. Reauthorise with the same Google account works. With a different Google account it is refused.
-5. Token refresh: **Logs and Diagnostics → Validate Integration** forces a refresh and reports whether a new token was issued.
+5. Token refresh: **Diagnostics → Validate Integration** forces a refresh and reports whether a new token was issued.
 6. Data: the same Validate run shows current values, 7 days of daily metrics, the first page of videos, metrics of 5 videos and the audience. Compare these against YouTube Studio for the same Pacific-time days:
    - daily views, watch time, likes, comments, shares, subscribers gained and lost
    - the subscriber total (expect three-significant-figure rounding)

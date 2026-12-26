@@ -27,7 +27,7 @@ The same steps are shown in Joomla under **Platform Integrations → LinkedIn Pa
 5. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 6. Open **Social Accounts → Connect Account**, choose the platform and sign in.
 7. At the sign-in, use the LinkedIn account that has the administrator role on the Page. LinkedIn shows all permissions together: approve them with Allow. You cannot choose single ones.
-8. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/linkedin-live.md)).
+8. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/linkedin-live.md)).
 
 **If something does not work**
 

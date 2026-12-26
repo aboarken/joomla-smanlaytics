@@ -28,7 +28,7 @@ The same steps are shown in Joomla under **Platform Integrations → Threads →
 7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
 9. At the sign-in, use the Threads profile that you added as a Threads Tester, and approve both permissions. One sign-in connects one profile. For another profile, add it as a tester and connect again.
-10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/threads-live.md)).
+10. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/threads-live.md)).
 
 **If something does not work**
 

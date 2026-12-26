@@ -108,7 +108,6 @@ class HtmlView extends AbstractHtmlView
             }
         }
 
-        $this->getDocument()->getWebAssetManager()->useStyle('com_smanlaytics.admin');
 
         $this->addToolbar();
 
@@ -122,6 +121,6 @@ class HtmlView extends AbstractHtmlView
 
     protected function getTitleIcon(): string
     {
-        return 'chart';
+        return 'tachometer-alt';
     }
 }

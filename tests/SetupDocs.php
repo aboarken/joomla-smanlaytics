@@ -105,7 +105,7 @@ final class SetupDocs
             $lines[] = $next++ . '. ' . $strings[$step->text];
         }
 
-        $lines[] = $next . '. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/' . $key . '-live.md)).';
+        $lines[] = $next . '. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/' . $key . '-live.md)).';
 
         $core = parse_ini_file(\dirname(__DIR__) . '/src/com_smanlaytics/admin/language/en-GB/com_smanlaytics.ini', false, INI_SCANNER_RAW) ?: [];
         array_push($lines, '', '**' . $core['COM_SMANLAYTICS_SETUP_HELP_TITLE'] . '**', '');

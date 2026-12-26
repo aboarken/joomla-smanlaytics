@@ -50,8 +50,10 @@ $steps = [
 <div class="smanlaytics-dashboard">
     <?php if ($s->metric_rows === 0) : ?>
         <div class="card mb-4">
+            <div class="card-header">
+                <h2 class="h5 card-title mb-0"><?php echo Text::_('COM_SMANLAYTICS_SETUP_TITLE'); ?></h2>
+            </div>
             <div class="card-body">
-                <h2 class="card-title h4"><?php echo Text::_('COM_SMANLAYTICS_SETUP_TITLE'); ?></h2>
                 <p class="text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_SETUP_INTRO'); ?></p>
                 <ol class="list-group list-group-numbered">
                     <?php foreach ($steps as $step) : ?>
@@ -124,7 +126,7 @@ $steps = [
         <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_DASHBOARD_TOTALS_NOTE'); ?></p>
 
         <?php if (!$this->totals) : ?>
-            <div class="alert alert-info"><?php echo Text::_('COM_SMANLAYTICS_NO_DATA_IN_RANGE'); ?></div>
+            <div class="alert alert-info"><span class="icon-info-circle" aria-hidden="true"></span><span class="visually-hidden"><?php echo Text::_('INFO'); ?></span> <?php echo Text::_('COM_SMANLAYTICS_NO_DATA_IN_RANGE'); ?></div>
         <?php else : ?>
             <div class="row g-3 mb-4" id="smanlaytics-kpis">
                 <?php foreach ($kpiKeys as $key) : ?>
@@ -177,35 +179,39 @@ $steps = [
                 <?php if ($this->topPosts) : ?>
                     <div class="col-xl-6">
                         <section class="card mb-3" aria-labelledby="top-posts-title">
+                            <div class="card-header">
+                                <h2 class="h5 card-title mb-0" id="top-posts-title"><?php echo Text::sprintf('COM_SMANLAYTICS_TOP_POSTS', $this->escape(Presentation::metricLabel($this->topPostsMetric))); ?></h2>
+                            </div>
                             <div class="card-body">
-                                <h2 class="h5 card-title" id="top-posts-title"><?php echo Text::sprintf('COM_SMANLAYTICS_TOP_POSTS', $this->escape(Presentation::metricLabel($this->topPostsMetric))); ?></h2>
                                 <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_TOP_POSTS_NOTE'); ?></p>
-                                <table class="table table-sm smanlaytics-numbers" id="topPosts">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_POST'); ?></th>
-                                            <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_PLATFORM'); ?></th>
-                                            <th scope="col" class="text-end"><?php echo $this->escape(Presentation::metricLabel($this->topPostsMetric)); ?></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($this->topPosts as $post) : ?>
+                                <div class="table-responsive">
+                                    <table class="table table-sm smanlaytics-numbers" id="topPosts">
+                                        <thead>
                                             <tr>
-                                                <th scope="row" class="fw-normal">
-                                                    <?php $title = $post['title'] !== '' ? $post['title'] : Text::_('COM_SMANLAYTICS_UNTITLED'); ?>
-                                                    <?php if ($post['permalink'] !== '') : ?>
-                                                        <a href="<?php echo $this->escape($post['permalink']); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($title); ?></a>
-                                                    <?php else : ?>
-                                                        <?php echo $this->escape($title); ?>
-                                                    <?php endif; ?>
-                                                    <div class="small text-body-secondary"><?php echo HTMLHelper::_('date', $post['published_at'], Text::_('DATE_FORMAT_LC4')); ?> · <?php echo $this->escape($post['account']); ?></div>
-                                                </th>
-                                                <td><?php echo $this->escape(Presentation::platformLabel($post['provider'])); ?></td>
-                                                <td class="text-end"><?php echo Presentation::number($post['value']); ?></td>
+                                                <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_POST'); ?></th>
+                                                <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_PLATFORM'); ?></th>
+                                                <th scope="col" class="text-end"><?php echo $this->escape(Presentation::metricLabel($this->topPostsMetric)); ?></th>
                                             </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($this->topPosts as $post) : ?>
+                                                <tr>
+                                                    <th scope="row" class="fw-normal">
+                                                        <?php $title = $post['title'] !== '' ? $post['title'] : Text::_('COM_SMANLAYTICS_UNTITLED'); ?>
+                                                        <?php if ($post['permalink'] !== '') : ?>
+                                                            <a href="<?php echo $this->escape($post['permalink']); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($title); ?></a>
+                                                        <?php else : ?>
+                                                            <?php echo $this->escape($title); ?>
+                                                        <?php endif; ?>
+                                                        <div class="small text-body-secondary"><?php echo HTMLHelper::_('date', $post['published_at'], Text::_('DATE_FORMAT_LC4')); ?> · <?php echo $this->escape($post['account']); ?></div>
+                                                    </th>
+                                                    <td><?php echo $this->escape(Presentation::platformLabel($post['provider'])); ?></td>
+                                                    <td class="text-end"><?php echo Presentation::number($post['value']); ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </section>
                     </div>

@@ -31,7 +31,7 @@ class HtmlView extends AbstractListView
 
     protected function getTitleIcon(): string
     {
-        return 'users';
+        return 'address-book';
     }
 
     protected function addToolbarButtons(Toolbar $toolbar): void
@@ -51,26 +51,41 @@ class HtmlView extends AbstractListView
 
         if ($user->authorise('smanlaytics.account.connect', 'com_smanlaytics')) {
             $toolbar->standardButton('test', 'COM_SMANLAYTICS_TOOLBAR_TEST', 'accounts.test')
-                ->icon('icon-heart')
+                ->icon('icon-plug')
                 ->listCheck(true);
             $toolbar->standardButton('reauthorize', 'COM_SMANLAYTICS_TOOLBAR_REAUTHORIZE', 'oauth.reauthorize')
-                ->icon('icon-refresh')
+                ->icon('icon-key')
                 ->listCheck(true);
         }
 
         if ($user->authorise('smanlaytics.sync.run', 'com_smanlaytics')) {
             $toolbar->standardButton('sync', 'COM_SMANLAYTICS_TOOLBAR_SYNC', 'accounts.sync')
-                ->icon('icon-loop')
+                ->icon('icon-sync')
                 ->listCheck(true);
         }
 
-        if ($user->authorise('core.edit.state', 'com_smanlaytics')) {
-            $toolbar->publish('accounts.publish')->listCheck(true);
-            $toolbar->unpublish('accounts.unpublish')->listCheck(true);
+        $canEditState = $user->authorise('core.edit.state', 'com_smanlaytics');
+        $canDelete    = $user->authorise('smanlaytics.account.delete', 'com_smanlaytics');
+
+        if (!$canEditState && !$canDelete) {
+            return;
         }
 
-        if ($user->authorise('smanlaytics.account.delete', 'com_smanlaytics')) {
-            $toolbar->delete('accounts.delete', 'COM_SMANLAYTICS_TOOLBAR_DISCONNECT')
+        /** @var \Joomla\CMS\Toolbar\Button\DropdownButton $dropdown */
+        $dropdown = $toolbar->dropdownButton('status-group', 'JTOOLBAR_CHANGE_STATUS')
+            ->toggleSplit(false)
+            ->icon('icon-ellipsis-h')
+            ->buttonClass('btn btn-action')
+            ->listCheck(true);
+        $actions = $dropdown->getChildToolbar();
+
+        if ($canEditState) {
+            $actions->publish('accounts.publish', 'JTOOLBAR_ENABLE')->listCheck(true);
+            $actions->unpublish('accounts.unpublish', 'JTOOLBAR_DISABLE')->listCheck(true);
+        }
+
+        if ($canDelete) {
+            $actions->delete('accounts.delete', 'COM_SMANLAYTICS_TOOLBAR_DISCONNECT')
                 ->message('COM_SMANLAYTICS_CONFIRM_DISCONNECT')
                 ->listCheck(true);
         }

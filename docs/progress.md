@@ -180,3 +180,7 @@ Each permission to choose is named and explained in the setup steps of every pla
 ## 1.1.4
 
 Facebook Pages and Instagram accounts of a Meta business portfolio can be connected (`business_management`). Clear reasons when no account is offered. App Domains added to the Meta setup steps.
+
+## 1.1.5
+
+Administrator screens follow Joomla's own buttons, icons, headings and forms, and are readable in light and dark mode. Wide tables scroll in place.

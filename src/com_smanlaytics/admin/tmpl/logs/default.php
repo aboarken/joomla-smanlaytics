@@ -23,7 +23,7 @@ $listDirn  = $this->escape($this->state->get('list.direction'));
 $dateFmt   = Text::_('DATE_FORMAT_LC5');
 $levelClass = [
     'debug'   => 'bg-secondary',
-    'info'    => 'bg-info text-dark',
+    'info'    => 'bg-info',
     'warning' => 'bg-warning text-dark',
     'error'   => 'bg-danger',
 ];
@@ -39,55 +39,57 @@ $levelClass = [
                         <?php echo Text::_('JGLOBAL_NO_MATCHING_RESULTS'); ?>
                     </div>
                 <?php else : ?>
-                    <table class="table" id="logsList">
-                        <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_LOGS_TABLE_CAPTION'); ?></caption>
-                        <thead>
-                            <tr>
-                                <th scope="col" class="w-15">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_CREATED', 'l.created', $listDirn, $listOrder); ?>
-                                </th>
-                                <th scope="col" class="w-10">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_LEVEL', 'l.level', $listDirn, $listOrder); ?>
-                                </th>
-                                <th scope="col">
-                                    <?php echo Text::_('COM_SMANLAYTICS_HEADING_MESSAGE'); ?>
-                                </th>
-                                <th scope="col" class="w-10 d-none d-md-table-cell">
-                                    <?php echo Text::_('COM_SMANLAYTICS_HEADING_PROVIDER'); ?>
-                                </th>
-                                <th scope="col" class="w-15 d-none d-md-table-cell">
-                                    <?php echo Text::_('COM_SMANLAYTICS_HEADING_ACCOUNT'); ?>
-                                </th>
-                                <th scope="col" class="w-5 d-none d-md-table-cell">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'l.id', $listDirn, $listOrder); ?>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($this->items as $i => $item) : ?>
-                                <tr class="row<?php echo $i % 2; ?>">
-                                    <td>
-                                        <?php echo HTMLHelper::_('date', $item->created, Text::_('DATE_FORMAT_LC6')); ?>
-                                    </td>
-                                    <td>
-                                        <span class="badge <?php echo $levelClass[$item->level] ?? 'bg-secondary'; ?>"><?php echo $this->escape($item->level); ?></span>
-                                    </td>
-                                    <th scope="row">
-                                        <?php echo $this->escape($item->message); ?>
+                    <div class="table-responsive">
+                        <table class="table" id="logsList">
+                            <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_LOGS_TABLE_CAPTION'); ?></caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="w-15">
+                                        <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_CREATED', 'l.created', $listDirn, $listOrder); ?>
                                     </th>
-                                    <td class="d-none d-md-table-cell">
-                                        <?php echo $item->provider !== '' ? $this->escape(PlatformCatalog::label($item->provider)) : '&mdash;'; ?>
-                                    </td>
-                                    <td class="d-none d-md-table-cell">
-                                        <?php echo $item->account_name !== null ? $this->escape($item->account_name) : '&mdash;'; ?>
-                                    </td>
-                                    <td class="d-none d-md-table-cell">
-                                        <?php echo (int) $item->id; ?>
-                                    </td>
+                                    <th scope="col" class="w-10">
+                                        <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_LEVEL', 'l.level', $listDirn, $listOrder); ?>
+                                    </th>
+                                    <th scope="col">
+                                        <?php echo Text::_('COM_SMANLAYTICS_HEADING_MESSAGE'); ?>
+                                    </th>
+                                    <th scope="col" class="w-10 d-none d-md-table-cell">
+                                        <?php echo Text::_('COM_SMANLAYTICS_HEADING_PROVIDER'); ?>
+                                    </th>
+                                    <th scope="col" class="w-15 d-none d-md-table-cell">
+                                        <?php echo Text::_('COM_SMANLAYTICS_HEADING_ACCOUNT'); ?>
+                                    </th>
+                                    <th scope="col" class="w-5 d-none d-md-table-cell">
+                                        <?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'l.id', $listDirn, $listOrder); ?>
+                                    </th>
                                 </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($this->items as $i => $item) : ?>
+                                    <tr class="row<?php echo $i % 2; ?>">
+                                        <td>
+                                            <?php echo HTMLHelper::_('date', $item->created, Text::_('DATE_FORMAT_LC6')); ?>
+                                        </td>
+                                        <td>
+                                            <span class="badge <?php echo $levelClass[$item->level] ?? 'bg-secondary'; ?>"><?php echo $this->escape($item->level); ?></span>
+                                        </td>
+                                        <th scope="row">
+                                            <?php echo $this->escape($item->message); ?>
+                                        </th>
+                                        <td class="d-none d-md-table-cell">
+                                            <?php echo $item->provider !== '' ? $this->escape(PlatformCatalog::label($item->provider)) : '&mdash;'; ?>
+                                        </td>
+                                        <td class="d-none d-md-table-cell">
+                                            <?php echo $item->account_name !== null ? $this->escape($item->account_name) : '&mdash;'; ?>
+                                        </td>
+                                        <td class="d-none d-md-table-cell">
+                                            <?php echo (int) $item->id; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
                     <?php echo $this->pagination->getListFooter(); ?>
                 <?php endif; ?>
                 <?php echo $this->filterForm->renderControlFields(); ?>

@@ -58,8 +58,10 @@ $cell = static function (mixed $value, string $kind = 'counter'): string {
 
     <?php foreach ($this->sections as $s => $section) : ?>
         <section class="card mb-3" aria-labelledby="section-<?php echo $s; ?>">
+            <div class="card-header">
+                <h2 class="h5 card-title mb-0" id="section-<?php echo $s; ?>"><?php echo $this->escape($section['title']); ?></h2>
+            </div>
             <div class="card-body">
-                <h2 class="h5 card-title" id="section-<?php echo $s; ?>"><?php echo $this->escape($section['title']); ?></h2>
                 <?php if (!$section['rows']) : ?>
                     <p class="mb-0 text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_NO_DATA_IN_RANGE'); ?></p>
                 <?php else : ?>

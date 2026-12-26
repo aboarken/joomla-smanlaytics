@@ -66,7 +66,6 @@ class HtmlView extends AbstractHtmlView
             $this->providers = $model->getProviders();
         }
 
-        $this->getDocument()->getWebAssetManager()->useStyle('com_smanlaytics.admin');
 
         $this->addToolbar();
 
@@ -80,7 +79,7 @@ class HtmlView extends AbstractHtmlView
 
     protected function getTitleIcon(): string
     {
-        return 'plus';
+        return 'link';
     }
 
     protected function addToolbarButtons(Toolbar $toolbar): void

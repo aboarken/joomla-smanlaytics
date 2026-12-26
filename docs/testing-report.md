@@ -610,3 +610,14 @@ The first problems found with a real Facebook account. Two were reported by a us
 - **Browser suites:** all 8 on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4 (PHP 8.1).
 - **Not confirmed yet:** that the user's Page is offered with 1.1.4. No figures were compared, so the integrations stay *Experimental*.
 - **Not repeated:** MariaDB, PHP 8.4 and 8.5.
+
+## 1.1.5 – Joomla look, light and dark (2026-12-26)
+
+- **What was measured:** every screen in light and dark mode at 1400 px, and in light mode at 1200, 1100 and 390 px, filled with test data. Text contrast against WCAG AA, and page width against window width.
+- **Found and fixed:** outline buttons (1.36:1 in dark mode), *Organic*, *Queued* and *info* badges (1.57:1), small texts on the Overview (3.91:1), a missing icon on *Diagnostics*, and pages stretched by wide tables or the page title.
+- **After the fix:** `tests/e2e/theme.cjs` passes 65 of 65 checks on Joomla 6.2 (PHP 8.3, MySQL) and on Joomla 5.4 (PHP 8.2, MariaDB 11.4). The Configure, Edit Account, New Report, Options and print screens have no contrast findings in either mode on Joomla 6.2.
+- **Actions menu:** *Enable*, *Disable* and *Disconnect* clicked in the browser on Joomla 6.2, including the confirmation.
+- **Unit tests:** 363 pass, also against Joomla 5. New: every icon must exist in Joomla. **PHPCS, and PHPStan for Joomla 5 and 6:** clean.
+- **Browser suites:** all 8 on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4 (PHP 8.1).
+- **Not repeated:** the other suites on MariaDB, PHP 8.4 and 8.5.
+- **Menu:** *Logs*, *Diagnostics* and the *Diagnostics* button on Platform Integrations opened on Joomla 6.2 and 5.4 after an update.

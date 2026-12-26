@@ -27,7 +27,7 @@ The same steps are shown in Joomla under **Platform Integrations → Facebook an
 7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
 9. At the sign-in, use the Facebook account that has access to the ad account, and leave the permission switched on. Joomla then lists each ad account separately for Facebook, Instagram and Threads: choose the ones you use. Meta ends the access after about 60 days; then choose Reauthorise.
-10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/metaads-live.md)).
+10. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/metaads-live.md)).
 
 **If something does not work**
 

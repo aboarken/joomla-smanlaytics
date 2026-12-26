@@ -81,7 +81,7 @@ class HtmlView extends AbstractHtmlView
             $this->spend      = $analytics->series($this->filter, 'ads.spend', 'platform');
         }
 
-        $this->getDocument()->getWebAssetManager()->useStyle('com_smanlaytics.admin')->useScript('com_smanlaytics.charts');
+        $this->getDocument()->getWebAssetManager()->useScript('com_smanlaytics.charts');
         $this->addToolbar();
 
         parent::display($tpl);
@@ -94,6 +94,6 @@ class HtmlView extends AbstractHtmlView
 
     protected function getTitleIcon(): string
     {
-        return 'chart';
+        return 'bullhorn';
     }
 }

@@ -15,7 +15,7 @@ Enter the client secret only in the Joomla form. Never send it, or a token, to a
 1. Install the [latest release](https://github.com/aboarken/joomla-smanlaytics/releases/latest).
 2. Create the app and enter its credentials: follow the steps on the platform's **Configure** screen in Joomla, or the same steps in [docs/providers/linkedinads.md](../providers/linkedinads.md#set-it-up-step-by-step).
 3. **Social Accounts → Connect Account → LinkedIn (Ads)**: sign in, approve, choose the ad accounts, then run **Test Connection**.
-4. **Logs and Diagnostics → Validate Integration**: choose the account and run it. *Current values* and *audience* are empty for ads; every other step should say *ok*.
+4. **Diagnostics → Validate Integration**: choose the account and run it. *Current values* and *audience* are empty for ads; every other step should say *ok*.
 5. Compare the daily metrics and campaign totals with Campaign Manager for the same **UTC** days.
 6. Run **Sync Now** and look at **Organic and Paid**.
 7. Disconnect the account and check at the platform that the access is gone.

@@ -31,7 +31,7 @@ The same steps are shown in Joomla under **Platform Integrations → Instagram �
 7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
 9. At the sign-in, use the Facebook account that manages the linked Page, not the Instagram login. When Facebook asks, choose both the Instagram account and its Facebook Page. If it asks about businesses, also choose the business that owns the Page. If it offers to continue with earlier settings, choose to edit them. Leave every permission switched on. If the account is missing in Joomla afterwards, check that it is a Business or Creator account and linked to the Page, then choose Reauthorise.
-10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/instagram-live.md)).
+10. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/instagram-live.md)).
 
 **If something does not work**
 

@@ -30,6 +30,6 @@ class HtmlView extends AbstractListView
 
     protected function getTitleIcon(): string
     {
-        return 'refresh';
+        return 'sync';
     }
 }

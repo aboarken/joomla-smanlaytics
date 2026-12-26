@@ -44,8 +44,10 @@ $adCells = static fn (array $row, string $currency): array => [
 echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter, 'accounts' => $this->accounts, 'paidFixed' => true], $layouts);
 ?>
 <section class="card mb-3" aria-labelledby="ads-compare-title">
+    <div class="card-header">
+        <h2 class="h5 card-title mb-0" id="ads-compare-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_COMPARE'); ?></h2>
+    </div>
     <div class="card-body">
-        <h2 class="h5 card-title" id="ads-compare-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_COMPARE'); ?></h2>
         <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_COMPARE_NOTE'); ?></p>
         <?php if (!$this->platforms) : ?>
             <p class="mb-0"><?php echo Text::_('COM_SMANLAYTICS_NO_DATA_IN_RANGE'); ?></p>
@@ -85,14 +87,17 @@ echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter
 
 <?php if (!$this->adAccounts) : ?>
     <div class="alert alert-info">
+        <span class="icon-info-circle" aria-hidden="true"></span><span class="visually-hidden"><?php echo Text::_('INFO'); ?></span>
         <?php echo Text::_('COM_SMANLAYTICS_ADS_NO_ACCOUNTS'); ?>
         <a class="alert-link" href="<?php echo Route::_('index.php?option=com_smanlaytics&view=accounts'); ?>"><?php echo Text::_('COM_SMANLAYTICS_ADS_CONNECT'); ?></a>
     </div>
 <?php else : ?>
     <?php if ($this->currencies) : ?>
         <section class="card mb-3" aria-labelledby="ads-currency-title">
+            <div class="card-header">
+                <h2 class="h5 card-title mb-0" id="ads-currency-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CURRENCY'); ?></h2>
+            </div>
             <div class="card-body">
-                <h2 class="h5 card-title" id="ads-currency-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CURRENCY'); ?></h2>
                 <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CURRENCY_NOTE'); ?></p>
                 <div class="table-responsive">
                     <table class="table table-sm smanlaytics-numbers" id="adsCurrency">
@@ -125,8 +130,10 @@ echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter
     <?php endif; ?>
 
     <section class="card mb-3" aria-labelledby="ads-accounts-title">
+        <div class="card-header">
+            <h2 class="h5 card-title mb-0" id="ads-accounts-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_ACCOUNTS'); ?></h2>
+        </div>
         <div class="card-body">
-            <h2 class="h5 card-title" id="ads-accounts-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_ACCOUNTS'); ?></h2>
             <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_ADS_CONVERSIONS_NOTE'); ?></p>
             <div class="table-responsive">
                 <table class="table table-sm smanlaytics-numbers" id="adsAccounts">
@@ -158,8 +165,10 @@ echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter
 
 <?php if ($this->campaigns) : ?>
     <section class="card mb-3" aria-labelledby="ads-campaigns-title">
+        <div class="card-header">
+            <h2 class="h5 card-title mb-0" id="ads-campaigns-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CAMPAIGNS'); ?></h2>
+        </div>
         <div class="card-body">
-            <h2 class="h5 card-title" id="ads-campaigns-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CAMPAIGNS'); ?></h2>
             <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CAMPAIGNS_NOTE'); ?></p>
             <div class="table-responsive">
                 <table class="table table-sm smanlaytics-numbers" id="adsCampaigns">
