@@ -193,3 +193,6 @@ Administrator screens follow Joomla's own buttons, icons, headings and forms, an
 
 ## 1.1.8
 - The open findings of the audit: post paging, Google quota errors, one job per account, time zone, search, check-in, chart and filter details.
+
+## 1.1.9
+- Facebook Pages confirmed with a real Page by a site owner; its Experimental label is removed.

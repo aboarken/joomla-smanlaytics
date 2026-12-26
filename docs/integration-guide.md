@@ -16,7 +16,7 @@ How to connect each platform to Social Media Analytics, step by step. Joomla sho
 - **Use the address of your live site.** The redirect URI on the Configure screen follows the address you opened Joomla with. Platforms accept only `https://` addresses, and the address must match exactly, including `www`.
 - **Never share the client secret.** Enter it only on the Configure screen. It is stored encrypted and never shown again.
 - **The extension only views statistics.** Choose only the permissions named in the steps.
-- **All integrations are still labelled Experimental.** Compare the first figures with the platform's own statistics.
+- **Integrations labelled Experimental have not been confirmed with a real account yet.** Compare the first figures with the platform's own statistics. Confirmed so far: Facebook Pages.
 
 ## Pages, channels and profiles
 

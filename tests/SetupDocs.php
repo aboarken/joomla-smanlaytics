@@ -145,8 +145,15 @@ final class SetupDocs
         $rows = ['organic' => [], 'paid' => []];
         $body = ['organic' => [], 'paid' => []];
 
+        $confirmed = [];
+
         foreach (self::providers() as $key => $provider) {
             $capabilities = $provider->getCapabilities();
+
+            if (!$capabilities->experimental) {
+                $confirmed[] = $provider->getName();
+            }
+
             $group        = $capabilities->dataOrigin === Capabilities::ORIGIN_PAID ? 'paid' : 'organic';
             $name         = $provider->getName();
             $anchor       = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
@@ -184,7 +191,7 @@ final class SetupDocs
             '- **Use the address of your live site.** The redirect URI on the Configure screen follows the address you opened Joomla with. Platforms accept only `https://` addresses, and the address must match exactly, including `www`.',
             '- **Never share the client secret.** Enter it only on the Configure screen. It is stored encrypted and never shown again.',
             '- **The extension only views statistics.** Choose only the permissions named in the steps.',
-            '- **All integrations are still labelled Experimental.** Compare the first figures with the platform\'s own statistics.',
+            '- **Integrations labelled Experimental have not been confirmed with a real account yet.** Compare the first figures with the platform\'s own statistics. Confirmed so far: ' . implode(', ', $confirmed) . '.',
             ''
         );
 
