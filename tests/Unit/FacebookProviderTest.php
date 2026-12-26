@@ -15,6 +15,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DateRange;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricKind;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DiscoveryProblem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiClient;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
@@ -93,7 +94,7 @@ final class FacebookProviderTest extends TestCase
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
         $this->assertStringStartsWith('https://www.facebook.com/v27.0/dialog/oauth?', $url);
-        $this->assertSame('pages_show_list,pages_read_engagement,pages_read_user_content,read_insights', $query['scope']);
+        $this->assertSame('pages_show_list,business_management,pages_read_engagement,pages_read_user_content,read_insights', $query['scope']);
         $this->assertSame('STATE', $query['state']);
         $this->assertSame('code', $query['response_type']);
         $this->assertArrayNotHasKey('code_challenge', $query);
@@ -152,6 +153,43 @@ final class FacebookProviderTest extends TestCase
         $this->assertSame('EAAPageTokenA', $pages[0]->token?->accessToken);
         $this->assertNull($pages[0]->token?->expiresAt);
         $this->assertSame('page', $pages[0]->accountType);
+    }
+
+    /**
+     * Graph API v17.0 changelog: Pages of a business portfolio are listed only with business_management.
+     */
+    public function testBusinessPermissionIsRequestedAndDeclinedOnesAreAskedAgain(): void
+    {
+        parse_str((string) parse_url($this->provider->getAuthorizationUrl($this->app(), 'STATE', 'CHALLENGE'), PHP_URL_QUERY), $query);
+
+        $this->assertContains('business_management', explode(',', $query['scope']));
+        $this->assertSame('rerequest', $query['auth_type']);
+    }
+
+    public function testMissingPermissionIsExplained(): void
+    {
+        $this->transport->queue(200, '{"data": [{"permission": "pages_show_list", "status": "granted"}, {"permission": "business_management", "status": "declined"},'
+            . '{"permission": "pages_read_engagement", "status": "granted"}, {"permission": "pages_read_user_content", "status": "granted"}, {"permission": "read_insights", "status": "granted"}]}');
+
+        $problem = $this->provider->explainNoAccounts($this->app(), new TokenSet('EAAlong'));
+
+        $this->assertSame(DiscoveryProblem::PERMISSION, $problem?->reason);
+        $this->assertSame(['business_management'], $problem->details);
+    }
+
+    public function testMissingRoleOnThePageIsExplained(): void
+    {
+        $granted = (string) json_encode(['data' => array_map(static fn ($s) => ['permission' => $s, 'status' => 'granted'], $this->provider->getCapabilities()->scopes)]);
+        $this->transport->queue(200, $granted);
+        $this->transport->queue(200, '{"data": [{"id": "2", "name": "Moderated Only"}]}');
+        $this->transport->queue(200, $granted);
+        $this->transport->queue(200, '{"data": []}');
+
+        $problem = $this->provider->explainNoAccounts($this->app(), new TokenSet('EAAlong'));
+
+        $this->assertSame(DiscoveryProblem::ROLE, $problem?->reason);
+        $this->assertSame(['Moderated Only'], $problem->details);
+        $this->assertNull($this->provider->explainNoAccounts($this->app(), new TokenSet('EAAlong')));
     }
 
     public function testDailyInsightsAreMappedToPacificDays(): void

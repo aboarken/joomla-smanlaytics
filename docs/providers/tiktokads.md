@@ -31,7 +31,7 @@ The same steps are shown in Joomla under **Platform Integrations → TikTok (Ads
 
 **If something does not work**
 
-- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- The platform reports a wrong redirect address, or that the domain is not included in the app’s domains: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https and www. The address follows the one you opened Joomla with, so always open the administrator with the same address, both here and when you connect an account. For Facebook, Instagram and Meta Ads, also check App Domains in the basic settings of the app.
 - Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
 - Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
 - The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.

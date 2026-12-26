@@ -14,6 +14,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\DiscoveryDiagnosticsInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -195,10 +196,35 @@ final class AccountService
         );
 
         if (!$discovered) {
-            throw new AccountException('COM_SMANLAYTICS_ERROR_NO_ACCOUNTS_FOUND', [$provider->getName()]);
+            throw $this->noAccounts($provider, $app, $token);
         }
 
         return new AuthorizationResult($connectionId, $provider->getKey(), $pendingCount, $updated, $reauthorize);
+    }
+
+    /**
+     * Says why the sign-in offered no account, if the platform can tell.
+     */
+    private function noAccounts(ProviderInterface $provider, AppCredentials $app, TokenSet $token): AccountException
+    {
+        $problem = null;
+
+        if ($provider instanceof DiscoveryDiagnosticsInterface) {
+            try {
+                $problem = $provider->explainNoAccounts($app, $token);
+            } catch (ApiException) {
+                // The general message is shown.
+            }
+        }
+
+        if (!$problem || !$problem->details) {
+            return new AccountException('COM_SMANLAYTICS_ERROR_NO_ACCOUNTS_FOUND', [$provider->getName()]);
+        }
+
+        $details = implode(', ', \array_slice($problem->details, 0, 10));
+        $this->logger->warning('No account offered.', ['reason' => $problem->reason, 'details' => $details], 0, $provider->getKey());
+
+        return new AccountException('COM_SMANLAYTICS_ERROR_NO_ACCOUNTS_' . $problem->reason, [$provider->getName(), $details]);
     }
 
     /**

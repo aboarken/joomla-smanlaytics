@@ -2,6 +2,14 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.4 – Facebook Pages of a business portfolio
+- **Fixed:** Facebook Pages (and Instagram accounts linked to Pages) that belong to a Meta business portfolio were not offered when connecting. Since Graph API v17.0 Meta lists them only with the permission `business_management`, which is now requested. The app needs this permission, see the Configure screen.
+- **Fixed:** a permission declined once was never asked for again on Facebook and Instagram.
+- **Fixed:** the Overview screen showed the title and text of the setup steps (since 1.1.2).
+- When a sign-in offers no account, the message names the reason if the platform tells it: missing permissions, no access to the statistics, or no linked Instagram account.
+- The Facebook, Instagram and Meta Ads steps include the App Domains setting. Without it, or with a different redirect address, Meta answers “The domain of this URL isn't included in the app's domains”.
+- The help on every Configure screen explains that the redirect address must match exactly, including `https` and `www`, and follows the address Joomla was opened with.
+
 ## 1.1.3 – which permissions to choose
 - The setup steps of all 15 integrations name every permission to choose, say what it is for and which ones to leave out. The same tables are in `docs/providers/`.
 - The steps also name the role you need on the account, the clicks to add and check the permissions, and what to approve at the sign-in, with help for common problems.

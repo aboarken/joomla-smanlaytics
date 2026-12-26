@@ -18,23 +18,24 @@ The same steps are shown in Joomla under **Platform Integrations → Facebook Pa
    | Permission | What it is for |
    |---|---|
    | `pages_show_list` | Shows which Pages you manage, so that you can choose one. Usually already added. |
+   | `business_management` | Meta requires it for listing Pages that belong to a business portfolio. Without it, those Pages are missing in Joomla. |
    | `pages_read_engagement` | Reads the Page’s own posts, its followers and its basic information. |
    | `pages_read_user_content` | Meta requires it for reading the list of posts on the Page. |
    | `read_insights` | Reads the statistics of the Page and its posts. This is the actual analytics permission. |
 
-   Leave out all others. In particular, do not add pages_manage_posts, pages_manage_engagement or pages_manage_metadata, because they allow changes to your Page. Meta adds business_management and public_profile by itself and does not let you remove them; the extension does not ask for them. To check, open the use case again: every permission from the table must be shown as added.
+   Leave out all others. In particular, do not add pages_manage_posts, pages_manage_engagement or pages_manage_metadata, because they allow changes to your Page. Meta describes business_management as reading and writing business settings and offers no view-only version. The extension uses it only to find your Pages. Meta adds business_management and public_profile by itself. To check, open the use case again: every permission from the table must be shown as added.
 
-4. In the menu, open the settings of Facebook Login for Business (or Facebook Login). Under Client OAuth Settings, paste the OAuth Redirect URI from this page into Valid OAuth Redirect URIs and save.<br>[Facebook Login settings (Meta guide)](https://developers.facebook.com/docs/facebook-login/web)
+4. In the menu, open the settings of Facebook Login for Business (or Facebook Login). Under Client OAuth Settings, paste the whole OAuth Redirect URI from this page into Valid OAuth Redirect URIs and save. Then open App settings, Basic, and enter your domain under App Domains, without https:// and without a path. Add it with and without www, for example example.com and www.example.com, and save.<br>[Facebook Login settings (Meta guide)](https://developers.facebook.com/docs/facebook-login/web)
 5. Leave the app in Development mode. It then works for people who have a role on the app, and you have one because you created it. Add other people under App roles. App Review is needed only for people without a role.<br>[App roles (Meta guide)](https://developers.facebook.com/docs/development/build-and-test/app-roles) · [App modes (Meta guide)](https://developers.facebook.com/docs/development/build-and-test/app-modes)
 6. In the app’s basic settings, copy the App ID (the Client ID on this page) and the App Secret (the Client Secret).
 7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
-9. At the sign-in, use the Facebook account that manages the Page. When Facebook asks which Pages the app may use, choose the Pages you want to analyse. Leave every permission switched on. If a Page is missing in Joomla afterwards, choose Reauthorise and select it there.
+9. At the sign-in, use the Facebook account that manages the Page. When Facebook asks which Pages the app may use, choose the Pages you want to analyse. If it asks about businesses, also choose the business that owns the Page. If it offers to continue with earlier settings, choose to edit them. Leave every permission switched on. If a Page is missing in Joomla afterwards, choose Reauthorise and select it there.
 10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/facebook-live.md)).
 
 **If something does not work**
 
-- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- The platform reports a wrong redirect address, or that the domain is not included in the app’s domains: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https and www. The address follows the one you opened Joomla with, so always open the administrator with the same address, both here and when you connect an account. For Facebook, Instagram and Meta Ads, also check App Domains in the basic settings of the app.
 - Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
 - Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
 - The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
@@ -58,7 +59,7 @@ All API calls go to `graph.facebook.com` over HTTPS.
 
 ## Permissions
 
-`pages_show_list`, `pages_read_engagement`, `pages_read_user_content`, `read_insights`. All are read-only.
+`pages_show_list`, `business_management`, `pages_read_engagement`, `pages_read_user_content`, `read_insights`. All are read-only except `business_management`: since Graph API v17.0, `GET /me/accounts` leaves out Pages linked to a business portfolio unless the user granted it ([changelog](https://developers.facebook.com/docs/graph-api/changelog/version17.0)). The integration only reads.
 
 - **App Review.** Meta requires App Review for every Page permission before an app goes live, and Business Verification for Advanced Access.
 - **Development mode.** An app in development mode can request any permission from people who have a role on the app. That is enough to analyse your own Pages.

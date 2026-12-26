@@ -58,6 +58,17 @@ final class SetupGuideTest extends TestCase
     }
 
     /**
+     * A language key defined twice silently replaces the first text on another screen.
+     */
+    public function testLanguageKeysAreUnique(): void
+    {
+        foreach (glob(\dirname(__DIR__, 2) . '/src/{com_smanlaytics/admin,plugins/*/*}/language/en-GB/*.ini', GLOB_BRACE) ?: [] as $file) {
+            preg_match_all('/^([A-Z][A-Z0-9_]+)=/m', (string) file_get_contents($file), $keys);
+            self::assertSame([], array_keys(array_filter(array_count_values($keys[1]), static fn (int $n): bool => $n > 1)), $file);
+        }
+    }
+
+    /**
      * The permissions explained to the administrator are exactly the ones requested at sign-in.
      */
     #[DataProvider('providers')]
