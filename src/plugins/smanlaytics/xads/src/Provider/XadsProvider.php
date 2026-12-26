@@ -133,6 +133,11 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
                 'Ads API Access Form' => 'https://docs.x.com/forms/ads-api-access',
                 'Step-by-step guide (X)' => 'https://docs.x.com/x-ads-api/getting-started/step-by-step-guide',
             ]),
+            new SetupStep('PLG_SMANLAYTICS_XADS_SETUP_6', permissions: [
+                'ads.read' => 'PLG_SMANLAYTICS_XADS_PERMISSION_1',
+                'offline.access' => 'PLG_SMANLAYTICS_XADS_PERMISSION_2',
+            ], note: 'PLG_SMANLAYTICS_XADS_PERMISSIONS_NOTE'),
+            new SetupStep('PLG_SMANLAYTICS_XADS_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

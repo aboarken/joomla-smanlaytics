@@ -9,17 +9,35 @@ Facts were checked on developers.facebook.com on 2026-12-17. The sources are lis
 
 The same steps are shown in Joomla under **Platform Integrations → Facebook Pages → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
-1. You need a Facebook Page with at least 100 likes that you may view statistics for, and a free Meta developer account.<br>[Register as a Meta developer](https://developers.facebook.com/docs/development/register)
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
+1. You need a Facebook Page with at least 100 likes. Your Facebook account must be allowed to view its statistics: Meta calls this the ANALYZE task. If the Page is not yours, ask its administrator for this access. You also need a free Meta developer account.<br>[Register as a Meta developer](https://developers.facebook.com/docs/development/register)
 2. Sign in to Meta for Developers and create an app. Enter a name and your email address, and choose the use case “Manage everything on your Page”. If Meta asks for a business portfolio, you can choose not to connect one yet.<br>[Create a Meta app](https://developers.facebook.com/apps/creation/) · [Create an app (Meta guide)](https://developers.facebook.com/docs/development/create-an-app)
-3. In the app dashboard, open Use cases, customize the use case and add every permission that is listed on this page under Permissions requested.<br>[Meta App Dashboard](https://developers.facebook.com/apps/)
+3. In the left-side menu of the app dashboard, open Use cases (or the pencil icon). Customize the use case “Manage everything on your Page”. You then see its list of permissions. Choose Add to the right of each of these, unless it is already added:<br>[Meta App Dashboard](https://developers.facebook.com/apps/)
+
+   | Permission | What it is for |
+   |---|---|
+   | `pages_show_list` | Shows which Pages you manage, so that you can choose one. Usually already added. |
+   | `pages_read_engagement` | Reads the Page’s own posts, its followers and its basic information. |
+   | `pages_read_user_content` | Meta requires it for reading the list of posts on the Page. |
+   | `read_insights` | Reads the statistics of the Page and its posts. This is the actual analytics permission. |
+
+   Leave out all others. In particular, do not add pages_manage_posts, pages_manage_engagement or pages_manage_metadata, because they allow changes to your Page. Meta adds business_management and public_profile by itself and does not let you remove them; the extension does not ask for them. To check, open the use case again: every permission from the table must be shown as added.
+
 4. In the menu, open the settings of Facebook Login for Business (or Facebook Login). Under Client OAuth Settings, paste the OAuth Redirect URI from this page into Valid OAuth Redirect URIs and save.<br>[Facebook Login settings (Meta guide)](https://developers.facebook.com/docs/facebook-login/web)
 5. Leave the app in Development mode. It then works for people who have a role on the app, and you have one because you created it. Add other people under App roles. App Review is needed only for people without a role.<br>[App roles (Meta guide)](https://developers.facebook.com/docs/development/build-and-test/app-roles) · [App modes (Meta guide)](https://developers.facebook.com/docs/development/build-and-test/app-modes)
 6. In the app’s basic settings, copy the App ID (the Client ID on this page) and the App Secret (the Client Secret).
 7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-8. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-9. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/facebook-live.md)).
+8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+9. At the sign-in, use the Facebook account that manages the Page. When Facebook asks which Pages the app may use, choose the Pages you want to analyse. Leave every permission switched on. If a Page is missing in Joomla afterwards, choose Reauthorise and select it there.
+10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/facebook-live.md)).
 
-Permissions requested: `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`, `read_insights`
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## What it uses

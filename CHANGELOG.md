@@ -2,6 +2,12 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.3 – which permissions to choose
+- The setup steps of all 15 integrations name every permission to choose, say what it is for and which ones to leave out. The same tables are in `docs/providers/`.
+- The steps also name the role you need on the account, the clicks to add and check the permissions, and what to approve at the sign-in, with help for common problems.
+- The Configure screen says that the extension only views statistics, and explains permissions whose name sounds like more (`rw_organization_admin`, `adwords`, `snapchat-marketing-api`, `instagram_manage_insights`, `threads_manage_insights`).
+- A unit test checks that the explained permissions are exactly the ones requested at sign-in.
+
 ## 1.1.2 – setup steps for every platform
 - **Platform Integrations → Configure** shows numbered setup steps with links for each of the 15 integrations. The same steps are in `docs/providers/`, written by `build/setup-docs.php`.
 - TikTok and LinkedIn (organic and ads): new redirect address without parameters, `/media/com_smanlaytics/oauth/callback.html`. TikTok refuses addresses with parameters, and LinkedIn ignores the parameters. The old address keeps answering, but LinkedIn and TikTok apps must have the new one registered before an account is connected or reauthorised.

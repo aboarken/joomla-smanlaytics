@@ -165,7 +165,12 @@ final class InstagramProvider extends AbstractOAuth2Provider implements Analytic
             ]),
             new SetupStep('PLG_SMANLAYTICS_INSTAGRAM_SETUP_3', [
                 'Meta App Dashboard' => 'https://developers.facebook.com/apps/',
-            ]),
+            ], permissions: [
+                'instagram_basic' => 'PLG_SMANLAYTICS_INSTAGRAM_PERMISSION_1',
+                'instagram_manage_insights' => 'PLG_SMANLAYTICS_INSTAGRAM_PERMISSION_2',
+                'pages_show_list' => 'PLG_SMANLAYTICS_INSTAGRAM_PERMISSION_3',
+                'pages_read_engagement' => 'PLG_SMANLAYTICS_INSTAGRAM_PERMISSION_4',
+            ], note: 'PLG_SMANLAYTICS_INSTAGRAM_PERMISSIONS_NOTE'),
             new SetupStep('PLG_SMANLAYTICS_INSTAGRAM_SETUP_4', [
                 'Facebook Login settings (Meta guide)' => 'https://developers.facebook.com/docs/facebook-login/web',
             ]),
@@ -174,6 +179,7 @@ final class InstagramProvider extends AbstractOAuth2Provider implements Analytic
                 'App modes (Meta guide)' => 'https://developers.facebook.com/docs/development/build-and-test/app-modes',
             ]),
             new SetupStep('PLG_SMANLAYTICS_INSTAGRAM_SETUP_6'),
+            new SetupStep('PLG_SMANLAYTICS_INSTAGRAM_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

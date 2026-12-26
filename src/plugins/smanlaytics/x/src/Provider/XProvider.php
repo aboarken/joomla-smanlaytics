@@ -117,6 +117,12 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
                 'App settings (X guide)' => 'https://docs.x.com/fundamentals/developer-apps',
             ]),
             new SetupStep('PLG_SMANLAYTICS_X_SETUP_4'),
+            new SetupStep('PLG_SMANLAYTICS_X_SETUP_5', permissions: [
+                'tweet.read' => 'PLG_SMANLAYTICS_X_PERMISSION_1',
+                'users.read' => 'PLG_SMANLAYTICS_X_PERMISSION_2',
+                'offline.access' => 'PLG_SMANLAYTICS_X_PERMISSION_3',
+            ], note: 'PLG_SMANLAYTICS_X_PERMISSIONS_NOTE'),
+            new SetupStep('PLG_SMANLAYTICS_X_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

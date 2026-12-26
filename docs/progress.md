@@ -172,3 +172,7 @@ Joomla update server, a separate security review of the advertising code with it
 ## 1.1.2
 
 Setup steps with links on every Configure screen and in the platform documents. Redirect address without parameters for TikTok and LinkedIn, and LinkedIn Pages works with an app that has only the Community Management API.
+
+## 1.1.3
+
+Each permission to choose is named and explained in the setup steps of every platform, with the ones to leave out.

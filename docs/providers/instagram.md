@@ -9,17 +9,35 @@ Facts were checked on developers.facebook.com on 2026-12-17. Sources are listed 
 
 The same steps are shown in Joomla under **Platform Integrations → Instagram → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
-1. You need an Instagram Business or Creator account that is linked to a Facebook Page you manage, and a free Meta developer account.<br>[Register as a Meta developer](https://developers.facebook.com/docs/development/register)
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
+1. You need an Instagram Business or Creator account that is linked to a Facebook Page. Your Facebook account must have a role on that Page. You also need a free Meta developer account.<br>[Register as a Meta developer](https://developers.facebook.com/docs/development/register)
 2. Sign in to Meta for Developers and create an app. Enter a name and your email address, and choose the use case “Manage messaging & content on Instagram”. If Meta asks for a business portfolio, you can choose not to connect one yet.<br>[Create a Meta app](https://developers.facebook.com/apps/creation/) · [Create an app (Meta guide)](https://developers.facebook.com/docs/development/create-an-app)
-3. In the app dashboard, open Use cases, customize the use case and add every permission that is listed on this page under Permissions requested. You can also add this use case to the app of the Facebook Pages integration, if Meta offers it there.<br>[Meta App Dashboard](https://developers.facebook.com/apps/)
+3. In the left-side menu of the app dashboard, open Use cases (or the pencil icon). Customize the use case “Manage messaging & content on Instagram”. You then see its list of permissions. Choose Add to the right of each of these, unless it is already added:<br>[Meta App Dashboard](https://developers.facebook.com/apps/)
+
+   | Permission | What it is for |
+   |---|---|
+   | `instagram_basic` | Reads the profile, its followers and the list of posts. |
+   | `instagram_manage_insights` | Reads the statistics of the account and its posts. The name says “manage”, but it is Instagram’s permission for viewing statistics. |
+   | `pages_show_list` | Shows your Facebook Pages, because Instagram accounts are found through the Page they are linked to. |
+   | `pages_read_engagement` | Reads the Page that the Instagram account is linked to. |
+
+   Leave out all others. In particular, do not add instagram_content_publish, instagram_manage_comments, instagram_manage_messages or ads_management. The names that begin with instagram_business_ belong to a different kind of sign-in and do not work here. Permissions that Meta adds by itself can stay; the extension does not ask for them. To check, open the use case again: every permission from the table must be shown as added.
+
 4. In the menu, open the settings of Facebook Login for Business (or Facebook Login). Under Client OAuth Settings, paste the OAuth Redirect URI from this page into Valid OAuth Redirect URIs and save.<br>[Facebook Login settings (Meta guide)](https://developers.facebook.com/docs/facebook-login/web)
 5. Leave the app in Development mode. It then works for people who have a role on the app, and you have one because you created it. Add other people under App roles. App Review is needed only for people without a role.<br>[App roles (Meta guide)](https://developers.facebook.com/docs/development/build-and-test/app-roles) · [App modes (Meta guide)](https://developers.facebook.com/docs/development/build-and-test/app-modes)
 6. In the app’s basic settings, copy the App ID (the Client ID on this page) and the App Secret (the Client Secret).
 7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-8. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-9. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/instagram-live.md)).
+8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+9. At the sign-in, use the Facebook account that manages the linked Page, not the Instagram login. When Facebook asks, choose both the Instagram account and its Facebook Page. Leave every permission switched on. If the account is missing in Joomla afterwards, check that it is a Business or Creator account and linked to the Page, then choose Reauthorise.
+10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/instagram-live.md)).
 
-Permissions requested: `instagram_basic`, `instagram_manage_insights`, `pages_show_list`, `pages_read_engagement`
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## Which Instagram API, and why

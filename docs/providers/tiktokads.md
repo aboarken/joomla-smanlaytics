@@ -9,13 +9,32 @@ It collects **paid** figures only, from auction ads of every advertiser account 
 
 The same steps are shown in Joomla under **Platform Integrations → TikTok (Ads) → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
 1. Sign in to the TikTok for Business developer portal and choose Become a Developer. TikTok asks for a company website and a matching company email address, does not accept personal accounts, and answers within about three business days. This is a different portal from TikTok for Developers.<br>[TikTok API for Business](https://business-api.tiktok.com/portal/) · [Register as a developer (TikTok guide)](https://business-api.tiktok.com/portal/docs?id=1738855176671234)
 2. Create an app and describe what you use it for. Paste the OAuth Redirect URI from this page as the advertiser redirect URL.<br>[Create a developer app (TikTok guide)](https://business-api.tiktok.com/portal/docs?id=1738855242728450)
-3. Under Scope of permission, choose Read Ad Account Information, Read Campaigns and Consolidated Report. Confirm, and wait for the review, which takes 2 to 3 business days.
+3. Under Scope of permission, open the groups named here and tick only these three:
+
+   | Permission | What it is for |
+   |---|---|
+   | `Ad Account Management → Ad Account Information → Read Ad Account Information` | Reads the name, currency and time zone of the ad account. |
+   | `Ads Management → Campaign → Read Campaigns` | Reads the names of the campaigns. |
+   | `Reporting → Consolidated Report` | Reads the figures: cost, impressions, clicks, video views and conversions. |
+
+   Do not tick a whole group and leave out everything that begins with Create, Update or Delete. Then choose Confirm and wait for the review, which takes 2 to 3 business days. If you change the permissions later, reauthorise the account in Joomla afterwards.
+
 4. When the app is approved, open it under My Apps and copy the App ID (the Client ID on this page), the secret (the Client Secret) and the advertiser authorization URL. The authorization URL has its own field on this page.<br>[My Apps](https://business-api.tiktok.com/portal/apps)
 5. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-6. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-7. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/tiktokads-live.md)).
+6. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+7. At the sign-in, use the TikTok for Business account that has access to the ad accounts. TikTok lists the ad accounts: choose the ones you want to analyse and confirm.
+8. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/tiktokads-live.md)).
+
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## Requirements

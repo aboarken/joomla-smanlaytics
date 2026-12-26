@@ -132,11 +132,16 @@ final class YoutubeProvider extends AbstractOAuth2Provider implements AnalyticsP
             ]),
             new SetupStep('PLG_SMANLAYTICS_YOUTUBE_SETUP_5', [
                 'Data Access' => 'https://console.cloud.google.com/auth/scopes',
-            ]),
+            ], permissions: [
+                'openid' => 'PLG_SMANLAYTICS_YOUTUBE_PERMISSION_1',
+                'https://www.googleapis.com/auth/youtube.readonly' => 'PLG_SMANLAYTICS_YOUTUBE_PERMISSION_2',
+                'https://www.googleapis.com/auth/yt-analytics.readonly' => 'PLG_SMANLAYTICS_YOUTUBE_PERMISSION_3',
+            ], note: 'PLG_SMANLAYTICS_YOUTUBE_PERMISSIONS_NOTE'),
             new SetupStep('PLG_SMANLAYTICS_YOUTUBE_SETUP_6', [
                 'Clients' => 'https://console.cloud.google.com/auth/clients',
                 'Manage OAuth clients (Google guide)' => 'https://support.google.com/cloud/answer/15549257',
             ]),
+            new SetupStep('PLG_SMANLAYTICS_YOUTUBE_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

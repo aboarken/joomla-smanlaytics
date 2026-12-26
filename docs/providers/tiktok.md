@@ -7,17 +7,35 @@
 
 The same steps are shown in Joomla under **Platform Integrations → TikTok → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
 1. Create a TikTok developer account and sign in.<br>[Sign up at TikTok for Developers](https://developers.tiktok.com/signup)
 2. Open Manage apps and choose Connect an app.<br>[Manage apps](https://developers.tiktok.com/apps/) · [Register your app (TikTok guide)](https://developers.tiktok.com/doc/getting-started-create-an-app)
 3. For your own accounts, a sandbox is enough and needs no review: switch the app to Sandbox, choose Create Sandbox, and add your TikTok account under Sandbox settings, Target users. Otherwise fill in the production version and submit it for review after step 5.<br>[Add a sandbox (TikTok guide)](https://developers.tiktok.com/doc/add-a-sandbox)
 4. Choose the platform Web. Under Products, add Login Kit and paste the OAuth Redirect URI from this page as its redirect URI.<br>[Login Kit for Web (TikTok guide)](https://developers.tiktok.com/doc/login-kit-web)
-5. Under Scopes, add every permission that is listed on this page under Permissions requested. Then apply the changes.<br>[Scopes (TikTok guide)](https://developers.tiktok.com/doc/tiktok-api-scopes)
+5. Under Scopes, choose Add scopes and add these four. Then apply the changes:<br>[Scopes (TikTok guide)](https://developers.tiktok.com/doc/tiktok-api-scopes)
+
+   | Permission | What it is for |
+   |---|---|
+   | `user.info.basic` | Reads the name and picture of the account. |
+   | `user.info.profile` | Reads the link to the profile and whether it is verified. |
+   | `user.info.stats` | Reads the number of followers, likes and videos. |
+   | `video.list` | Reads your public videos with their views, likes, comments and shares. |
+
+   Leave out all others, such as video.publish, video.upload and video.manage, because they allow changes to your videos. To check, look at the Scopes section again: all four must be listed for the version you use, Sandbox or Production.
+
 6. Under App details, Credentials, copy the Client key (the Client ID on this page) and the Client secret.
 7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-8. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-9. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/tiktok-live.md)).
+8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+9. At the sign-in, use the TikTok account you want to analyse. With a sandbox, only accounts you added as target users can sign in. Leave every permission switched on and approve.
+10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/tiktok-live.md)).
 
-Permissions requested: `user.info.basic`, `user.info.profile`, `user.info.stats`, `video.list`
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## What TikTok offers to this kind of app

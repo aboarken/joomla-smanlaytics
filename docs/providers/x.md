@@ -7,15 +7,33 @@
 
 The same steps are shown in Joomla under **Platform Integrations → X → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
 1. Sign in to the X Developer Console with your X account and accept the developer agreement. The X API is paid per use, so add credits.<br>[X Developer Console](https://console.x.com/) · [Prices (X guide)](https://docs.x.com/x-api/getting-started/pricing)
 2. Create a new app and enter its name, description and purpose.<br>[Getting access (X guide)](https://docs.x.com/x-api/getting-started/getting-access)
 3. Set up OAuth 2.0 for the app with the type Web App (a confidential client). Add the OAuth Redirect URI from this page as a callback URL.<br>[X Developer Console](https://console.x.com/) · [App settings (X guide)](https://docs.x.com/fundamentals/developer-apps)
 4. Copy the OAuth 2.0 Client ID and Client Secret straight away: X shows them only once. Do not use the API Key and Secret.
-5. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-6. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-7. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/x-live.md)).
+5. There are no permissions to choose in the app itself. When you connect the account in Joomla, X asks you to approve exactly these permissions:
 
-Permissions requested: `tweet.read`, `users.read`, `offline.access`
+   | Permission | What it is for |
+   |---|---|
+   | `tweet.read` | Reads your posts and their figures. |
+   | `users.read` | Reads the profile and the number of followers. |
+   | `offline.access` | Lets the extension renew the access, so that you need not sign in every two hours. |
+
+   None of them allows posting or changes. The extension does not ask for tweet.write or any other permission. If an older app still shows a setting called App permissions, choose Read only.
+
+6. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
+7. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+8. At the sign-in, use the X account you want to analyse. Check that X lists the permissions from the table, and approve the app.
+9. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/x-live.md)).
+
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## Cost: X API access is paid

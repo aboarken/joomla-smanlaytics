@@ -98,7 +98,7 @@ const PLATFORMS = {
     endpoint: 'https://business-api.tiktok.com/portal/auth',
     params: { app_id: '7000000000000000009' },
     clientId: '7000000000000000009',
-    scopeHints: [/Advertiser Authorization URL/],
+    scopeHints: [/Advertiser Authorization URL/, /Consolidated Report/],
     ownUrl: true,
   },
   pinterestads: {
@@ -209,6 +209,8 @@ const check = async (name, fn) => {
       assert.ok(await steps.count() >= 7, `${await steps.count()} steps`);
       const text = await page.locator('#smanlaytics-setup').innerText();
       assert.match(text, /OAuth Redirect URI/);
+      assert.match(text, /only views statistics/);
+      assert.ok(await page.locator('.smanlaytics-permissions tbody tr').count() >= 1, 'permissions explained');
       assert.doesNotMatch(text, /(PLG|COM)_SMANLAYTICS/);
       const links = await page.locator('#smanlaytics-setup a[target=_blank]').evaluateAll((a) => a.map((x) => [x.href, x.rel]));
       assert.ok(links.length >= 1);

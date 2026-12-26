@@ -109,6 +109,11 @@ final class PinterestadsProvider extends AbstractOAuth2Provider implements Analy
             new SetupStep('PLG_SMANLAYTICS_PINTERESTADS_SETUP_4', [
                 'My apps' => 'https://developers.pinterest.com/apps/',
             ]),
+            new SetupStep('PLG_SMANLAYTICS_PINTERESTADS_SETUP_5', permissions: [
+                'ads:read' => 'PLG_SMANLAYTICS_PINTERESTADS_PERMISSION_1',
+                'user_accounts:read' => 'PLG_SMANLAYTICS_PINTERESTADS_PERMISSION_2',
+            ], note: 'PLG_SMANLAYTICS_PINTERESTADS_PERMISSIONS_NOTE'),
+            new SetupStep('PLG_SMANLAYTICS_PINTERESTADS_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

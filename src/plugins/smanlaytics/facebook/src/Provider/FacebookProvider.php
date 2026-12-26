@@ -140,7 +140,12 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
             ]),
             new SetupStep('PLG_SMANLAYTICS_FACEBOOK_SETUP_3', [
                 'Meta App Dashboard' => 'https://developers.facebook.com/apps/',
-            ]),
+            ], permissions: [
+                'pages_show_list' => 'PLG_SMANLAYTICS_FACEBOOK_PERMISSION_1',
+                'pages_read_engagement' => 'PLG_SMANLAYTICS_FACEBOOK_PERMISSION_2',
+                'pages_read_user_content' => 'PLG_SMANLAYTICS_FACEBOOK_PERMISSION_3',
+                'read_insights' => 'PLG_SMANLAYTICS_FACEBOOK_PERMISSION_4',
+            ], note: 'PLG_SMANLAYTICS_FACEBOOK_PERMISSIONS_NOTE'),
             new SetupStep('PLG_SMANLAYTICS_FACEBOOK_SETUP_4', [
                 'Facebook Login settings (Meta guide)' => 'https://developers.facebook.com/docs/facebook-login/web',
             ]),
@@ -149,6 +154,7 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
                 'App modes (Meta guide)' => 'https://developers.facebook.com/docs/development/build-and-test/app-modes',
             ]),
             new SetupStep('PLG_SMANLAYTICS_FACEBOOK_SETUP_6'),
+            new SetupStep('PLG_SMANLAYTICS_FACEBOOK_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

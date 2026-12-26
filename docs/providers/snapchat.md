@@ -7,15 +7,31 @@
 
 The same steps are shown in Joomla under **Platform Integrations → Snapchat Ads → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
-1. You need the Organization Admin role in Snap Business Manager and an ad account.<br>[Snap Business Manager](https://business.snapchat.com/)
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
+1. You need the Organization Admin role in Snap Business Manager to create the app, and access to the ad account you want to analyse.<br>[Snap Business Manager](https://business.snapchat.com/)
 2. In Business Manager, open Business Details and create an OAuth app. Accept the Snap Developer Terms and the Business Tools Terms.<br>[Authentication (Snap guide)](https://developers.snap.com/marketing-api/Ads-API/authentication)
 3. Enter a name and paste the OAuth Redirect URI from this page as the redirect URI.
 4. Copy the client ID and the client secret straight away: Snap shows the secret only once.
-5. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-6. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-7. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/snapchat-live.md)).
+5. There are no permissions to choose in the app itself. When you connect the account in Joomla, Snapchat asks you to approve exactly these permissions:
 
-Permissions requested: `snapchat-marketing-api`
+   | Permission | What it is for |
+   |---|---|
+   | `snapchat-marketing-api` | Reads the ad accounts, the campaigns and their figures. |
+
+   Snap offers no view-only permission: this one also allows changes. The extension only reads.
+
+6. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
+7. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+8. At the sign-in, use the Snapchat account that has access to the ad account, and approve the request.
+9. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/snapchat-live.md)).
+
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## What is collected: advertising (paid) data only

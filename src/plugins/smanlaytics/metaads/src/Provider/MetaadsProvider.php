@@ -115,7 +115,9 @@ final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsP
             ]),
             new SetupStep('PLG_SMANLAYTICS_METAADS_SETUP_3', [
                 'Meta App Dashboard' => 'https://developers.facebook.com/apps/',
-            ]),
+            ], permissions: [
+                'ads_read' => 'PLG_SMANLAYTICS_METAADS_PERMISSION_1',
+            ], note: 'PLG_SMANLAYTICS_METAADS_PERMISSIONS_NOTE'),
             new SetupStep('PLG_SMANLAYTICS_METAADS_SETUP_4', [
                 'Facebook Login settings (Meta guide)' => 'https://developers.facebook.com/docs/facebook-login/web',
             ]),
@@ -124,6 +126,7 @@ final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsP
                 'App modes (Meta guide)' => 'https://developers.facebook.com/docs/development/build-and-test/app-modes',
             ]),
             new SetupStep('PLG_SMANLAYTICS_METAADS_SETUP_6'),
+            new SetupStep('PLG_SMANLAYTICS_METAADS_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

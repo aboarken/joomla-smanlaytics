@@ -9,16 +9,33 @@ It collects **paid** figures only, from every ad account the signed-in user can 
 
 The same steps are shown in Joomla under **Platform Integrations → X (Ads) → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
 1. You need access to the X ad account and a developer account. Sign in to the X Developer Console.<br>[X Developer Console](https://console.x.com/)
 2. Create a separate app for ads. Do not use the app of the X integration: X keeps only one sign-in per person and app.
 3. Set up OAuth 2.0 for the app with the type Web App (a confidential client). Add the OAuth Redirect URI from this page as a callback URL.<br>[X Developer Console](https://console.x.com/) · [App settings (X guide)](https://docs.x.com/fundamentals/developer-apps)
 4. Copy the OAuth 2.0 Client ID and Client Secret straight away: X shows them only once. Do not use the API Key and Secret.
 5. Request access to the Ads API for this app with X’s form and choose Standard Access. Wait for the approval before you connect an account in Joomla.<br>[Ads API Access Form](https://docs.x.com/forms/ads-api-access) · [Step-by-step guide (X)](https://docs.x.com/x-ads-api/getting-started/step-by-step-guide)
-6. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-7. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-8. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/xads-live.md)).
+6. There are no permissions to choose in the app itself. When you connect the account in Joomla, X asks you to approve exactly these permissions:
 
-Permissions requested: `ads.read`, `offline.access`
+   | Permission | What it is for |
+   |---|---|
+   | `ads.read` | Reads the ad accounts, the campaigns and their figures. |
+   | `offline.access` | Lets the extension renew the access, so that you need not sign in every two hours. |
+
+   The extension does not ask for ads.write. The Standard Access that you request in the form also covers writing, because X offers no view-only level that includes statistics. If an older app still shows a setting called App permissions, choose Read only.
+
+7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
+8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+9. At the sign-in, use the X account that has access to the ad account. Check that X lists the permissions from the table, and approve the app.
+10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/xads-live.md)).
+
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## Requirements

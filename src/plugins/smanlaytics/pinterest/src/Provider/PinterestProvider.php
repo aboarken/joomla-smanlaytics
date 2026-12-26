@@ -122,6 +122,12 @@ final class PinterestProvider extends AbstractOAuth2Provider implements Analytic
             new SetupStep('PLG_SMANLAYTICS_PINTEREST_SETUP_4', [
                 'My apps' => 'https://developers.pinterest.com/apps/',
             ]),
+            new SetupStep('PLG_SMANLAYTICS_PINTEREST_SETUP_5', permissions: [
+                'user_accounts:read' => 'PLG_SMANLAYTICS_PINTEREST_PERMISSION_1',
+                'boards:read' => 'PLG_SMANLAYTICS_PINTEREST_PERMISSION_2',
+                'pins:read' => 'PLG_SMANLAYTICS_PINTEREST_PERMISSION_3',
+            ], note: 'PLG_SMANLAYTICS_PINTEREST_PERMISSIONS_NOTE'),
+            new SetupStep('PLG_SMANLAYTICS_PINTEREST_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

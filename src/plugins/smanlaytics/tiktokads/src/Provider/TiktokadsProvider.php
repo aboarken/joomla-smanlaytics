@@ -123,10 +123,15 @@ final class TiktokadsProvider extends AbstractOAuth2Provider implements Analytic
             new SetupStep('PLG_SMANLAYTICS_TIKTOKADS_SETUP_2', [
                 'Create a developer app (TikTok guide)' => 'https://business-api.tiktok.com/portal/docs?id=1738855242728450',
             ]),
-            new SetupStep('PLG_SMANLAYTICS_TIKTOKADS_SETUP_3'),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOKADS_SETUP_3', permissions: [
+                'Ad Account Management → Ad Account Information → Read Ad Account Information' => 'PLG_SMANLAYTICS_TIKTOKADS_PERMISSION_1',
+                'Ads Management → Campaign → Read Campaigns' => 'PLG_SMANLAYTICS_TIKTOKADS_PERMISSION_2',
+                'Reporting → Consolidated Report' => 'PLG_SMANLAYTICS_TIKTOKADS_PERMISSION_3',
+            ], note: 'PLG_SMANLAYTICS_TIKTOKADS_PERMISSIONS_NOTE'),
             new SetupStep('PLG_SMANLAYTICS_TIKTOKADS_SETUP_4', [
                 'My Apps' => 'https://business-api.tiktok.com/portal/apps',
             ]),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOKADS_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

@@ -119,6 +119,10 @@ final class SnapchatProvider extends AbstractOAuth2Provider implements Analytics
             ]),
             new SetupStep('PLG_SMANLAYTICS_SNAPCHAT_SETUP_3'),
             new SetupStep('PLG_SMANLAYTICS_SNAPCHAT_SETUP_4'),
+            new SetupStep('PLG_SMANLAYTICS_SNAPCHAT_SETUP_5', permissions: [
+                'snapchat-marketing-api' => 'PLG_SMANLAYTICS_SNAPCHAT_PERMISSION_1',
+            ], note: 'PLG_SMANLAYTICS_SNAPCHAT_PERMISSIONS_NOTE'),
+            new SetupStep('PLG_SMANLAYTICS_SNAPCHAT_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

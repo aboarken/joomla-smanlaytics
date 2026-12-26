@@ -9,15 +9,33 @@ The developer site renders its pages with JavaScript, so the facts below were ta
 
 The same steps are shown in Joomla under **Platform Integrations → Pinterest → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
 1. Sign in with a Pinterest business account, verify its email address and turn on two-factor authentication. Pinterest needs it to withdraw the access when you disconnect.<br>[Pinterest for developers](https://developers.pinterest.com/)
 2. Open My apps, accept the developer terms, choose Connect app and fill in the form. Submit the request for Trial access and wait for Pinterest’s email with the decision.<br>[My apps](https://developers.pinterest.com/apps/) · [Connect app (Pinterest guide)](https://developers.pinterest.com/docs/getting-started/connect-app/)
 3. Under My apps, choose Manage for your app. On the Configure tab, paste the OAuth Redirect URI from this page under Redirect URIs and choose Add.<br>[My apps](https://developers.pinterest.com/apps/)
 4. Copy the App ID (the Client ID on this page) and the App secret key (the Client Secret).<br>[My apps](https://developers.pinterest.com/apps/)
-5. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-6. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-7. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/pinterest-live.md)).
+5. There are no permissions to choose in the app itself. When you connect the account in Joomla, Pinterest asks you to approve exactly these permissions:
 
-Permissions requested: `user_accounts:read`, `boards:read`, `pins:read`
+   | Permission | What it is for |
+   |---|---|
+   | `user_accounts:read` | Reads the account, its followers and the daily statistics. |
+   | `boards:read` | Reads your boards, which Pinterest requires for reading Pins. |
+   | `pins:read` | Reads your Pins and their statistics. |
+
+   All three end in “read”, so they are for viewing only. If the form asks what the app does, describe viewing the statistics of your own account; you need no write access.
+
+6. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
+7. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+8. At the sign-in, use the Pinterest account you want to analyse. Check that Pinterest lists the permissions from the table, and approve them.
+9. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/pinterest-live.md)).
+
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## Requirements

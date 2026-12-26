@@ -128,11 +128,16 @@ final class LinkedinProvider extends AbstractOAuth2Provider implements Analytics
             ]),
             new SetupStep('PLG_SMANLAYTICS_LINKEDIN_SETUP_3', [
                 'LinkedIn Developer Portal' => 'https://www.linkedin.com/developers/apps',
-            ]),
+            ], permissions: [
+                'r_basicprofile' => 'PLG_SMANLAYTICS_LINKEDIN_PERMISSION_1',
+                'rw_organization_admin' => 'PLG_SMANLAYTICS_LINKEDIN_PERMISSION_2',
+                'r_organization_social' => 'PLG_SMANLAYTICS_LINKEDIN_PERMISSION_3',
+            ], note: 'PLG_SMANLAYTICS_LINKEDIN_PERMISSIONS_NOTE'),
             new SetupStep('PLG_SMANLAYTICS_LINKEDIN_SETUP_4', [
                 'LinkedIn Developer Portal' => 'https://www.linkedin.com/developers/apps',
                 'Redirect URLs (LinkedIn guide)' => 'https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow',
             ]),
+            new SetupStep('PLG_SMANLAYTICS_LINKEDIN_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 
