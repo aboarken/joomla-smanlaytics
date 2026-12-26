@@ -53,7 +53,7 @@ const PLATFORMS = {
   linkedin: {
     name: 'LinkedIn Pages',
     endpoint: 'https://www.linkedin.com/oauth/v2/authorization',
-    params: { scope: 'openid profile rw_organization_admin r_organization_social' },
+    params: { scope: 'r_basicprofile rw_organization_admin r_organization_social' },
     clientId: '78abcdlinkedin',
     scopeHints: [/rw_organization_admin/, /r_organization_social/],
   },
@@ -182,10 +182,12 @@ const check = async (name, fn) => {
     });
 
     let redirectUri = '';
+    // TikTok refuses a redirect URI with parameters and LinkedIn drops them.
+    const isStatic = /^(tiktok|linkedin)/.test(key);
     await check(`${p.name}: credentials form shows the redirect URI and the requested scopes`, async () => {
       await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) }).locator('a', { hasText: 'Configure' }).click()]);
       redirectUri = await page.inputValue('#smanlaytics-redirect-uri');
-      assert.match(redirectUri, /\/administrator\/index\.php\?option=com_smanlaytics&task=oauth\.callback$/);
+      assert.match(redirectUri, isStatic ? /\/media\/com_smanlaytics\/oauth\/callback\.html$/ : /\/administrator\/index\.php\?option=com_smanlaytics&task=oauth\.callback$/);
       const text = await page.locator('#platform-form').innerText();
       for (const hint of p.scopeHints) {
         assert.match(text, hint);
@@ -199,6 +201,32 @@ const check = async (name, fn) => {
       await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('platform.save'))]);
       assert.match(await message(), /saved/i);
     });
+
+    await check(`${p.name}: the Configure screen explains the setup step by step, with links`, async () => {
+      await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
+      await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) }).locator('a', { hasText: 'Configure' }).click()]);
+      const steps = page.locator('#smanlaytics-setup ol > li');
+      assert.ok(await steps.count() >= 7, `${await steps.count()} steps`);
+      const text = await page.locator('#smanlaytics-setup').innerText();
+      assert.match(text, /OAuth Redirect URI/);
+      assert.doesNotMatch(text, /(PLG|COM)_SMANLAYTICS/);
+      const links = await page.locator('#smanlaytics-setup a[target=_blank]').evaluateAll((a) => a.map((x) => [x.href, x.rel]));
+      assert.ok(links.length >= 1);
+      links.forEach(([href, rel]) => { assert.match(href, /^https:\/\//); assert.match(rel, /noopener/); });
+    });
+
+    if (isStatic) {
+      await check(`${p.name}: the redirect page passes on only the platform's answer`, async () => {
+        const [request] = await Promise.all([
+          page.waitForRequest((r) => r.url().includes('/administrator/index.php')),
+          page.goto(`${redirectUri}?code=a%2Bb%26c&state=${'0'.repeat(64)}&auth_code=x1&option=com_users&task=user.edit&next=https://evil.test`).catch(() => {}),
+        ]);
+        const target = new URL(request.url());
+        assert.equal(target.origin + target.pathname, admin);
+        assert.deepEqual(Object.fromEntries(target.searchParams), { option: 'com_smanlaytics', task: 'oauth.callback', state: '0'.repeat(64), code: 'a+b&c', auth_code: 'x1' });
+        await page.waitForLoadState();
+      });
+    }
 
     let state = '';
     await check(`${p.name}: Connect sends a correct authorization request`, async () => {
@@ -233,7 +261,8 @@ const check = async (name, fn) => {
     });
 
     await check(`${p.name}: an "access denied" redirect is handled and stores nothing`, async () => {
-      await page.goto(`${redirectUri}&error=access_denied&state=${state}`);
+      await page.goto(`${redirectUri}${isStatic ? '?' : '&'}error=access_denied&state=${state}`);
+      await page.waitForURL(/view=accounts/);
       assert.match(await message(), new RegExp(`${p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} did not grant access`));
       assert.equal(sql(`SELECT COUNT(*) FROM ${P}smanlaytics_connections WHERE provider = '${key}'`)[0], '0');
     });

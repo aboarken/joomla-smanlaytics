@@ -457,7 +457,7 @@ final class AccountService
     private function credentials(ProviderInterface $provider): AppCredentials
     {
         try {
-            $app = $this->platforms->getCredentials($provider->getKey());
+            $app = $this->platforms->getCredentials($provider->getKey(), $provider->getCapabilities()->staticRedirectUri);
         } catch (CryptoException $e) {
             $this->logger->error('The client secret cannot be decrypted: ' . $e->getMessage(), [], 0, $provider->getKey());
 

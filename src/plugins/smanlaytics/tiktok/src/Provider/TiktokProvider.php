@@ -25,7 +25,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -42,7 +44,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  0.8.0
  */
-final class TiktokProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class TiktokProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     private const API = 'https://open.tiktokapis.com/v2';
 
@@ -101,8 +103,35 @@ final class TiktokProvider extends AbstractOAuth2Provider implements AnalyticsPr
             true,
             true,
             'https://developers.tiktok.com/doc/display-api-overview',
-            true
+            true,
+            staticRedirectUri: true
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_TIKTOK_SETUP_1', [
+                'Sign up at TikTok for Developers' => 'https://developers.tiktok.com/signup',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOK_SETUP_2', [
+                'Manage apps' => 'https://developers.tiktok.com/apps/',
+                'Register your app (TikTok guide)' => 'https://developers.tiktok.com/doc/getting-started-create-an-app',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOK_SETUP_3', [
+                'Add a sandbox (TikTok guide)' => 'https://developers.tiktok.com/doc/add-a-sandbox',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOK_SETUP_4', [
+                'Login Kit for Web (TikTok guide)' => 'https://developers.tiktok.com/doc/login-kit-web',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOK_SETUP_5', [
+                'Scopes (TikTok guide)' => 'https://developers.tiktok.com/doc/tiktok-api-scopes',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOK_SETUP_6'),
+        ];
     }
 
     public function getAllowedHosts(): array

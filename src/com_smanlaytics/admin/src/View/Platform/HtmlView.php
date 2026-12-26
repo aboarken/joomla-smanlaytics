@@ -15,6 +15,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\GenericDataException;
 use Joomla\CMS\Toolbar\ToolbarHelper;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\View\AbstractHtmlView;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -76,11 +77,27 @@ class HtmlView extends AbstractHtmlView
 
     protected string $redirectUri = '';
 
+    /**
+     * @var list<\Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep>
+     */
+    protected array $setupSteps = [];
+
     protected function prepare(): void
     {
         $registry          = $this->smanlaytics()->getProviderRegistry();
         $this->provider    = $registry->has($this->item->provider) ? $registry->get($this->item->provider) : null;
-        $this->redirectUri = $this->smanlaytics()->getPlatformRepository()->getRedirectUri();
+        $this->redirectUri = $this->smanlaytics()->getPlatformRepository()->getRedirectUri(
+            (bool) $this->provider?->getCapabilities()->staticRedirectUri
+        );
+
+        if ($this->provider instanceof SetupGuideInterface) {
+            // Convention: the steps' texts are in the language file of the plugin plg_smanlaytics_<provider key>.
+            $extension = 'plg_smanlaytics_' . $this->provider->getKey();
+            $language  = Factory::getApplication()->getLanguage();
+            $language->load($extension, JPATH_ADMINISTRATOR)
+                || $language->load($extension, JPATH_PLUGINS . '/smanlaytics/' . $this->provider->getKey());
+            $this->setupSteps = $this->provider->getSetupSteps();
+        }
     }
 
     protected function getTitleKey(): string

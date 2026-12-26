@@ -25,7 +25,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -40,7 +42,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  1.1.0
  */
-final class GoogleadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class GoogleadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     /**
      * Stops reading a list of ad accounts if the platform never ends it.
@@ -95,6 +97,38 @@ final class GoogleadsProvider extends AbstractOAuth2Provider implements Analytic
             true,
             refetchDays: 30
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_GOOGLEADS_SETUP_1', [
+                'Google Cloud Console' => 'https://console.cloud.google.com/',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_GOOGLEADS_SETUP_2', [
+                'Google Ads API' => 'https://console.cloud.google.com/apis/library/googleads.googleapis.com',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_GOOGLEADS_SETUP_3', [
+                'Access levels (Google guide)' => 'https://developers.google.com/google-ads/api/docs/api-policy/access-levels',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_GOOGLEADS_SETUP_4', [
+                'Google Auth Platform' => 'https://console.cloud.google.com/auth/branding',
+                'Consent screen (Google guide)' => 'https://developers.google.com/workspace/guides/configure-oauth-consent',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_GOOGLEADS_SETUP_5', [
+                'Audience' => 'https://console.cloud.google.com/auth/audience',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_GOOGLEADS_SETUP_6', [
+                'Data Access' => 'https://console.cloud.google.com/auth/scopes',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_GOOGLEADS_SETUP_7', [
+                'Clients' => 'https://console.cloud.google.com/auth/clients',
+                'Manage OAuth clients (Google guide)' => 'https://support.google.com/cloud/answer/15549257',
+            ]),
+        ];
     }
 
     public function getAllowedHosts(): array

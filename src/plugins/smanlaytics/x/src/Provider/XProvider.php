@@ -25,7 +25,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -40,7 +42,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  0.8.0
  */
-final class XProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class XProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     private const API = 'https://api.x.com/2';
 
@@ -95,6 +97,27 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
             'https://docs.x.com/x-api/getting-started/about-x-api',
             true
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_X_SETUP_1', [
+                'X Developer Console' => 'https://console.x.com/',
+                'Prices (X guide)' => 'https://docs.x.com/x-api/getting-started/pricing',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_X_SETUP_2', [
+                'Getting access (X guide)' => 'https://docs.x.com/x-api/getting-started/getting-access',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_X_SETUP_3', [
+                'X Developer Console' => 'https://console.x.com/',
+                'App settings (X guide)' => 'https://docs.x.com/fundamentals/developer-apps',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_X_SETUP_4'),
+        ];
     }
 
     public function getAllowedHosts(): array

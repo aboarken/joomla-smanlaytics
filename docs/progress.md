@@ -168,3 +168,7 @@ Advertising analytics at the project owner's request: organic and paid results p
 ## 1.1.1
 
 Joomla update server, a separate security review of the advertising code with its findings fixed, the Joomla 5 → 6 upgrade repeated, and the press release rewritten for organic and paid analytics.
+
+## 1.1.2
+
+Setup steps with links on every Configure screen and in the platform documents. Redirect address without parameters for TikTok and LinkedIn, and LinkedIn Pages works with an app that has only the Community Management API.

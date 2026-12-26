@@ -4,26 +4,20 @@ This guide runs the YouTube integration against the real YouTube APIs with your 
 
 ## What you need
 
-- A **Joomla 6 site you can sign in to over HTTPS** (a staging copy is ideal). Google redirects your browser back to this site after you approve access, so the site must be reachable from your browser at an `https://` address.
+- A **Joomla site you can sign in to over HTTPS** (a staging copy is ideal). Google redirects your browser back to this site after you approve access, so the site must be reachable from your browser at an `https://` address.
 - A **YouTube channel you own** with at least a few videos and some views in the last two weeks. More than 50 videos also tests paging.
 - The **Google account that owns the channel**.
-- `pkg_smanlaytics-1.0.0.zip` (or newer).
+- The package of the [latest release](https://github.com/aboarken/joomla-smanlaytics/releases/latest).
 
 Never send the client secret, tokens or passwords to anyone, and don't paste them into chat. The secret is entered only in the Joomla form, where it is stored encrypted.
 
 ## 1. Install
 
-**System → Install → Extensions**, upload the package. Then open **Components → Social Media Analytics → Platform Integrations** and copy the **OAuth Redirect URI** shown there (it ends in `task=oauth.callback`).
+**System → Install → Extensions**, upload the package. Then open **Components → Social Media Analytics → Platform Integrations** and choose **Configure** for the platform. The screen shows the setup steps and the **OAuth Redirect URI**.
 
 ## 2. Create the Google Cloud app
 
-1. In the [Google Cloud Console](https://console.cloud.google.com/), create a project (for example "Joomla analytics test").
-2. **APIs & Services → Library**: enable **YouTube Data API v3** and **YouTube Analytics API**.
-3. **Google Auth Platform → Branding / Audience** (older consoles: *OAuth consent screen*): user type **External**, publishing status **Testing**, and add the channel owner's Google account under **Test users**.
-4. **Data Access**: add the scopes `openid`, `.../auth/youtube.readonly` and `.../auth/yt-analytics.readonly`.
-5. **Clients → Create client**: type **Web application**. Under **Authorized redirect URIs**, paste the redirect URI from step 1 exactly. Create, and keep the client ID and secret at hand.
-
-In Testing status Google's refresh tokens expire after 7 days. That is fine for this validation.
+Follow the steps on the platform's **Configure** screen in Joomla, or the same steps in [docs/providers/youtube.md](../providers/youtube.md#set-it-up-step-by-step).
 
 ## 3. Connect
 

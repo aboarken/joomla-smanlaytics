@@ -20,6 +20,7 @@ if (!$joomlaRoot || !is_file($joomlaRoot . '/libraries/vendor/autoload.php')) {
 \define('JPATH_ROOT', $joomlaRoot);
 \define('JPATH_BASE', $joomlaRoot . '/administrator');
 \define('JPATH_ADMINISTRATOR', $joomlaRoot . '/administrator');
+\define('JPATH_PLUGINS', $joomlaRoot . '/plugins');
 \define('JVERSION', '6.0.0');
 
 require_once $joomlaRoot . '/libraries/vendor/autoload.php';

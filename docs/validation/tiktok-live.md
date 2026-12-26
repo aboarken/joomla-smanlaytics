@@ -6,21 +6,18 @@ It takes about 25 minutes. At the end you have a validation report that contains
 
 ## What you need
 
-- A **Joomla 6 site you can sign in to over HTTPS** (a staging copy is ideal). The platform redirects your browser back to this site after you approve access, so it must be reachable from your browser at an `https://` address.
+- A **Joomla site you can sign in to over HTTPS** (a staging copy is ideal). The platform redirects your browser back to this site after you approve access, so it must be reachable from your browser at an `https://` address.
 - A **TikTok account** with some public videos.
 
 Never send the client secret, tokens or passwords to anyone, and don't paste them into chat. The secret is entered only in the Joomla form, where it is stored encrypted.
 
 ## 1. Install
 
-**System → Install → Extensions**, upload `pkg_smanlaytics-1.0.0.zip` (or newer). Open **Components → Social Media Analytics → Platform Integrations** and copy the **OAuth Redirect URI** shown there (it ends in `task=oauth.callback`). The platform must be given this exact address.
+**System → Install → Extensions**, upload the package of the [latest release](https://github.com/aboarken/joomla-smanlaytics/releases/latest). Open **Components → Social Media Analytics → Platform Integrations** and choose **Configure** for the platform. The screen shows the setup steps and the **OAuth Redirect URI**.
 
 ## 2. Create the developer app
 
-1. On [developers.tiktok.com](https://developers.tiktok.com/apps/), create an app and add **Login Kit**.
-2. Add the redirect URI from step 1 to Login Kit's redirect URIs.
-3. Add the scopes `user.info.basic`, `user.info.profile`, `user.info.stats` and `video.list`. TikTok reviews apps before they can be used by others; check whether your app can sign in your own account before review (TikTok offers a sandbox for this).
-4. Copy the **Client key** (TikTok's name for the client ID) and **Client secret**.
+Follow the steps on the platform's **Configure** screen in Joomla, or the same steps in [docs/providers/tiktok.md](../providers/tiktok.md#set-it-up-step-by-step).
 
 ## 3. Connect
 

@@ -25,7 +25,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -41,7 +43,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  1.1.0
  */
-final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     public const API_VERSION = 'v27.0';
 
@@ -96,6 +98,33 @@ final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsP
             true,
             refetchDays: 28
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_METAADS_SETUP_1', [
+                'Register as a Meta developer' => 'https://developers.facebook.com/docs/development/register',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_METAADS_SETUP_2', [
+                'Create a Meta app' => 'https://developers.facebook.com/apps/creation/',
+                'Create an app (Meta guide)' => 'https://developers.facebook.com/docs/development/create-an-app',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_METAADS_SETUP_3', [
+                'Meta App Dashboard' => 'https://developers.facebook.com/apps/',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_METAADS_SETUP_4', [
+                'Facebook Login settings (Meta guide)' => 'https://developers.facebook.com/docs/facebook-login/web',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_METAADS_SETUP_5', [
+                'App roles (Meta guide)' => 'https://developers.facebook.com/docs/development/build-and-test/app-roles',
+                'App modes (Meta guide)' => 'https://developers.facebook.com/docs/development/build-and-test/app-modes',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_METAADS_SETUP_6'),
+        ];
     }
 
     public function getAllowedHosts(): array

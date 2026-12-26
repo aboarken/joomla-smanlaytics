@@ -100,7 +100,7 @@ return new class () implements ServiceProviderInterface {
             static fn (Container $c) => new PlatformRepository(
                 $c->get(DatabaseInterface::class),
                 $c->get(TokenVault::class),
-                rtrim(Uri::root(), '/') . '/administrator/index.php?option=com_smanlaytics&task=oauth.callback'
+                Uri::root()
             )
         );
 

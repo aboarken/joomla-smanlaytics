@@ -35,6 +35,7 @@ final class Capabilities
      *                                         cleanup task. 0 = no limit.
      * @param   int           $maxRangeDays  Read and store daily figures in steps of this many days, for platforms that need many
      *                                       requests per day of data. An interrupted run then continues where it stopped. 0 = all at once.
+     * @param   bool          $staticRedirectUri  The platform does not accept a redirect URI with a query string.
      */
     public function __construct(
         public readonly string $dataOrigin = self::ORIGIN_ORGANIC,
@@ -47,7 +48,8 @@ final class Capabilities
         public readonly bool $refreshesWithAccessToken = false,
         public readonly int $refetchDays = 0,
         public readonly int $maxStorageDays = 0,
-        public readonly int $maxRangeDays = 0
+        public readonly int $maxRangeDays = 0,
+        public readonly bool $staticRedirectUri = false
     ) {
     }
 }

@@ -23,13 +23,6 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
     <span class="icon-info-circle" aria-hidden="true"></span>
     <?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_INTRO'); ?>
 </div>
-<div class="card mb-3">
-    <div class="card-body">
-        <label class="form-label fw-bold" for="smanlaytics-redirect-uri"><?php echo Text::_('COM_SMANLAYTICS_REDIRECT_URI'); ?></label>
-        <input type="text" class="form-control" readonly id="smanlaytics-redirect-uri" value="<?php echo $this->escape($this->redirectUri); ?>">
-        <div class="form-text"><?php echo Text::_('COM_SMANLAYTICS_REDIRECT_URI_DESC'); ?></div>
-    </div>
-</div>
 <table class="table" id="platformsList">
     <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_TABLE_CAPTION'); ?></caption>
     <thead>

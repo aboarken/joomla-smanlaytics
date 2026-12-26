@@ -39,7 +39,7 @@ $capabilities = $this->provider?->getCapabilities();
                     <div class="card-body">
                         <h3 class="h6"><?php echo Text::_('COM_SMANLAYTICS_REDIRECT_URI'); ?></h3>
                         <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_REDIRECT_URI_DESC'); ?></p>
-                        <input type="text" class="form-control" readonly value="<?php echo $this->escape($this->redirectUri); ?>" aria-label="<?php echo Text::_('COM_SMANLAYTICS_REDIRECT_URI'); ?>" id="smanlaytics-redirect-uri">
+                        <textarea class="form-control text-break" readonly rows="3" aria-label="<?php echo Text::_('COM_SMANLAYTICS_REDIRECT_URI'); ?>" id="smanlaytics-redirect-uri"><?php echo $this->escape($this->redirectUri); ?></textarea>
                     </div>
                 </div>
                 <?php if ($capabilities && $capabilities->scopes) : ?>
@@ -59,6 +59,40 @@ $capabilities = $this->provider?->getCapabilities();
                 <?php endif; ?>
             </div>
         </div>
+
+        <?php if ($this->setupSteps) : ?>
+            <section class="card mt-3" id="smanlaytics-setup" aria-labelledby="smanlaytics-setup-title">
+                <div class="card-body">
+                    <h3 class="h5" id="smanlaytics-setup-title"><?php echo Text::_('COM_SMANLAYTICS_SETUP_TITLE'); ?></h3>
+                    <p class="text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_SETUP_INTRO'); ?></p>
+                    <ol class="mb-0">
+                        <?php foreach ($this->setupSteps as $step) : ?>
+                            <li class="mb-3">
+                                <?php echo $this->escape(Text::_($step->text)); ?>
+                                <?php if ($step->links) : ?>
+                                    <ul class="list-inline small mb-0">
+                                        <?php foreach ($step->links as $label => $url) : ?>
+                                            <?php if (str_starts_with($url, 'https://')) : ?>
+                                                <li class="list-inline-item"><a href="<?php echo $this->escape($url); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($label); ?></a></li>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                        <li class="mb-3"><?php echo Text::_('COM_SMANLAYTICS_SETUP_SAVE'); ?></li>
+                        <li class="mb-3">
+                            <?php echo Text::_('COM_SMANLAYTICS_SETUP_CONNECT'); ?>
+                            <div class="small"><a href="<?php echo Route::_('index.php?option=com_smanlaytics&view=connect'); ?>"><?php echo Text::_('COM_SMANLAYTICS_SETUP_CONNECT_LINK'); ?></a></div>
+                        </li>
+                        <li>
+                            <?php echo Text::_('COM_SMANLAYTICS_SETUP_VALIDATE'); ?>
+                            <div class="small"><a href="<?php echo Route::_('index.php?option=com_smanlaytics&view=validate'); ?>"><?php echo Text::_('COM_SMANLAYTICS_SETUP_VALIDATE_LINK'); ?></a></div>
+                        </li>
+                    </ol>
+                </div>
+            </section>
+        <?php endif; ?>
     </div>
     <?php echo $this->form->renderControlFields(); ?>
 </form>
