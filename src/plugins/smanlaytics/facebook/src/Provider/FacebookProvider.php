@@ -123,7 +123,8 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
             false,
             true,
             'https://developers.facebook.com/docs/pages-api',
-            true
+            // Confirmed with a real Page on 2026-12-26: connected, synchronised, figures compared by the site owner.
+            false
         );
     }
 

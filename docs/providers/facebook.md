@@ -1,6 +1,6 @@
 # Facebook Pages integration (`plg_smanlaytics_facebook`)
 
-**Status: Experimental.** It is implemented against Meta's published documentation for **Graph API v27.0** and tested with constructed responses in the documented format. It has **not yet been validated against the live API**. Meta's documentation contradicts itself on several points (see [Open points](#open-points-to-settle-during-validation)), so live validation matters more here than for most platforms.
+**Status: confirmed with a real Page (2026-12-26).** A site owner connected a Facebook Page, synchronised it and reported that the figures match Meta Business Suite. Which figures and days were compared was not recorded, and no Validate Integration report was kept, so the [open points](#open-points-to-settle-during-validation) below are not settled one by one. It is implemented against Meta's published documentation for **Graph API v27.0**. The live run also found and fixed two faults: Pages of a business portfolio were not offered (1.1.4), and a long first synchronisation could be cut off (1.1.6).
 
 Facts were checked on developers.facebook.com on 2026-12-17. The sources are listed [at the end](#sources).
 

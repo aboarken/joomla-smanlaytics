@@ -681,3 +681,10 @@ Each new test in `tests/e2e/connect-security.cjs` fails on 1.1.6 and passes on 1
 - Posts and campaigns without a date sort first on PostgreSQL and last on MySQL.
 
 **Not repeated:** the browser suites on MariaDB, PHP 8.4 and 8.5, and the look test. **Not tested:** figures of a real account.
+
+## 1.1.9 – Facebook Pages confirmed with a real account (2026-12-26)
+
+- **What happened:** a site owner connected a real Facebook Page with version 1.1.5, synchronised it with 1.1.6 ("synchronised") and, after 1.1.8 was released, reported that the figures match Meta Business Suite. Which version was installed at that moment is not known.
+- **What is not known:** which figures and which days were compared, and whether **Diagnostics → Validate Integration** was run. No report was received. The open points in `docs/providers/facebook.md` (Page token expiry, day boundaries, deprecated metrics) are therefore not settled one by one.
+- **Result:** the *Experimental* label is removed from Facebook Pages only. Instagram, Threads and Meta Ads use the same Meta app but were not part of this run and keep the label.
+- **Checks for this version:** unit tests, PHPCS, PHPStan for Joomla 5 and 6, and the connect and smoke suites on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4. The other suites were not repeated: only the label changed.

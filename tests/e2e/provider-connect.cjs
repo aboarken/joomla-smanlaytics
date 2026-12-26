@@ -38,6 +38,7 @@ const PLATFORMS = {
   },
   facebook: {
     name: 'Facebook Pages',
+    validated: true,
     endpoint: 'https://www.facebook.com/v27.0/dialog/oauth',
     params: { scope: 'pages_show_list,business_management,pages_read_engagement,pages_read_user_content,read_insights' },
     clientId: '1122334455667788',
@@ -173,11 +174,13 @@ const check = async (name, fn) => {
     const p = PLATFORMS[key];
     sql(`DELETE FROM ${P}smanlaytics_platforms WHERE provider = '${key}'`);
 
-    await check(`${p.name} is listed as installed and marked Experimental`, async () => {
+    const label = p.validated ? assert.doesNotMatch : assert.match;
+
+    await check(`${p.name} is listed as installed and ${p.validated ? 'no longer' : ''} marked Experimental`, async () => {
       await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
       const row = page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) });
       const text = await row.innerText();
-      assert.match(text, /Experimental/);
+      label(text, /Experimental/);
       assert.match(text, /Enabled/);
     });
 
@@ -234,7 +237,7 @@ const check = async (name, fn) => {
     await check(`${p.name}: Connect sends a correct authorization request`, async () => {
       await page.goto(`${admin}?option=com_smanlaytics&view=connect`);
       const card = page.locator('.card', { has: page.locator('.card-title', { hasText: startsWith(p.name) }) });
-      assert.match(await card.innerText(), /Experimental/);
+      label(await card.innerText(), /Experimental/);
       const token = await page.evaluate(() => window.Joomla.getOptions('csrf.token'));
       const response = await page.request.post(admin, {
         form: { option: 'com_smanlaytics', task: 'oauth.connect', provider: key, [token]: '1' },

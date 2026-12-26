@@ -2,6 +2,9 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.9 – Facebook Pages confirmed
+- **Facebook Pages is no longer labelled *Experimental*.** A site owner connected a real Page, synchronised it and reported that the figures match Meta Business Suite. The other 14 integrations keep the label.
+
 ## 1.1.8 – open findings of the audit
 - **Fixed:** only the first five pages of an account's posts were ever read. Older posts inside the history period are now read over the following runs.
 - **Fixed:** Google reports an exhausted quota and a rate limit with HTTP 403. YouTube and Google Ads treated that as a missing permission and skipped the data; synchronisation now pauses and continues later.
