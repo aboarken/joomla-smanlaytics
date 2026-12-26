@@ -203,6 +203,12 @@ JOOMLA_URL=http://localhost:8080 JOOMLA_USER=admin JOOMLA_PASS='…' node tests/
 
 It opens every component screen and Options. It fails on a non-200 response, a redirect, a missing component page title, a PHP warning/notice/deprecation in the output, an untranslated `COM_SMANLAYTICS_` key, an error message, or a browser console error. On a fresh Joomla 6 site, disable the *System - Guided Tours* plugin first: its welcome tour redirects the first admin page view.
 
+## Look of the screens
+
+`tests/e2e/theme.cjs` opens every screen in light and dark mode and at four widths. It fails on text with too little contrast (WCAG AA: 4.5:1, large text 3:1) and on a page wider than the window. It needs the same variables as the smoke test. Run it on a site with data, because badges, tables and charts are only checked when they are shown. An optional argument is a folder for screenshots. `tests/Unit/AdminStyleTest.php` checks that every icon exists in Joomla.
+
+Use Joomla's own classes: filled buttons (`btn btn-primary`, `btn btn-secondary`), `badge bg-info` without `text-dark`, `card-header` for headings, `fieldset.options-form` in forms. Atum's CSS variables have no `--bs-` prefix.
+
 ## Local Joomla test sites (Docker)
 
 ```bash

@@ -49,7 +49,6 @@ class HtmlView extends AbstractHtmlView
         $this->hasData = $model->hasData();
 
         $wa = $this->getDocument()->getWebAssetManager();
-        $wa->useStyle('com_smanlaytics.admin');
 
         $app       = Factory::getApplication();
         $component = $app->bootComponent('com_smanlaytics');

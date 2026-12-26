@@ -17,7 +17,7 @@ use Joomla\CMS\Layout\LayoutHelper;
 $displayData = [
     'textPrefix'    => 'COM_SMANLAYTICS_ACCOUNTS',
     'formURL'       => 'index.php?option=com_smanlaytics&view=accounts',
-    'icon'          => 'icon-users',
+    'icon'          => 'icon-address-book',
     'controlFields' => $this->filterForm->renderControlFields(),
 ];
 

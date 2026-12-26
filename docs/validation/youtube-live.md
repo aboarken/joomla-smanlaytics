@@ -29,7 +29,7 @@ Checklist items 1–3 (see `docs/providers/youtube.md`): the consent screen list
 
 ## 4. Run the validation
 
-**Logs and Diagnostics → Validate Integration**, choose the channel, **Validate**. Every step should say *ok*:
+**Diagnostics → Validate Integration**, choose the channel, **Validate**. Every step should say *ok*:
 
 | Step | Compare with |
 |---|---|

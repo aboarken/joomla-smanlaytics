@@ -34,7 +34,7 @@ $layouts = JPATH_ADMINISTRATOR . '/components/com_smanlaytics/layouts';
     <?php echo LayoutHelper::render('filters', ['view' => 'audience', 'filter' => $this->filter, 'accounts' => $this->accounts], $layouts); ?>
     <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_AUDIENCE_NOTE'); ?></p>
     <?php if (!$this->audience) : ?>
-        <div class="alert alert-info"><?php echo Text::_('COM_SMANLAYTICS_AUDIENCE_NONE_IN_RANGE'); ?></div>
+        <div class="alert alert-info"><span class="icon-info-circle" aria-hidden="true"></span><span class="visually-hidden"><?php echo Text::_('INFO'); ?></span> <?php echo Text::_('COM_SMANLAYTICS_AUDIENCE_NONE_IN_RANGE'); ?></div>
     <?php endif; ?>
     <?php foreach ($this->audience as $accountId => $data) : ?>
         <?php

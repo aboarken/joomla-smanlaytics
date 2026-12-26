@@ -131,9 +131,9 @@ class HtmlView extends AbstractHtmlView
         }
 
         $wa = $this->getDocument()->getWebAssetManager();
-        $wa->useStyle('com_smanlaytics.admin')->useScript('com_smanlaytics.charts');
+        $wa->useScript('com_smanlaytics.charts');
 
-        ToolbarHelper::title(Text::_('COM_SMANLAYTICS_TITLE_REPORT_VIEW'), 'list');
+        ToolbarHelper::title(Text::_('COM_SMANLAYTICS_TITLE_REPORT_VIEW'), 'clipboard');
         $toolbar = $this->getToolbar();
         $toolbar->linkButton('back', 'JTOOLBAR_BACK')->url(Route::_('index.php?option=com_smanlaytics&view=reports', false))->icon('icon-arrow-left');
 
@@ -147,7 +147,7 @@ class HtmlView extends AbstractHtmlView
 
     protected function getTitleIcon(): string
     {
-        return 'list';
+        return 'clipboard';
     }
 
     protected function addToolbar(): void

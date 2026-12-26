@@ -44,59 +44,61 @@ $metricColumns = array_values(array_filter(PostsModel::RANK_METRICS, static fn (
                         <?php echo Text::_('JGLOBAL_NO_MATCHING_RESULTS'); ?>
                     </div>
                 <?php else : ?>
-                    <table class="table" id="postsList">
-                        <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_POSTS_TABLE_CAPTION'); ?></caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_TITLE', 'p.title', $listDirn, $listOrder); ?>
-                                </th>
-                                <th scope="col" class="w-10">
-                                    <?php echo Text::_('COM_SMANLAYTICS_HEADING_TYPE'); ?>
-                                </th>
-                                <th scope="col" class="w-15">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_ACCOUNT', 'a.name', $listDirn, $listOrder); ?>
-                                </th>
-                                <th scope="col" class="w-15">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_PUBLISHED', 'p.published_at', $listDirn, $listOrder); ?>
-                                </th>
-                                <?php foreach ($metricColumns as $key) : ?>
-                                    <th scope="col" class="text-end"><?php echo $this->escape(Presentation::metricLabel($key)); ?></th>
-                                <?php endforeach; ?>
-                                <th scope="col" class="w-5 d-none d-md-table-cell">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'p.id', $listDirn, $listOrder); ?>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($this->items as $i => $item) : ?>
-                                <tr class="row<?php echo $i % 2; ?>">
-                                    <th scope="row">
-                                        <?php if ($item->permalink !== '' && str_starts_with($item->permalink, 'https://')) : ?>
-                                            <a href="<?php echo $this->escape($item->permalink); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($item->title !== '' ? $item->title : $item->external_id); ?></a>
-                                        <?php else : ?>
-                                            <?php echo $this->escape($item->title !== '' ? $item->title : $item->external_id); ?>
-                                        <?php endif; ?>
+                    <div class="table-responsive">
+                        <table class="table" id="postsList">
+                            <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_POSTS_TABLE_CAPTION'); ?></caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="smanlaytics-col-title">
+                                        <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_TITLE', 'p.title', $listDirn, $listOrder); ?>
                                     </th>
-                                    <td>
-                                        <?php echo $this->escape($item->post_type); ?>
-                                    </td>
-                                    <td>
-                                        <?php echo $this->escape($item->account_name); ?><div class="small text-body-secondary"><?php echo $this->escape(PlatformCatalog::label($item->provider)); ?></div>
-                                    </td>
-                                    <td>
-                                        <?php echo $item->published_at ? HTMLHelper::_('date', $item->published_at, $dateFmt) : '&mdash;'; ?>
-                                    </td>
+                                    <th scope="col" class="d-none d-xxl-table-cell">
+                                        <?php echo Text::_('COM_SMANLAYTICS_HEADING_TYPE'); ?>
+                                    </th>
+                                    <th scope="col">
+                                        <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_ACCOUNT', 'a.name', $listDirn, $listOrder); ?>
+                                    </th>
+                                    <th scope="col">
+                                        <?php echo HTMLHelper::_('searchtools.sort', 'COM_SMANLAYTICS_HEADING_PUBLISHED', 'p.published_at', $listDirn, $listOrder); ?>
+                                    </th>
                                     <?php foreach ($metricColumns as $key) : ?>
-                                        <td class="text-end smanlaytics-numbers"><?php echo Presentation::number($item->metrics[$key] ?? null); ?></td>
+                                        <th scope="col" class="text-end"><?php echo $this->escape(Presentation::metricLabel($key)); ?></th>
                                     <?php endforeach; ?>
-                                    <td class="d-none d-md-table-cell">
-                                        <?php echo (int) $item->id; ?>
-                                    </td>
+                                    <th scope="col" class="w-5 d-none d-xxl-table-cell">
+                                        <?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'p.id', $listDirn, $listOrder); ?>
+                                    </th>
                                 </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($this->items as $i => $item) : ?>
+                                    <tr class="row<?php echo $i % 2; ?>">
+                                        <th scope="row">
+                                            <?php if ($item->permalink !== '' && str_starts_with($item->permalink, 'https://')) : ?>
+                                                <a href="<?php echo $this->escape($item->permalink); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($item->title !== '' ? $item->title : $item->external_id); ?></a>
+                                            <?php else : ?>
+                                                <?php echo $this->escape($item->title !== '' ? $item->title : $item->external_id); ?>
+                                            <?php endif; ?>
+                                        </th>
+                                        <td class="d-none d-xxl-table-cell">
+                                            <?php echo $this->escape($item->post_type); ?>
+                                        </td>
+                                        <td>
+                                            <?php echo $this->escape($item->account_name); ?><div class="small text-body-secondary"><?php echo $this->escape(PlatformCatalog::label($item->provider)); ?></div>
+                                        </td>
+                                        <td>
+                                            <?php echo $item->published_at ? HTMLHelper::_('date', $item->published_at, $dateFmt) : '&mdash;'; ?>
+                                        </td>
+                                        <?php foreach ($metricColumns as $key) : ?>
+                                            <td class="text-end smanlaytics-numbers"><?php echo Presentation::number($item->metrics[$key] ?? null); ?></td>
+                                        <?php endforeach; ?>
+                                        <td class="d-none d-xxl-table-cell">
+                                            <?php echo (int) $item->id; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
                     <?php echo $this->pagination->getListFooter(); ?>
                 <?php endif; ?>
                 <?php echo $this->filterForm->renderControlFields(); ?>

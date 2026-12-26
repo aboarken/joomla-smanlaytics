@@ -1,9 +1,7 @@
-/* com_smanlaytics administrator styles. Uses Bootstrap / Atum CSS variables so light and dark mode both work. */
+/* com_smanlaytics administrator styles. Colours come from Atum's CSS variables, which have no --bs- prefix, so light and dark mode both work. */
 .smanlaytics-stat__label {
   font-size: .875rem;
-  color: var(--bs-secondary-color, #6c757d);
-  text-transform: uppercase;
-  letter-spacing: .03em;
+  color: var(--secondary-color, inherit);
 }
 
 .smanlaytics-stat__value {
@@ -74,7 +72,36 @@
 
 .smanlaytics-kpi__note {
   font-size: .8125rem;
-  color: var(--bs-secondary-color, #6c757d);
+  color: var(--secondary-color, inherit);
+}
+
+/* Atum lets wide content stretch the page. Loaded on this component's screens only. */
+.container-main,
+.container-main main {
+  min-width: 0;
+}
+
+/* Keeps the hidden labels of a scrolled table inside its scroll area. */
+.container-main .table-responsive {
+  position: relative;
+}
+
+/* Atum never wraps the page title. In narrow windows, shorten a long one instead of stretching the page. */
+@media (max-width: 1399.98px) {
+  .header-title,
+  .header-title > .d-flex,
+  .container-title {
+    min-width: 0;
+  }
+}
+
+/* Titles keep a readable width; the table scrolls instead. */
+.smanlaytics-col-title {
+  min-width: 14rem;
+}
+
+.smanlaytics-connect code {
+  overflow-wrap: anywhere;
 }
 
 .smanlaytics-swatch {

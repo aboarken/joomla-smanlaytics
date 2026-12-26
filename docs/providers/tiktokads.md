@@ -27,7 +27,7 @@ The same steps are shown in Joomla under **Platform Integrations → TikTok (Ads
 5. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 6. Open **Social Accounts → Connect Account**, choose the platform and sign in.
 7. At the sign-in, use the TikTok for Business account that has access to the ad accounts. TikTok lists the ad accounts: choose the ones you want to analyse and confirm.
-8. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/tiktokads-live.md)).
+8. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/tiktokads-live.md)).
 
 **If something does not work**
 

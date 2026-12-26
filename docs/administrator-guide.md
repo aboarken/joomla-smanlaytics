@@ -1,6 +1,6 @@
 # Administrator Guide
 
-This guide covers version 1.1.4. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
+This guide covers version 1.1.5. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
 
 ## Installation
 
@@ -32,7 +32,8 @@ Uninstall **Social Media Analytics Package** in **System → Manage → Extensio
 | Reports | Saved reports and exports |
 | Synchronization | Sync job queue and history |
 | Settings | Component Options |
-| Logs and Diagnostics | Sanitized sync/API log and environment checks |
+| Logs | Sanitized synchronisation and API log |
+| Diagnostics | Checks of the whole site (PHP, encryption, HTTPS, scheduled tasks) and **Validate Integration**. Also reachable from Platform Integrations |
 
 Every screen shows an explicit empty state until real data exists. The extension never displays sample or estimated figures.
 
@@ -52,9 +53,9 @@ Account actions:
 |---|---|
 | **Test Connection** | Makes a lightweight API call with the stored token, refreshing the token first if it has expired. |
 | **Reauthorise** | Signs in at the platform again when access expired or was revoked. You must sign in as the same platform user as before. |
-| **Disconnect** | Deletes the account, its tokens and all analytics collected for it. If no other account uses the same authorisation, it is revoked at the platform (where the platform supports revocation) and deleted. |
+| **Actions → Disconnect** | Deletes the account, its tokens and all analytics collected for it. If no other account uses the same authorisation, it is revoked at the platform (where the platform supports revocation) and deleted. |
 | **Sync Now** | Collects analytics for the selected accounts immediately (up to about 20 seconds per click; anything left over is finished by the scheduled task). Needs the *Run Synchronization* permission. |
-| **Unpublish** | Keeps the account and its data but excludes it from synchronisation. |
+| **Actions → Disable** | Keeps the account and its data but excludes it from synchronisation. |
 
 ## Synchronisation
 
@@ -112,7 +113,7 @@ To see paid results, connect the platform's *(Ads)* entry under **Platform Integ
 
 ## Validating an integration
 
-**Logs and Diagnostics → Validate Integration** runs every API call of an integration with a connected account and shows what the platform returned: a forced token refresh, the connection check, current values, the last 7 complete days of daily metrics, the first page of posts, the metrics of 5 posts and the audience breakdown. Compare the figures with the platform's own analytics. Only the refreshed token is stored. The report below the result contains no tokens or secrets and can be shared. It needs the *View Logs* and *Run Synchronization* permissions. A step-by-step guide for YouTube is in `docs/validation/youtube-live.md`.
+**Diagnostics → Validate Integration** runs every API call of an integration with a connected account and shows what the platform returned: a forced token refresh, the connection check, current values, the last 7 complete days of daily metrics, the first page of posts, the metrics of 5 posts and the audience breakdown. Compare the figures with the platform's own analytics. Only the refreshed token is stored. The report below the result contains no tokens or secrets and can be shared. It needs the *View Logs* and *Run Synchronization* permissions. A step-by-step guide for YouTube is in `docs/validation/youtube-live.md`.
 
 ## Reports and exports
 
@@ -151,7 +152,7 @@ Like every third-party component, Social Media Analytics is available only to **
 | Run Synchronization | Starting manual syncs, retrying failed jobs |
 | Manage Reports | Creating, editing and deleting saved reports |
 | Export Reports | CSV, Excel and PDF export |
-| View Logs and Diagnostics | The Logs and Diagnostics screens |
+| View Logs and Diagnostics | The Logs, Diagnostics and Validate Integration screens |
 
 A Deny at any level overrides an Allow, so explicitly denying *Access Administration Interface* blocks the whole component, including Logs.
 
@@ -177,7 +178,7 @@ Connecting, reauthorising and disconnecting accounts, and changes to platform cr
 
 ## Diagnostics
 
-**Logs and Diagnostics → Diagnostics** checks:
+**Diagnostics** checks:
 - PHP and Joomla versions
 - libsodium
 - the site secret

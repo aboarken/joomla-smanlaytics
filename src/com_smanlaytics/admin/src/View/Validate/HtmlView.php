@@ -70,7 +70,6 @@ class HtmlView extends AbstractHtmlView
             }
         }
 
-        $this->getDocument()->getWebAssetManager()->useStyle('com_smanlaytics.admin');
         $this->addToolbar();
 
         parent::display($tpl);
@@ -115,6 +114,6 @@ class HtmlView extends AbstractHtmlView
 
     protected function getTitleIcon(): string
     {
-        return 'check';
+        return 'check-circle';
     }
 }

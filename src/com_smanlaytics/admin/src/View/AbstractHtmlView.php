@@ -38,6 +38,13 @@ abstract class AbstractHtmlView extends BaseHtmlView
      */
     abstract protected function getTitleIcon(): string;
 
+    public function display($tpl = null): void
+    {
+        $this->getDocument()->getWebAssetManager()->useStyle('com_smanlaytics.admin');
+
+        parent::display($tpl);
+    }
+
     protected function addToolbar(): void
     {
         $canDo   = ContentHelper::getActions('com_smanlaytics');

@@ -30,6 +30,6 @@ class HtmlView extends AbstractListView
 
     protected function getTitleIcon(): string
     {
-        return 'file';
+        return 'file-alt';
     }
 }

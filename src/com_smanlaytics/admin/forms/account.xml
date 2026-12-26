@@ -18,8 +18,8 @@
 			filter="integer"
 			validate="options"
 			>
-			<option value="1">JPUBLISHED</option>
-			<option value="0">JUNPUBLISHED</option>
+			<option value="1">JENABLED</option>
+			<option value="0">JDISABLED</option>
 		</field>
 		<field
 			name="sync_interval_minutes"

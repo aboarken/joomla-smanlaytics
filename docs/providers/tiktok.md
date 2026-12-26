@@ -28,7 +28,7 @@ The same steps are shown in Joomla under **Platform Integrations → TikTok → 
 7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
 9. At the sign-in, use the TikTok account you want to analyse. With a sandbox, only accounts you added as target users can sign in. Leave every permission switched on and approve.
-10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/tiktok-live.md)).
+10. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/tiktok-live.md)).
 
 **If something does not work**
 

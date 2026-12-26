@@ -6,7 +6,7 @@
 	<copyright>(C) 2026 Smanlaytics Project</copyright>
 	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
 	<authorUrl>https://github.com/aboarken/joomla-smanlaytics</authorUrl>
-	<version>1.1.4</version>
+	<version>1.1.5</version>
 	<description>COM_SMANLAYTICS_XML_DESCRIPTION</description>
 	<namespace path="src">Smanlaytics\Component\Smanlaytics</namespace>
 	<scriptfile>script.php</scriptfile>
@@ -49,8 +49,9 @@
 			<menu link="option=com_smanlaytics&amp;view=audience" view="audience" img="class:users">COM_SMANLAYTICS_SUBMENU_AUDIENCE</menu>
 			<menu link="option=com_smanlaytics&amp;view=reports" view="reports" img="class:list">COM_SMANLAYTICS_SUBMENU_REPORTS</menu>
 			<menu link="option=com_smanlaytics&amp;view=syncjobs" view="syncjobs" img="class:refresh">COM_SMANLAYTICS_SUBMENU_SYNC</menu>
-			<menu link="option=com_config&amp;view=component&amp;component=com_smanlaytics" view="options" img="class:cog">COM_SMANLAYTICS_SUBMENU_SETTINGS</menu>
 			<menu link="option=com_smanlaytics&amp;view=logs" view="logs" img="class:info">COM_SMANLAYTICS_SUBMENU_LOGS</menu>
+			<menu link="option=com_smanlaytics&amp;view=diagnostics" view="diagnostics" img="class:health">COM_SMANLAYTICS_SUBMENU_DIAGNOSTICS</menu>
+			<menu link="option=com_config&amp;view=component&amp;component=com_smanlaytics" view="options" img="class:cog">COM_SMANLAYTICS_SUBMENU_SETTINGS</menu>
 		</submenu>
 		<files folder="admin">
 			<filename>access.xml</filename>

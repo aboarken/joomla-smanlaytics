@@ -27,7 +27,7 @@ Follow the steps on the platform's **Configure** screen in Joomla, or the same s
 
 ## 4. Run the validation
 
-**Logs and Diagnostics → Validate Integration**, choose the account, **Validate**. Each step should say *ok*. Where the table below says *skipped* or *Empty*, the platform offers nothing of that kind, and the step shows *skipped* or *warning*. Compare the rest with the platform:
+**Diagnostics → Validate Integration**, choose the account, **Validate**. Each step should say *ok*. Where the table below says *skipped* or *Empty*, the platform offers nothing of that kind, and the step shows *skipped* or *warning*. Compare the rest with the platform:
 
 | Step | Compare with |
 |---|---|

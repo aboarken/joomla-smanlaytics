@@ -19,7 +19,7 @@ echo LayoutHelper::render(
     [
         'textPrefix'    => 'COM_SMANLAYTICS_POSTS',
         'formURL'       => 'index.php?option=com_smanlaytics&view=posts',
-        'icon'          => 'icon-file',
+        'icon'          => 'icon-file-alt',
         'controlFields' => $this->filterForm->renderControlFields(),
     ]
 );

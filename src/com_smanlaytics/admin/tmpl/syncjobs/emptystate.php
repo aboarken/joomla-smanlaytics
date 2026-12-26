@@ -19,7 +19,7 @@ echo LayoutHelper::render(
     [
         'textPrefix'    => 'COM_SMANLAYTICS_SYNC',
         'formURL'       => 'index.php?option=com_smanlaytics&view=syncjobs',
-        'icon'          => 'icon-refresh',
+        'icon'          => 'icon-sync',
         'controlFields' => $this->filterForm->renderControlFields(),
     ]
 );

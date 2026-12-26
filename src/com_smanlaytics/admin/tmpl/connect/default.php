@@ -32,8 +32,8 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
             <?php foreach ($this->providers as $provider) : ?>
                 <div class="col-12 col-md-6 col-xl-4">
                     <div class="card h-100">
-                        <div class="card-body">
-                            <h2 class="card-title h5">
+                        <div class="card-header">
+                            <h2 class="h5 card-title mb-0">
                                 <?php echo $this->escape($provider->name); ?>
                                 <?php if ($provider->experimental) : ?>
                                     <span class="badge bg-warning text-dark"><?php echo Text::_('COM_SMANLAYTICS_EXPERIMENTAL'); ?></span>
@@ -42,6 +42,8 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
                                     <span class="badge bg-warning text-dark"><?php echo Text::_('COM_SMANLAYTICS_ORIGIN_PAID'); ?></span>
                                 <?php endif; ?>
                             </h2>
+                        </div>
+                        <div class="card-body d-flex flex-column align-items-start">
                             <?php if ($provider->scopes) : ?>
                                 <p class="small text-body-secondary mb-2"><?php echo Text::_('COM_SMANLAYTICS_CONNECT_SCOPES'); ?></p>
                                 <ul class="small mb-3">
@@ -51,18 +53,20 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
                                 </ul>
                             <?php endif; ?>
                             <?php if ($provider->configured) : ?>
-                                <form action="<?php echo Route::_('index.php?option=com_smanlaytics'); ?>" method="post">
+                                <form action="<?php echo Route::_('index.php?option=com_smanlaytics'); ?>" method="post" class="mt-auto">
                                     <input type="hidden" name="task" value="oauth.connect">
                                     <input type="hidden" name="provider" value="<?php echo $this->escape($provider->key); ?>">
                                     <?php echo HTMLHelper::_('form.token'); ?>
                                     <button type="submit" class="btn btn-primary">
+                                        <span class="icon-link" aria-hidden="true"></span>
                                         <?php echo Text::sprintf('COM_SMANLAYTICS_CONNECT_BUTTON', $this->escape($provider->name)); ?>
                                     </button>
                                 </form>
                             <?php else : ?>
                                 <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_CONNECT_NOT_CONFIGURED'); ?></p>
                                 <?php if ($canConfigure) : ?>
-                                    <a class="btn btn-outline-secondary" href="<?php echo Route::_('index.php?option=com_smanlaytics&task=platform.configure&provider=' . $provider->key . '&' . Session::getFormToken() . '=1'); ?>">
+                                    <a class="btn btn-secondary mt-auto" href="<?php echo Route::_('index.php?option=com_smanlaytics&task=platform.configure&provider=' . $provider->key . '&' . Session::getFormToken() . '=1'); ?>">
+                                        <span class="icon-options" aria-hidden="true"></span>
                                         <?php echo Text::_('COM_SMANLAYTICS_CONFIGURE'); ?>
                                     </a>
                                 <?php endif; ?>

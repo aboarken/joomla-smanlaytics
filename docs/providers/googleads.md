@@ -29,7 +29,7 @@ The same steps are shown in Joomla under **Platform Integrations → YouTube (Go
 8. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 9. Open **Social Accounts → Connect Account**, choose the platform and sign in.
 10. At the sign-in, choose the Google account that can open the Google Ads account. Google warns that it has not verified the app, because the app is your own and in Testing: choose Continue. Then tick every permission in the list and continue. If you miss one, choose Reauthorise for the account in Joomla and tick all of them.
-11. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/googleads-live.md)).
+11. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/googleads-live.md)).
 
 **If something does not work**
 

@@ -27,7 +27,7 @@ The same steps are shown in Joomla under **Platform Integrations → Pinterest (
 6. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
 7. Open **Social Accounts → Connect Account**, choose the platform and sign in.
 8. At the sign-in, use the Pinterest account that has access to the ad account. Check that Pinterest lists the permissions from the table, approve them, and choose the ad accounts in Joomla.
-9. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/pinterestads-live.md)).
+9. In Joomla, choose the accounts to analyse and save them. Then run **Diagnostics → Validate Integration** ([guide](../validation/pinterestads-live.md)).
 
 **If something does not work**
 

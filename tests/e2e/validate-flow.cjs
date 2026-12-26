@@ -1,5 +1,5 @@
 /**
- * End-to-end test of Logs and Diagnostics → Validate Integration against the stub platform
+ * End-to-end test of Diagnostics → Validate Integration against the stub platform
  * (test fixtures only). Environment: as for oauth-flow.cjs.
  */
 'use strict';

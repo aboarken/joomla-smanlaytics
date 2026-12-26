@@ -21,7 +21,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 // phpcs:enable PSR1.Files.SideEffects
 
 /**
- * Runs the live validation of an account's integration (Logs and Diagnostics → Validate).
+ * Runs the live validation of an account's integration (Diagnostics → Validate Integration).
  *
  * It calls the platform's API, so it needs both "View Logs" and "Run Synchronization".
  *

@@ -2,6 +2,15 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.5 – Joomla look, light and dark
+- **Fixed:** in dark mode the *Configure*, report and export buttons, the *Organic*, *Queued* and *info* labels and the small texts on the Overview were hard to read. The stylesheet used variable names that Joomla's template does not define.
+- **Fixed:** the *Diagnostics* button had no icon, because Joomla does not include it.
+- **Fixed:** wide tables stretched the page. They scroll in place now, also on phones.
+- Buttons, icons, card headings, messages and the Configure form follow Joomla's own administrator style.
+- *Logs* and *Diagnostics* are separate menu items. *Validate Integration* is on the Diagnostics screen, which also has a button on Platform Integrations.
+- *Enable*, *Disable* and *Disconnect* moved into the *Actions* menu of Social Accounts, as in Joomla's lists. *Publish* and *Unpublish* are now called *Enable* and *Disable*.
+- New tests: icons must exist in Joomla, and every screen must be readable and fit the window in both modes (`tests/e2e/theme.cjs`).
+
 ## 1.1.4 – Facebook Pages of a business portfolio
 - **Fixed:** Facebook Pages (and Instagram accounts linked to Pages) that belong to a Meta business portfolio were not offered when connecting. Since Graph API v17.0 Meta lists them only with the permission `business_management`, which is now requested. The app needs this permission, see the Configure screen.
 - **Fixed:** a permission declined once was never asked for again on Facebook and Instagram.

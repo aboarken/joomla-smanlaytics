@@ -78,7 +78,7 @@ class HtmlView extends AbstractHtmlView
 
     protected function getTitleIcon(): string
     {
-        return 'users';
+        return 'address-book';
     }
 
     protected function addToolbar(): void

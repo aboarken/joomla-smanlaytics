@@ -61,7 +61,7 @@ $layouts = JPATH_ADMINISTRATOR . '/components/com_smanlaytics/layouts';
     ], $layouts);
     ?>
     <?php if ($this->metric === '' || empty($this->series['series'])) : ?>
-        <div class="alert alert-info"><?php echo Text::_('COM_SMANLAYTICS_NO_DATA_IN_RANGE'); ?></div>
+        <div class="alert alert-info"><span class="icon-info-circle" aria-hidden="true"></span><span class="visually-hidden"><?php echo Text::_('INFO'); ?></span> <?php echo Text::_('COM_SMANLAYTICS_NO_DATA_IN_RANGE'); ?></div>
     <?php else : ?>
         <?php
         $title = $metricOptions[$this->metric] ?? Presentation::metricLabel($this->metric);
@@ -74,32 +74,36 @@ $layouts = JPATH_ADMINISTRATOR . '/components/com_smanlaytics/layouts';
         echo LayoutHelper::render('chart', ChartBuilder::line('analytics', $title, $this->series, $note, $this->metric, AnalyticsService::isMoney($this->metric) ? $this->accounts : []), $layouts);
         ?>
         <section class="card" aria-labelledby="by-account-title">
+            <div class="card-header">
+                <h2 class="h5 card-title mb-0" id="by-account-title"><?php echo Text::_('COM_SMANLAYTICS_BY_ACCOUNT'); ?></h2>
+            </div>
             <div class="card-body">
-                <h2 class="h5 card-title" id="by-account-title"><?php echo Text::_('COM_SMANLAYTICS_BY_ACCOUNT'); ?></h2>
-                <table class="table table-sm smanlaytics-numbers" id="analyticsByAccount">
-                    <thead>
-                        <tr>
-                            <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_ACCOUNT'); ?></th>
-                            <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_PLATFORM'); ?></th>
-                            <th scope="col" class="text-end"><?php echo $this->escape(Presentation::aggregateLabel($kind)); ?></th>
-                            <th scope="col" class="text-end"><?php echo Text::_('COM_SMANLAYTICS_HEADING_DAYS_REPORTED'); ?></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($this->accounts as $id => $account) : ?>
-                            <?php if (!isset($this->perAccount[$id][$this->metric])) {
-                                continue;
-                            } ?>
-                            <?php $m = $this->perAccount[$id][$this->metric]; ?>
+                <div class="table-responsive">
+                    <table class="table table-sm smanlaytics-numbers" id="analyticsByAccount">
+                        <thead>
                             <tr>
-                                <th scope="row" class="fw-normal"><?php echo $this->escape($account['name']); ?></th>
-                                <td><?php echo $this->escape(Presentation::platformLabel($account['provider'])); ?></td>
-                                <td class="text-end"><?php echo AnalyticsService::isMoney($this->metric) ? $this->escape(Presentation::money($m['value'], $account['currency'])) : Presentation::number($m['value'], $m['kind'], $this->metric); ?></td>
-                                <td class="text-end"><?php echo (int) $m['points']; ?></td>
+                                <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_ACCOUNT'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_PLATFORM'); ?></th>
+                                <th scope="col" class="text-end"><?php echo $this->escape(Presentation::aggregateLabel($kind)); ?></th>
+                                <th scope="col" class="text-end"><?php echo Text::_('COM_SMANLAYTICS_HEADING_DAYS_REPORTED'); ?></th>
                             </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($this->accounts as $id => $account) : ?>
+                                <?php if (!isset($this->perAccount[$id][$this->metric])) {
+                                    continue;
+                                } ?>
+                                <?php $m = $this->perAccount[$id][$this->metric]; ?>
+                                <tr>
+                                    <th scope="row" class="fw-normal"><?php echo $this->escape($account['name']); ?></th>
+                                    <td><?php echo $this->escape(Presentation::platformLabel($account['provider'])); ?></td>
+                                    <td class="text-end"><?php echo AnalyticsService::isMoney($this->metric) ? $this->escape(Presentation::money($m['value'], $account['currency'])) : Presentation::number($m['value'], $m['kind'], $this->metric); ?></td>
+                                    <td class="text-end"><?php echo (int) $m['points']; ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
                 <p class="small text-body-secondary mb-0"><?php echo Text::_('COM_SMANLAYTICS_BY_ACCOUNT_NOTE'); ?></p>
             </div>
         </section>

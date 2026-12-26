@@ -10,7 +10,6 @@
 
 namespace Smanlaytics\Component\Smanlaytics\Administrator\View\Logs;
 
-use Joomla\CMS\Toolbar\Toolbar;
 use Smanlaytics\Component\Smanlaytics\Administrator\View\AbstractListView;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -32,15 +31,5 @@ class HtmlView extends AbstractListView
     protected function getTitleIcon(): string
     {
         return 'info-circle';
-    }
-
-    protected function addToolbarButtons(Toolbar $toolbar): void
-    {
-        $toolbar->linkButton('diagnostics', 'COM_SMANLAYTICS_TOOLBAR_DIAGNOSTICS')
-            ->url('index.php?option=com_smanlaytics&view=diagnostics')
-            ->icon('icon-heartbeat');
-        $toolbar->linkButton('validate', 'COM_SMANLAYTICS_SUBMENU_VALIDATE')
-            ->url('index.php?option=com_smanlaytics&view=validate')
-            ->icon('icon-check');
     }
 }

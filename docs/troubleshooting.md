@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with **Logs and Diagnostics → Diagnostics**: it checks PHP and Joomla versions, libsodium, the site secret, HTTPS, the HTTP transport, all database tables, the Task Scheduler and the task plugin, and which provider plugins are enabled. **Logs** shows synchronisation and API messages (tokens and secrets are removed before anything is logged). Each account shows its last error on the **Social Accounts** screen and in its edit form.
+Start with **Diagnostics**: it checks PHP and Joomla versions, libsodium, the site secret, HTTPS, the HTTP transport, all database tables, the Task Scheduler and the task plugin, and which provider plugins are enabled. **Logs** shows synchronisation and API messages (tokens and secrets are removed before anything is logged). Each account shows its last error on the **Social Accounts** screen and in its edit form.
 
 ## Connecting
 
