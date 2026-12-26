@@ -632,3 +632,36 @@ The first problems found with a real Facebook account. Two were reported by a us
 - **Unit tests:** 363 pass. **PHPCS, and PHPStan for Joomla 5 and 6:** clean.
 - **Browser suites:** all 8 on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4 (PHP 8.1).
 - **Not repeated:** MariaDB, PHP 8.4 and 8.5. **Not tested:** the synchronisation of a real account.
+
+## 1.1.7 – full audit (2026-12-26)
+
+Two independent reviews by separate AI reviewers that did not write the code, one for security and one for correctness and packaging, plus a comparison of every screen with Joomla's own Home Dashboard, System Dashboard and list screens.
+
+**Security review:** no critical or high finding. One medium and five low findings, none usable without a backend login:
+
+| Finding | Result |
+|---|---|
+| Logs, Diagnostics, Validate and the report form opened without their permission through another controller's `display` task | Fixed, test added |
+| Accounts not chosen yet could be validated or opened by another administrator | Fixed, test added |
+| A sign-in that offered no account left its token stored | Fixed, test added |
+| The client secret stayed in the session after a failed save | Fixed, test added |
+| *Sync Now* created jobs for invented IDs | Fixed, test added |
+| Meta access tokens are sent in the request address | Not changed: this is how Meta documents it. The address is now hidden from stack traces |
+
+Each new test in `tests/e2e/connect-security.cjs` fails on 1.1.6 and passes on 1.1.7.
+
+**Code review:** packaging, SQL on both databases and language files were found sound. Fixed: the items in the changelog. The fixes for the endless stepped backfill, the stale-job takeover, the token refresh race and the "Error" status have no test of their own; they are covered only by the existing synchronisation suite.
+
+**Known and not fixed in this version:**
+- YouTube may report an exhausted quota as HTTP 403, which would be treated as a missing permission for that run. Not confirmed against the live API.
+- Two scheduled runs at the same moment can queue two jobs for one account.
+- Only the first five pages of posts of an account are ever read.
+- Changing an account's time zone also moves the day boundaries of platforms that report in UTC.
+- Accounts and reports that were left open by another user have no check-in button in the list (use *Global Check-in*).
+- Search is case-sensitive on PostgreSQL. *Top posts* cuts its period in UTC. The follower chart jumps when a second account starts reporting.
+- Database columns that are no longer used are still present.
+- Suggested hardening not done: PKCE for Google, key rotation for stored tokens, revoking tokens on uninstall.
+
+**Checks:** 378 unit tests (Joomla 5 and 6 source), PHPCS, PHPStan for Joomla 5 and 6: clean. `tests/e2e/theme.cjs`: 65 of 65 on Joomla 6.2 (MySQL) and Joomla 5.4 (PHP 8.2, MariaDB 11.4), light and dark. Browser suites: all 8 on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4 (PHP 8.1).
+
+**Not repeated:** the browser suites on MariaDB, PHP 8.4 and 8.5. **Not tested:** figures of a real account; the setup steps were not followed with real platform accounts.

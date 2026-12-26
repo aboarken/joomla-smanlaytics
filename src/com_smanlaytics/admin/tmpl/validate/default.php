@@ -51,11 +51,11 @@ $badge = ['ok' => 'bg-success', 'warning' => 'bg-warning text-dark', 'failed' =>
 <?php if ($this->report) : ?>
     <section class="card mb-3" aria-labelledby="validate-result">
         <div class="card-header">
-            <h2 class="h5 card-title mb-0" id="validate-result"><?php echo Text::_('COM_SMANLAYTICS_VALIDATE_RESULT'); ?></h2>
+            <h2 class="h5 card-title mb-0" id="validate-result"><span class="icon-check-circle" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_VALIDATE_RESULT'); ?></h2>
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-sm" id="validateSteps">
+                <table class="table table-sm" id="validateSteps" aria-labelledby="validate-result">
                     <thead>
                         <tr>
                             <th scope="col" class="w-15"><?php echo Text::_('COM_SMANLAYTICS_VALIDATE_STEP'); ?></th>

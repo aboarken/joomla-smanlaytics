@@ -22,7 +22,6 @@
 			<option value="engagement">COM_SMANLAYTICS_REPORT_TYPE_ENGAGEMENT</option>
 			<option value="growth">COM_SMANLAYTICS_REPORT_TYPE_GROWTH</option>
 			<option value="advertising">COM_SMANLAYTICS_REPORT_TYPE_ADVERTISING</option>
-			<option value="content">COM_SMANLAYTICS_REPORT_TYPE_CONTENT</option>
 		</field>
 	</fields>
 	<fields name="list">

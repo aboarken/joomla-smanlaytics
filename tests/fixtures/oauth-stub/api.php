@@ -120,6 +120,10 @@ if ($op === 'me') {
 
 if ($op === 'accounts') {
     // Account B comes with its own account-level token (like a Facebook Page token).
+    if (stub_state(static fn (array &$s): bool => !empty($s['no_accounts']))) {
+        stub_json(200, ['accounts' => []]);
+    }
+
     $accounts = stub_accounts($user);
     $pt       = 'stub-pt-' . bin2hex(random_bytes(10));
 

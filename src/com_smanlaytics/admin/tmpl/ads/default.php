@@ -45,7 +45,7 @@ echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter
 ?>
 <section class="card mb-3" aria-labelledby="ads-compare-title">
     <div class="card-header">
-        <h2 class="h5 card-title mb-0" id="ads-compare-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_COMPARE'); ?></h2>
+        <h2 class="h5 card-title mb-0" id="ads-compare-title"><span class="icon-chart" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_COMPARE'); ?></h2>
     </div>
     <div class="card-body">
         <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_COMPARE_NOTE'); ?></p>
@@ -53,7 +53,7 @@ echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter
             <p class="mb-0"><?php echo Text::_('COM_SMANLAYTICS_NO_DATA_IN_RANGE'); ?></p>
         <?php else : ?>
             <div class="table-responsive">
-                <table class="table table-sm smanlaytics-numbers" id="adsCompare">
+                <table class="table table-sm smanlaytics-numbers" id="adsCompare" aria-labelledby="ads-compare-title">
                     <thead>
                         <tr>
                             <th scope="col" rowspan="2"><?php echo Text::_('COM_SMANLAYTICS_HEADING_PLATFORM'); ?></th>
@@ -95,12 +95,12 @@ echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter
     <?php if ($this->currencies) : ?>
         <section class="card mb-3" aria-labelledby="ads-currency-title">
             <div class="card-header">
-                <h2 class="h5 card-title mb-0" id="ads-currency-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CURRENCY'); ?></h2>
+                <h2 class="h5 card-title mb-0" id="ads-currency-title"><span class="icon-tags" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CURRENCY'); ?></h2>
             </div>
             <div class="card-body">
                 <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CURRENCY_NOTE'); ?></p>
                 <div class="table-responsive">
-                    <table class="table table-sm smanlaytics-numbers" id="adsCurrency">
+                    <table class="table table-sm smanlaytics-numbers" id="adsCurrency" aria-labelledby="ads-currency-title">
                         <thead>
                             <tr>
                                 <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_CURRENCY'); ?></th>
@@ -131,12 +131,12 @@ echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter
 
     <section class="card mb-3" aria-labelledby="ads-accounts-title">
         <div class="card-header">
-            <h2 class="h5 card-title mb-0" id="ads-accounts-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_ACCOUNTS'); ?></h2>
+            <h2 class="h5 card-title mb-0" id="ads-accounts-title"><span class="icon-address-book" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_ACCOUNTS'); ?></h2>
         </div>
         <div class="card-body">
             <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_ADS_CONVERSIONS_NOTE'); ?></p>
             <div class="table-responsive">
-                <table class="table table-sm smanlaytics-numbers" id="adsAccounts">
+                <table class="table table-sm smanlaytics-numbers" id="adsAccounts" aria-labelledby="ads-accounts-title">
                     <thead>
                         <tr>
                             <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_ACCOUNT'); ?></th>
@@ -166,12 +166,12 @@ echo LayoutHelper::render('filters', ['view' => 'ads', 'filter' => $this->filter
 <?php if ($this->campaigns) : ?>
     <section class="card mb-3" aria-labelledby="ads-campaigns-title">
         <div class="card-header">
-            <h2 class="h5 card-title mb-0" id="ads-campaigns-title"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CAMPAIGNS'); ?></h2>
+            <h2 class="h5 card-title mb-0" id="ads-campaigns-title"><span class="icon-bullhorn" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CAMPAIGNS'); ?></h2>
         </div>
         <div class="card-body">
             <p class="small text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_ADS_SECTION_CAMPAIGNS_NOTE'); ?></p>
             <div class="table-responsive">
-                <table class="table table-sm smanlaytics-numbers" id="adsCampaigns">
+                <table class="table table-sm smanlaytics-numbers" id="adsCampaigns" aria-labelledby="ads-campaigns-title">
                     <thead>
                         <tr>
                             <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_ADS_CAMPAIGN'); ?></th>

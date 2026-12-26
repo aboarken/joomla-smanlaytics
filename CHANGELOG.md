@@ -2,6 +2,34 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.7 – audit: security fixes, Joomla dashboard style, integration guide
+Security (found by an independent review; none can be used without a backend login):
+- **Fixed:** the Logs, Diagnostics and Validate screens and the report form could be opened without their permission, through the `display` task of another controller. Every screen now checks its own permission.
+- **Fixed:** an account that an administrator had not chosen yet after signing in could be validated or opened by another administrator.
+- **Fixed:** a sign-in that offered no account left its token stored. It is now removed, and revoked where the platform allows.
+- **Fixed:** after a failed save of the Configure form, the client secret stayed in the session in plain text.
+- **Fixed:** *Sync Now* created jobs for IDs that are not accounts.
+- Error texts from platforms are cleaned of secrets before they are stored, not only before they are logged.
+
+Synchronisation and lists (found by a code review):
+- **Fixed:** a first synchronisation read in steps (X Ads) could start again for ever when early periods had no figures.
+- **Fixed:** a long job that still made progress could be taken over by a second run after 30 minutes.
+- **Fixed:** two requests refreshing the same token at once could set a working account to "Reauthorisation required".
+- **Fixed:** an account whose synchronisations keep failing stayed "Active". It now shows "Error" and counts under *Need Attention*.
+- **Fixed:** post views of YouTube and Threads were ignored for *Top posts* and *Rank by*.
+- **Fixed:** filter options that could never match (job type, account status "Disabled", report type "Content"), a filter left on a disconnected account that emptied every screen, the downgrade message showing "%s", and a hidden table heading.
+- The Overview no longer counts every stored row on each load. Cached figures are cleared after connecting, reauthorising, editing, enabling or disabling an account.
+- The note for *Include paid data* says that paid figures are added to the organic ones and that totals can then be too high.
+
+Look:
+- The Overview uses Joomla's own dashboard tiles with icons, and each figure links to its chart.
+- Platforms have their brand icons. *Connect an Account* is grouped into pages and advertising accounts.
+- The Configure screen shows the setup as numbered steps, with a Copy button for the redirect URI.
+
+Guides:
+- *Platform Integrations* starts with "How to connect a platform" in four steps.
+- New [integration guide](docs/integration-guide.md) with the steps of all platforms in one document, and [adding a platform](docs/adding-a-platform.md) for developers.
+
 ## 1.1.6 – Sync Now always does something
 - **Fixed:** *Sync Now* did nothing, and still showed a green message, while an earlier synchronisation of the account waited for a retry or had been cut off by the server (up to 30 minutes).
 - **Fixed:** a long synchronisation could be cut off by the server, for example the first one of a Facebook Page with many posts. It now stops after about 20 seconds, keeps what it has read and continues with the next click or the scheduled task.

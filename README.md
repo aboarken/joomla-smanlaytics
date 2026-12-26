@@ -4,7 +4,7 @@ Social Media Analytics brings the statistics of your social media accounts and t
 
 It uses only each platform's **official API**, with access you grant through the platform's own sign-in. It never scrapes websites, and it never shows sample or estimated figures: a figure a platform doesn't provide is shown as "not available", not as 0.
 
-> **Status: 1.1.6.** The extension itself (accounts, synchronisation, dashboards, reports, exports, security) is complete and tested on Joomla 5.4 and Joomla 6.2 with MySQL 8.0, MariaDB 10.11 and 11.4, and PostgreSQL 16, including upgrading Joomla itself from 5 to 6 (see [docs/testing-report.md](docs/testing-report.md)).
+> **Status: 1.1.7.** The extension itself (accounts, synchronisation, dashboards, reports, exports, security) is complete and tested on Joomla 5.4 and Joomla 6.2 with MySQL 8.0, MariaDB 10.11 and 11.4, and PostgreSQL 16, including upgrading Joomla itself from 5 to 6 (see [docs/testing-report.md](docs/testing-report.md)).
 >
 > **The platform integrations (eight organic, seven advertising) are still labelled _Experimental_.** They follow each platform's official documentation, are tested against its documented response formats, and every API call has been sent to the live platform APIs with invalid credentials (every endpoint exists, errors are handled; see [docs/live-probe/](docs/live-probe/)). None has yet been run with a real account, so the first live connection of a platform may need a fix. Before relying on the figures, run **Diagnostics → Validate Integration** and compare them with the platform's own analytics; step-by-step guides are in [docs/validation/](docs/validation/).
 
@@ -100,7 +100,7 @@ Overview, Analytics and Audience Insights share one filter bar: period (today, y
 ## Getting started
 
 1. **Install** the package (see [below](#installing-updating-and-uninstalling)).
-2. **Create a developer app** at each platform you want, following the numbered steps and links on **Platform Integrations → Configure** (also in [docs/providers/](docs/providers/)). Register the **OAuth Redirect URI** shown there in the app. It must use HTTPS.
+2. **Create a developer app** at each platform you want, following the numbered steps and links on **Platform Integrations → Configure** (also in the [integration guide](docs/integration-guide.md)). Register the **OAuth Redirect URI** shown there in the app. It must use HTTPS.
 3. **Enter the app's client ID and secret** in **Platform Integrations → Configure**, and enable the platform.
 4. **Connect accounts** in **Social Accounts → Connect Account**: sign in at the platform, approve access, and choose the accounts to add.
 5. **Create the scheduled tasks** once in **System → Scheduled Tasks → New**:
@@ -176,8 +176,10 @@ Platforms are plugins in the `smanlaytics` plugin group. A new platform is a new
 | Document | Contents |
 |---|---|
 | [docs/administrator-guide.md](docs/administrator-guide.md) | Installation, connecting accounts, synchronisation, reading the figures, reports and exports, permissions, options |
+| [docs/integration-guide.md](docs/integration-guide.md) | How to connect each platform, step by step, with the permissions to choose |
 | [docs/providers/](docs/providers/) | Setup, metrics, limitations and validation checklist for each platform |
 | [docs/validation/](docs/validation/) | Step-by-step live validation of each integration with a real account |
+| [docs/adding-a-platform.md](docs/adding-a-platform.md) | For developers: how to build the plugin for a new platform |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Common problems and their fixes |
 | [docs/developer-guide.md](docs/developer-guide.md) | Repository layout, build, static analysis, tests, releasing |
 | [docs/phase1-architecture.md](docs/phase1-architecture.md) | Architecture, database schema, API feasibility matrix |

@@ -366,7 +366,7 @@ final class ReportBuilder
     private function topPosts(AnalyticsFilter $filter): array
     {
         $keys = $this->analytics->postMetricKeys($filter);
-        $key  = current(array_intersect(['core.video_views', 'core.impressions', 'core.reactions'], $keys)) ?: ($keys[0] ?? '');
+        $key  = current(array_intersect(['core.video_views', 'core.views', 'core.impressions', 'core.reactions'], $keys)) ?: ($keys[0] ?? '');
         $rows = [];
 
         if ($key !== '') {

@@ -38,7 +38,10 @@ if ($app instanceof CMSApplication) {
 ?>
 <section class="card mb-3 smanlaytics-chart-card" aria-labelledby="chart-<?php echo $id; ?>-title">
     <div class="card-header">
-        <h2 class="h5 card-title mb-0" id="chart-<?php echo $id; ?>-title"><?php echo $esc($displayData['title']); ?></h2>
+        <h2 class="h5 card-title mb-0" id="chart-<?php echo $id; ?>-title">
+            <span class="icon-chart" aria-hidden="true"></span>
+            <?php echo $esc($displayData['title']); ?>
+        </h2>
     </div>
     <div class="card-body">
         <?php if (!empty($displayData['note'])) : ?>

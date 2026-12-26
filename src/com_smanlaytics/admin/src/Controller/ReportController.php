@@ -23,6 +23,8 @@ use Joomla\CMS\MVC\Controller\FormController;
  */
 class ReportController extends FormController
 {
+    use NoDisplayTrait;
+
     /**
      * @var string
      */

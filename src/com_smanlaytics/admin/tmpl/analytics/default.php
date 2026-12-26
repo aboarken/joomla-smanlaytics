@@ -75,11 +75,11 @@ $layouts = JPATH_ADMINISTRATOR . '/components/com_smanlaytics/layouts';
         ?>
         <section class="card" aria-labelledby="by-account-title">
             <div class="card-header">
-                <h2 class="h5 card-title mb-0" id="by-account-title"><?php echo Text::_('COM_SMANLAYTICS_BY_ACCOUNT'); ?></h2>
+                <h2 class="h5 card-title mb-0" id="by-account-title"><span class="icon-address-book" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_BY_ACCOUNT'); ?></h2>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-sm smanlaytics-numbers" id="analyticsByAccount">
+                    <table class="table table-sm smanlaytics-numbers" id="analyticsByAccount" aria-labelledby="by-account-title">
                         <thead>
                             <tr>
                                 <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_HEADING_ACCOUNT'); ?></th>

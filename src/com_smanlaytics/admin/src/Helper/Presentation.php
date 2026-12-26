@@ -53,9 +53,34 @@ final class Presentation
         'core.shares',
         'core.saves',
         'core.video_views',
-        'core.watch_time_minutes',
+        'core.views',
+        'core.watch_time_seconds',
         'core.clicks',
     ];
+
+    /**
+     * Joomla icon per normalised metric, for the tiles on the Overview.
+     */
+    private const METRIC_ICONS = [
+        'core.followers'          => 'icon-users',
+        'core.impressions'        => 'icon-eye',
+        'core.reach'              => 'icon-bullhorn',
+        'core.engagements'        => 'icon-star',
+        'core.reactions'          => 'icon-thumbs-up',
+        'core.comments'           => 'icon-comments',
+        'core.shares'             => 'icon-share',
+        'core.saves'              => 'icon-bookmark',
+        'core.video_views'        => 'icon-video',
+        'core.views'              => 'icon-eye',
+        'core.watch_time_seconds' => 'icon-clock',
+        'core.clicks'             => 'icon-link',
+        'ads.spend'               => 'icon-tags',
+    ];
+
+    public static function metricIcon(string $key): string
+    {
+        return self::METRIC_ICONS[$key] ?? 'icon-chart';
+    }
 
     public static function metricLabel(string $key): string
     {

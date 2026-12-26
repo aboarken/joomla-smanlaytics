@@ -14,15 +14,33 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
 use Joomla\Uri\Uri;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
 
 /** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Platforms\HtmlView $this */
 
 $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.manage', 'com_smanlaytics');
 ?>
-<div class="alert alert-info">
-    <span class="icon-info-circle" aria-hidden="true"></span>
-    <?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_INTRO'); ?>
-</div>
+<section class="card mb-3" aria-labelledby="smanlaytics-howto-title">
+    <div class="card-header">
+        <h2 class="h5 card-title mb-0" id="smanlaytics-howto-title">
+            <span class="icon-question-circle" aria-hidden="true"></span>
+            <?php echo Text::_('COM_SMANLAYTICS_HOWTO_TITLE'); ?>
+        </h2>
+    </div>
+    <div class="card-body">
+        <ol class="list-group list-group-numbered list-group-horizontal-xl smanlaytics-steps mb-3">
+            <?php foreach (['APP', 'CONFIGURE', 'CONNECT', 'SYNC'] as $howto) : ?>
+                <li class="list-group-item d-flex align-items-start flex-fill">
+                    <div class="ms-2 me-auto">
+                        <div class="fw-bold"><?php echo Text::_('COM_SMANLAYTICS_HOWTO_' . $howto); ?></div>
+                        <div class="small"><?php echo Text::_('COM_SMANLAYTICS_HOWTO_' . $howto . '_DESC'); ?></div>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+        <p class="small text-body-secondary mb-0"><?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_INTRO'); ?></p>
+    </div>
+</section>
 <div class="table-responsive">
     <table class="table" id="platformsList">
         <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_TABLE_CAPTION'); ?></caption>
@@ -34,13 +52,14 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
                 <th scope="col" class="w-10"><?php echo Text::_('COM_SMANLAYTICS_HEADING_PLUGIN'); ?></th>
                 <th scope="col" class="w-10"><?php echo Text::_('COM_SMANLAYTICS_HEADING_CREDENTIALS'); ?></th>
                 <th scope="col" class="w-10 text-center"><?php echo Text::_('COM_SMANLAYTICS_HEADING_ACCOUNTS'); ?></th>
-                <th scope="col" class="w-10"><span class="visually-hidden"><?php echo Text::_('JACTIONS'); ?></span></th>
+                <th scope="col" class="w-10"><span class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_HEADING_ACTIONS'); ?></span></th>
             </tr>
         </thead>
         <tbody>
             <?php foreach ($this->items as $item) : ?>
                 <tr>
                     <th scope="row">
+                        <?php echo PlatformCatalog::icon($item->key); ?>
                         <?php echo $this->escape($item->label); ?>
                         <?php if ($item->experimental) : ?>
                             <span class="badge bg-warning text-dark" title="<?php echo $this->escape(Text::_('COM_SMANLAYTICS_EXPERIMENTAL_DESC')); ?>"><?php echo Text::_('COM_SMANLAYTICS_EXPERIMENTAL'); ?></span>

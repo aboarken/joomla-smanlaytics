@@ -187,3 +187,6 @@ Administrator screens follow Joomla's own buttons, icons, headings and forms, an
 
 ## 1.1.6
 - Manual synchronisation made reliable after a user could not run it: waiting and interrupted jobs start again with a click, long jobs continue in parts, and every outcome is explained. New button *Sync All Accounts Now*.
+
+## 1.1.7
+- Full audit: security findings fixed, Overview and Connect screens rebuilt in Joomla's dashboard style with platform icons, integration guide and developer walkthrough added.

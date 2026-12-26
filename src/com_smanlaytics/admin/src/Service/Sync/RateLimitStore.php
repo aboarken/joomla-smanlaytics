@@ -68,6 +68,11 @@ final class RateLimitStore
             'paused_until' => $until->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
             'updated'      => $now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
         ];
-        $this->db->insertObject('#__smanlaytics_rate_limits', $row);
+
+        try {
+            $this->db->insertObject('#__smanlaytics_rate_limits', $row);
+        } catch (\RuntimeException) {
+            // Another worker stored the pause at the same moment.
+        }
     }
 }

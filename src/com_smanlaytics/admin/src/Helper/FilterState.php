@@ -12,6 +12,8 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Helper;
 
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsFilter;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\DateRangePresets;
 
@@ -38,6 +40,20 @@ final class FilterState
         $to       = (string) $app->getUserStateFromRequest(self::CONTEXT . 'to', 'to', '', 'string');
         $provider = (string) $app->getUserStateFromRequest(self::CONTEXT . 'provider', 'provider', '', 'cmd');
         $account  = (int) $app->getUserStateFromRequest(self::CONTEXT . 'account', 'account', '0', 'uint');
+
+        // An account that was disconnected since must not leave every screen empty.
+        if ($account > 0) {
+            $db    = Factory::getContainer()->get(DatabaseInterface::class);
+            $query = $db->createQuery()
+                ->select('COUNT(*)')
+                ->from($db->quoteName('#__smanlaytics_accounts'))
+                ->where($db->quoteName('id') . ' = ' . $account);
+
+            if ((int) $db->setQuery($query)->loadResult() === 0) {
+                $account = 0;
+                $app->setUserState(self::CONTEXT . 'account', 0);
+            }
+        }
 
         // An unticked checkbox sends nothing; the hidden "paid_sent" field says the form was submitted.
         if ($app->getInput()->getInt('paid_sent') === 1) {

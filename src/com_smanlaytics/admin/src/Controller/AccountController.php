@@ -11,6 +11,7 @@
 namespace Smanlaytics\Component\Smanlaytics\Administrator\Controller;
 
 use Joomla\CMS\MVC\Controller\FormController;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -23,6 +24,9 @@ use Joomla\CMS\MVC\Controller\FormController;
  */
 class AccountController extends FormController
 {
+    use ComponentTrait;
+    use NoDisplayTrait;
+
     /**
      * @var string
      */
@@ -34,5 +38,18 @@ class AccountController extends FormController
     protected function allowAdd($data = [])
     {
         return false;
+    }
+
+    /**
+     * A changed name, time zone or state changes what the analytics screens show.
+     *
+     * @param   \Joomla\CMS\MVC\Model\BaseDatabaseModel  $model
+     * @param   array<string, mixed>                      $validData
+     *
+     * @return  void
+     */
+    protected function postSaveHook(\Joomla\CMS\MVC\Model\BaseDatabaseModel $model, $validData = [])
+    {
+        $this->smanlaytics()->getAnalyticsService()->flush();
     }
 }

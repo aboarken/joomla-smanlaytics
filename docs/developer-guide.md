@@ -41,6 +41,8 @@ These follow the Joomla manual (https://manual.joomla.org/) and, where the manua
 
 ## Writing a provider plugin
 
+A step-by-step walkthrough is in [adding-a-platform.md](adding-a-platform.md). In short:
+
 A platform integration is a plugin in the `smanlaytics` group. It registers a `ProviderInterface` implementation:
 
 ```php

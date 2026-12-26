@@ -34,6 +34,11 @@ $result = stub_state(function (array &$s) use ($op) {
             ];
             break;
 
+        case 'no_accounts':
+            // The next sign-ins offer no account (like a user who manages no page); op=reset ends it.
+            $s['no_accounts'] = true;
+            break;
+
         case 'revoke_all':
             foreach (['access', 'refresh'] as $type) {
                 foreach ($s[$type] as $k => $t) {

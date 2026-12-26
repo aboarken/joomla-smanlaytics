@@ -23,6 +23,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountExcep
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\ActivityLogger;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -98,9 +99,9 @@ final class SyncService
     /**
      * What the current job has already done, kept in its cursor_data.
      *
-     * @var array{steps: list<string>, posts: list<string>, warnings: list<string>}
+     * @var array{steps: list<string>, posts: list<string>, warnings: list<string>, metricsUntil: string}
      */
-    private array $progress = ['steps' => [], 'posts' => [], 'warnings' => []];
+    private array $progress = ['steps' => [], 'posts' => [], 'warnings' => [], 'metricsUntil' => ''];
 
     private int $currentJob         = 0;
     private bool $shutdownRegistered = false;
@@ -515,14 +516,18 @@ final class SyncService
         $done  = $this->store->lastMetricDate($accountId, $jobCreated);
         $saved = 0;
 
-        if ($done !== null) {
-            $start = max($start, (new \DateTimeImmutable($done, $start->getTimezone()))->modify('+1 day'));
+        // Windows without any figure store nothing, so the window reached is kept with the job as well.
+        foreach (array_filter([$done, $this->progress['metricsUntil']]) as $reached) {
+            $start = max($start, (new \DateTimeImmutable($reached, $start->getTimezone()))->modify('+1 day'));
         }
 
         while ($start <= $range->end) {
             $end    = min($start->modify('+' . ($stepDays - 1) . ' days'), $range->end);
             $saved += $this->store->saveDailyMetrics($accountId, $provider->fetchAccountMetrics($app, $context, new DateRange($start, $end)), $now);
             $start  = $end->modify('+1 day');
+
+            $this->progress['metricsUntil'] = $end->format('Y-m-d');
+            $this->saveProgress($this->currentJob);
 
             if ($start <= $range->end && microtime(true) >= $deadline) {
                 throw new TimeUpException();
@@ -769,6 +774,8 @@ final class SyncService
      */
     public function syncNow(array $accountIds, int $userId, int $timeBudgetSeconds): array
     {
+        $accountIds = $this->existingAccounts($accountIds);
+
         if (!$accountIds) {
             return [];
         }
@@ -800,6 +807,30 @@ final class SyncService
         }
 
         return $result;
+    }
+
+    /**
+     * Keeps only the IDs of accounts that exist and were confirmed, so invented IDs create no jobs.
+     *
+     * @param   list<int>  $accountIds
+     *
+     * @return  list<int>
+     */
+    private function existingAccounts(array $accountIds): array
+    {
+        $accountIds = array_values(array_unique(array_filter(array_map('intval', $accountIds), static fn (int $id): bool => $id > 0)));
+
+        if (!$accountIds) {
+            return [];
+        }
+
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName('id'))
+            ->from($this->db->quoteName('#__smanlaytics_accounts'))
+            ->whereIn($this->db->quoteName('id'), $accountIds)
+            ->where($this->db->quoteName('status') . ' <> ' . $this->db->quote(AccountService::STATUS_PENDING));
+
+        return array_map('intval', $this->db->setQuery($query)->loadColumn());
     }
 
     /**
@@ -895,7 +926,7 @@ final class SyncService
     }
 
     /**
-     * @return  array{steps: list<string>, posts: list<string>, warnings: list<string>}
+     * @return  array{steps: list<string>, posts: list<string>, warnings: list<string>, metricsUntil: string}
      */
     private function loadProgress(string $json): array
     {
@@ -904,13 +935,18 @@ final class SyncService
             array_map('strval', array_filter((array) ($data[$key] ?? []), 'is_scalar'))
         );
 
-        return ['steps' => $list('steps'), 'posts' => $list('posts'), 'warnings' => $list('warnings')];
+        $until = \is_string($data['metricsUntil'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $data['metricsUntil'])
+            ? $data['metricsUntil']
+            : '';
+
+        return ['steps' => $list('steps'), 'posts' => $list('posts'), 'warnings' => $list('warnings'), 'metricsUntil' => $until];
     }
 
     private function saveProgress(int $jobId): void
     {
         $json = json_encode($this->progress, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_SLASHES);
-        $row  = (object) ['id' => $jobId, 'cursor_data' => $json];
+        // started_at doubles as a sign of life: a job that still makes progress is not taken over as stale.
+        $row  = (object) ['id' => $jobId, 'cursor_data' => $json, 'started_at' => $this->sql($this->now())];
         $this->db->updateObject('#__smanlaytics_sync_jobs', $row, 'id');
     }
 
@@ -947,7 +983,7 @@ final class SyncService
             'claimed_by'      => '',
             'items_processed' => $items,
             'error_code'      => mb_substr($code, 0, 50),
-            'error_message'   => mb_substr($message, 0, 1024),
+            'error_message'   => (new LogSanitizer())->sanitizeText($message, 1024),
         ];
 
         $this->db->updateObject('#__smanlaytics_sync_jobs', $row, 'id');
@@ -971,7 +1007,7 @@ final class SyncService
             'cursor_data'     => '',
             'items_processed' => $items,
             'error_code'      => mb_substr($code, 0, 50),
-            'error_message'   => mb_substr($message, 0, 1024),
+            'error_message'   => (new LogSanitizer())->sanitizeText($message, 1024),
         ];
         $this->db->updateObject('#__smanlaytics_sync_jobs', $row, 'id');
 
@@ -984,7 +1020,7 @@ final class SyncService
             'id'                 => $accountId,
             'last_sync_at'       => $this->sql($now),
             'last_error_code'    => mb_substr($code, 0, 50),
-            'last_error_message' => mb_substr($message, 0, 1024),
+            'last_error_message' => (new LogSanitizer())->sanitizeText($message, 1024),
         ];
 
         if ($success) {
@@ -993,6 +1029,17 @@ final class SyncService
         }
 
         $this->db->updateObject('#__smanlaytics_accounts', $row, 'id');
+
+        if (!$success && $code !== '') {
+            // Keeps "Reauthorisation required"; only a working account becomes "Error".
+            $query = $this->db->createQuery()
+                ->update($this->db->quoteName('#__smanlaytics_accounts'))
+                ->set($this->db->quoteName('status') . ' = ' . $this->db->quote(AccountService::STATUS_ERROR))
+                ->where($this->db->quoteName('id') . ' = :id')
+                ->where($this->db->quoteName('status') . ' = ' . $this->db->quote(AccountService::STATUS_ACTIVE))
+                ->bind(':id', $accountId, ParameterType::INTEGER);
+            $this->db->setQuery($query)->execute();
+        }
     }
 
     private function now(): \DateTimeImmutable

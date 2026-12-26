@@ -27,7 +27,6 @@
 			<option value="active">COM_SMANLAYTICS_STATUS_ACTIVE</option>
 			<option value="reauth_required">COM_SMANLAYTICS_STATUS_REAUTH_REQUIRED</option>
 			<option value="error">COM_SMANLAYTICS_STATUS_ERROR</option>
-			<option value="disabled">COM_SMANLAYTICS_STATUS_DISABLED</option>
 		</field>
 		<field
 			name="state"

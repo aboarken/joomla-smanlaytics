@@ -251,7 +251,7 @@ return new class () implements ServiceProviderInterface {
                     $incoming  = (string) $adapter->getManifest()->version;
 
                     if ($installed !== '' && version_compare($installed, $incoming, '>')) {
-                        Log::add(Text::_('JLIB_INSTALLER_ERROR_DOWNGRADE'), Log::WARNING, 'jerror');
+                        Log::add(Text::sprintf('JLIB_INSTALLER_ERROR_DOWNGRADE', $installed, $incoming), Log::WARNING, 'jerror');
 
                         return false;
                     }

@@ -100,7 +100,7 @@ class HtmlView extends AbstractHtmlView
                 $this->platformImpressions = $analytics->byPlatform($this->filter, 'core.impressions');
 
                 $postKeys             = $analytics->postMetricKeys($this->filter);
-                $preferred            = array_intersect(['core.video_views', 'core.impressions', 'core.reactions'], $postKeys);
+                $preferred            = array_intersect(['core.video_views', 'core.views', 'core.impressions', 'core.reactions'], $postKeys);
                 $this->topPostsMetric = current($preferred) ?: ($postKeys[0] ?? '');
                 $this->topPosts       = $this->topPostsMetric !== '' ? $analytics->topPosts($this->filter, $this->topPostsMetric, 10) : [];
 

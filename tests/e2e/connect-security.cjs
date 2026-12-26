@@ -58,6 +58,18 @@ const check = async (name, fn) => {
     sql(`DELETE FROM ${P}smanlaytics_${t}`);
   }
 
+  const stub = async (query) => {
+    const p = await page.context().newPage();
+    await p.goto(`https://oauthstub.test/control.php?${query}`);
+    const json = JSON.parse(await p.locator('body').innerText());
+    await p.close();
+    return json;
+  };
+  const csrfOf = async (p) => {
+    await p.goto(`${admin}?option=com_smanlaytics&view=accounts`);
+    return p.evaluate(() => window.Joomla.getOptions('csrf.token'));
+  };
+
   const connect = async (p, user) => {
     await p.goto(`${admin}?option=com_smanlaytics&view=connect`);
     await Promise.all([p.waitForNavigation(), p.locator('.card', { hasText: 'Stub Platform' }).locator('button[type=submit]').click()]);
@@ -105,6 +117,26 @@ const check = async (name, fn) => {
     assert.equal(one(`SELECT status FROM ${P}smanlaytics_accounts WHERE id = ${pendingId}`), 'pending');
   });
 
+  await check('A pending account cannot be validated or opened for editing by anyone', async () => {
+    const pending = one(`SELECT id FROM ${P}smanlaytics_accounts WHERE status = 'pending' ORDER BY id`);
+    const calls = async () => (await stub('op=stats')).api_calls.length;
+    const before = await calls();
+    const token = await csrfOf(other);
+    await other.request.post(`${admin}?option=com_smanlaytics&task=validate.run`, { form: { account_id: pending, [token]: '1' } });
+    assert.equal(await calls(), before, 'the platform was called for a pending account');
+    assert.equal(one(`SELECT status FROM ${P}smanlaytics_accounts WHERE id = ${pending}`), 'pending');
+    await other.goto(`${admin}?option=com_smanlaytics&task=account.edit&id=${pending}`);
+    assert.doesNotMatch(await other.content(), /jform_sync_interval_minutes/);
+  });
+
+  await check('Sync Now ignores IDs that are not accounts', async () => {
+    const jobs = () => one(`SELECT COUNT(*) FROM ${P}smanlaytics_sync_jobs`);
+    const before = jobs();
+    const token = await csrfOf(other);
+    await other.request.post(`${admin}?option=com_smanlaytics&task=accounts.sync`, { form: { 'cid[0]': '999991', 'cid[1]': '999992', [token]: '1' } });
+    assert.equal(jobs(), before);
+  });
+
   await check('The session that signed in can still choose its accounts', async () => {
     await page.goto(selectUrl);
     await page.locator('#pendingList tbody tr', { hasText: 'Stub Page A' }).locator('input[name="cid[]"]').check();
@@ -143,6 +175,68 @@ const check = async (name, fn) => {
     const r = await page.goto(`${admin}?option=com_smanlaytics&view=platform&layout=_:edit&id=${platformId}`);
     assert.doesNotMatch(await page.content(), /jform_client_id/);
     assert.ok(r.status() === 200 || r.status() === 403);
+  });
+
+  await check('A sign-in that offers no account keeps no token', async () => {
+    const connections = () => one(`SELECT COUNT(*) FROM ${P}smanlaytics_connections`);
+    const tokens = () => one(`SELECT COUNT(*) FROM ${P}smanlaytics_tokens`);
+    const before = [connections(), tokens()];
+    await stub('op=no_accounts');
+    sql(`UPDATE ${P}smanlaytics_connections SET status = 'active'`);
+    await connect(other, 'user1');
+    assert.match(await message(other), /no accounts/i);
+    assert.deepEqual([connections(), tokens()], before, 'the existing sign-in of the same user must stay, and nothing new');
+    sql(`DELETE FROM ${P}smanlaytics_accounts`);
+    sql(`DELETE FROM ${P}smanlaytics_connections`);
+    sql(`DELETE FROM ${P}smanlaytics_tokens`);
+    await connect(other, 'user2');
+    assert.match(await message(other), /no accounts/i);
+    assert.deepEqual([connections(), tokens()], ['0', '0'], 'a sign-in without accounts was kept');
+  });
+
+  await check('The client secret does not stay in the session after a failed save', async () => {
+    const platformId = one(`SELECT id FROM ${P}smanlaytics_platforms`);
+    await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
+    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('a', { hasText: 'Configure' }).click()]);
+    await page.fill('#jform_client_id', '');
+    const marker = `SESSION-SECRET-${Date.now()}`; // unique, so sessions of earlier runs cannot match
+    await page.fill('#jform_client_secret', marker);
+    await page.evaluate(() => { document.getElementById('platform-form').noValidate = true; document.getElementById('platform-form').classList.remove('form-validate'); });
+    await Promise.all([page.waitForNavigation(), page.evaluate(() => { const f = document.getElementById('platform-form'); f.task.value = 'platform.apply'; f.submit(); })]);
+    assert.match(await message(page), /error|invalid|required|client id/i, 'the save was expected to fail');
+    // Joomla stores the session as base64 inside the row.
+    const leaked = sql(`SELECT data FROM ${P}session`).some((row) => (row.match(/[A-Za-z0-9+/=]{40,}/g) || [])
+      .some((part) => Buffer.from(part, 'base64').toString('latin1').includes(marker)) || row.includes(marker));
+    assert.equal(leaked, false, 'the client secret is in the session');
+    assert.ok(platformId);
+    await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('platform.cancel'))]);
+  });
+
+  await check('Screens cannot be opened through the display task of another controller', async () => {
+    sql(`UPDATE ${P}assets SET rules = '{"core.manage":{"6":1}}' WHERE name = 'com_smanlaytics'`);
+    const context = await browser.newContext({ ignoreHTTPSErrors: true });
+    const mp = await context.newPage();
+    try {
+      await mp.goto(admin);
+      await mp.fill('#mod-login-username', 'manager1');
+      await mp.fill('#mod-login-password', process.env.MANAGER_PASS);
+      await Promise.all([mp.waitForNavigation(), mp.click('#btn-login-submit')]);
+      assert.equal((await mp.goto(`${admin}?option=com_smanlaytics&view=dashboard`)).status(), 200, 'the Manager cannot open the component');
+      const reportId = one(`SELECT COALESCE(MAX(id), 1) FROM ${P}smanlaytics_reports`);
+      for (const url of [
+        'task=accounts.display&view=logs', 'task=export.display&view=logs', 'controller=export&view=logs', 'task=oauth.display&view=diagnostics',
+        'task=platform.display&view=validate', 'view=logs', 'view=diagnostics', 'view=validate',
+        `task=accounts.display&view=report&layout=edit&id=${reportId}`, `view=report&layout=_:edit:x&id=${reportId}`,
+      ]) {
+        const r = await mp.goto(`${admin}?option=com_smanlaytics&${url}`);
+        const html = await mp.content();
+        assert.ok(r.status() === 403 || !/id="logsList"|id="diagnosticsList"|name="account_id"|jform_title/.test(html), `${url} was shown (HTTP ${r.status()})`);
+        assert.notEqual(r.status(), 500, `${url} failed with HTTP 500`);
+      }
+    } finally {
+      await context.close();
+      sql(`UPDATE ${P}assets SET rules = '{}' WHERE name = 'com_smanlaytics'`);
+    }
   });
 
   await check('Helper methods of the export controller are not routable tasks', async () => {

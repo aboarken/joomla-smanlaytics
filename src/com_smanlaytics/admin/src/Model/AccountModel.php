@@ -13,6 +13,8 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Model;
 use Joomla\CMS\Application\CMSWebApplicationInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\AdminModel;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountService;
+use Joomla\CMS\Language\Text;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -25,6 +27,24 @@ use Joomla\CMS\MVC\Model\AdminModel;
  */
 class AccountModel extends AdminModel
 {
+    /**
+     * An account that was offered after a sign-in but not chosen yet cannot be opened.
+     *
+     * @param   integer|null  $pk
+     *
+     * @return  \stdClass|false
+     */
+    public function getItem($pk = null)
+    {
+        $item = parent::getItem($pk);
+
+        if (\is_object($item) && ($item->status ?? '') === AccountService::STATUS_PENDING) {
+            throw new \RuntimeException(Text::_('COM_SMANLAYTICS_ERROR_ACCOUNT_PENDING'), 404);
+        }
+
+        return $item;
+    }
+
     /**
      * @var string
      */

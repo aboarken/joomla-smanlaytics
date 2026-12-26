@@ -30,6 +30,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 class ValidateController extends BaseController
 {
     use ComponentTrait;
+    use NoDisplayTrait;
 
     public const STATE_KEY = 'com_smanlaytics.validate.report';
 
@@ -44,7 +45,9 @@ class ValidateController extends BaseController
         }
 
         $accountId = $this->input->post->getInt('account_id', 0);
-        $steps     = $accountId > 0 ? $this->smanlaytics()->getAccountValidator()->run($accountId) : [];
+        $steps     = $accountId > 0 && $this->smanlaytics()->getAccountService()->isConfirmed($accountId)
+            ? $this->smanlaytics()->getAccountValidator()->run($accountId)
+            : [];
 
         $this->smanlaytics()->getActivityLogger()->info('Account validation run.', ['steps' => \count($steps)], $accountId);
 

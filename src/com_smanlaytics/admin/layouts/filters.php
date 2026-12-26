@@ -109,6 +109,8 @@ asort($providers);
             HTMLHelper::_('date', $filter->endDate(), Text::_('DATE_FORMAT_LC4'), false),
             $filter->days()
         ); ?>
-        <?php echo Text::_($filter->includePaid ? 'COM_SMANLAYTICS_FILTER_PAID_INCLUDED' : 'COM_SMANLAYTICS_FILTER_ORGANIC_ONLY'); ?>
+        <?php // On the Organic and Paid screen the two are shown side by side; elsewhere ticking the box adds them up. ?>
+        <?php $paidNote = empty($displayData['paidFixed']) ? 'COM_SMANLAYTICS_FILTER_PAID_ADDED' : 'COM_SMANLAYTICS_FILTER_PAID_INCLUDED'; ?>
+        <?php echo Text::_($filter->includePaid ? $paidNote : 'COM_SMANLAYTICS_FILTER_ORGANIC_ONLY'); ?>
     </p>
 </form>

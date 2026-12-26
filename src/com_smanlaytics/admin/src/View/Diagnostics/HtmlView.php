@@ -10,6 +10,7 @@
 
 namespace Smanlaytics\Component\Smanlaytics\Administrator\View\Diagnostics;
 
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ViewGuard;
 use Joomla\CMS\Toolbar\Toolbar;
 use Smanlaytics\Component\Smanlaytics\Administrator\View\AbstractHtmlView;
 
@@ -31,6 +32,8 @@ class HtmlView extends AbstractHtmlView
 
     public function display($tpl = null): void
     {
+        ViewGuard::require($this->getCurrentUser(), 'smanlaytics.logs.view');
+
         /** @var \Smanlaytics\Component\Smanlaytics\Administrator\Model\DiagnosticsModel $model */
         $model        = $this->getModel();
         $this->checks = $model->getChecks();

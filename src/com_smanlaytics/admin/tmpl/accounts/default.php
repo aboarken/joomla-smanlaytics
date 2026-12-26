@@ -99,6 +99,7 @@ $statusClass = [
                                             <?php endif; ?>
                                         </th>
                                         <td>
+                                            <?php echo PlatformCatalog::icon($item->provider); ?>
                                             <?php echo $this->escape(PlatformCatalog::label($item->provider)); ?>
                                         </td>
                                         <td>

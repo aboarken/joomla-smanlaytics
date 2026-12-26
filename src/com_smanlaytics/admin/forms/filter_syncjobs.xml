@@ -22,20 +22,6 @@
 			<option value="failed">COM_SMANLAYTICS_STATUS_FAILED</option>
 			<option value="partial">COM_SMANLAYTICS_STATUS_PARTIAL</option>
 		</field>
-		<field
-			name="job_type"
-			type="list"
-			label="COM_SMANLAYTICS_HEADING_JOB_TYPE"
-			class="js-select-submit-on-change"
-			validate="options"
-			>
-			<option value="">COM_SMANLAYTICS_FILTER_SELECT_JOB_TYPE</option>
-			<option value="account_metrics">COM_SMANLAYTICS_JOB_TYPE_ACCOUNT_METRICS</option>
-			<option value="posts">COM_SMANLAYTICS_JOB_TYPE_POSTS</option>
-			<option value="post_metrics">COM_SMANLAYTICS_JOB_TYPE_POST_METRICS</option>
-			<option value="audience">COM_SMANLAYTICS_JOB_TYPE_AUDIENCE</option>
-			<option value="token_refresh">COM_SMANLAYTICS_JOB_TYPE_TOKEN_REFRESH</option>
-		</field>
 	</fields>
 	<fields name="list">
 		<field

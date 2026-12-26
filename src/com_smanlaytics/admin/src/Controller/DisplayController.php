@@ -60,7 +60,7 @@ class DisplayController extends BaseController
         // Edit forms may only be opened through their controller's edit task (as in core components).
         // Normalise as the view does ("_:edit" renders edit.php), so the check cannot be sidestepped.
         $layout = (string) $this->input->get('layout', 'default', 'string');
-        $layout = strtolower(str_contains($layout, ':') ? substr($layout, strrpos($layout, ':') + 1) : $layout);
+        $layout = strtolower(str_contains($layout, ':') ? (explode(':', $layout)[1] ?? '') : $layout);
         $id     = $this->input->getInt('id', 0);
 
         $editForm = \in_array($view, ['account', 'platform', 'report'], true) && $layout === 'edit';

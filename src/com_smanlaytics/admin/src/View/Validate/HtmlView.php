@@ -10,6 +10,7 @@
 
 namespace Smanlaytics\Component\Smanlaytics\Administrator\View\Validate;
 
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ViewGuard;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
@@ -45,6 +46,8 @@ class HtmlView extends AbstractHtmlView
 
     public function display($tpl = null): void
     {
+        ViewGuard::require($this->getCurrentUser(), 'smanlaytics.logs.view');
+
         $app = Factory::getApplication();
         $db  = Factory::getContainer()->get(DatabaseInterface::class);
 

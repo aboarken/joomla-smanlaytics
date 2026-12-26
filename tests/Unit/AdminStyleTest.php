@@ -24,7 +24,7 @@ final class AdminStyleTest extends TestCase
      */
     public static function files(): iterable
     {
-        foreach (['tmpl', 'layouts', 'src/View'] as $folder) {
+        foreach (['tmpl', 'layouts', 'src/View', 'src/Helper'] as $folder) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ADMIN . '/' . $folder, \FilesystemIterator::SKIP_DOTS)) as $file) {
                 if ($file->getExtension() === 'php') {
                     yield substr($file->getPathname(), \strlen(self::ADMIN) + 1) => [$file->getPathname()];
@@ -39,6 +39,12 @@ final class AdminStyleTest extends TestCase
         $css  = (string) file_get_contents(getenv('JOOMLA_ROOT') . '/media/system/css/joomla-fontawesome.css');
         $code = (string) file_get_contents($file);
         preg_match_all('/\bicon-[a-z][a-z-]*[a-z]\b/', $code, $used);
+        preg_match_all("/'(fa-(?!brands|fw)[a-z][a-z-]*[a-z])'/", $code, $brands);
+
+        foreach (array_unique($brands[1]) as $brand) {
+            self::assertMatchesRegularExpression('/\\.' . $brand . '\\b/', $css, $brand . ' is not an icon Joomla ships');
+        }
+
         preg_match_all("/function getTitleIcon\(\): string\s*\{\s*return '([a-z-]+)'/", $code, $titles);
 
         foreach (array_unique([...$used[0], ...array_map(static fn (string $name): string => 'icon-' . $name, $titles[1])]) as $icon) {
