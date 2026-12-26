@@ -132,12 +132,16 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
             new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_3', [
                 'Meta App Dashboard' => 'https://developers.facebook.com/apps/',
                 'Threads use case (Meta guide)' => 'https://developers.facebook.com/docs/development/create-an-app/threads-use-case',
-            ]),
+            ], permissions: [
+                'threads_basic' => 'PLG_SMANLAYTICS_THREADS_PERMISSION_1',
+                'threads_manage_insights' => 'PLG_SMANLAYTICS_THREADS_PERMISSION_2',
+            ], note: 'PLG_SMANLAYTICS_THREADS_PERMISSIONS_NOTE'),
             new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_4'),
             new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_5', [
                 'Threads testers (Meta guide)' => 'https://developers.facebook.com/docs/threads/get-started',
             ]),
             new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_6'),
+            new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

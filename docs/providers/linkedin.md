@@ -9,15 +9,32 @@ Facts were checked on learn.microsoft.com on 2026-12-17. Sources are listed [at 
 
 The same steps are shown in Joomla under **Platform Integrations → LinkedIn Pages → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
-1. You need the administrator role on the LinkedIn Page. LinkedIn gives this access only to registered organisations, for commercial use, and checks your business email address, website and privacy policy.<br>[Before you apply (LinkedIn guide)](https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review)
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
+1. You need the administrator role on the LinkedIn Page; other Page roles are not enough. LinkedIn gives this access only to registered organisations, for commercial use, and checks your business email address, website and privacy policy.<br>[Before you apply (LinkedIn guide)](https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review)
 2. Create a new app for your organisation’s LinkedIn Page. Then have a super admin of that Page verify the app.<br>[Create a LinkedIn app](https://www.linkedin.com/developers/apps/new) · [Verify the app (LinkedIn help)](https://www.linkedin.com/help/linkedin/answer/a548360)
-3. Open the app’s Products tab and request the Community Management API. Do not add any other product: LinkedIn allows this one only on an app of its own. Fill in the access form and wait for LinkedIn’s approval. The Development tier is enough to start.<br>[LinkedIn Developer Portal](https://www.linkedin.com/developers/apps)
+3. Open the app’s Products tab and request the Community Management API. Do not add any other product: LinkedIn allows this one only on an app of its own. Fill in the access form and wait for LinkedIn’s approval. The Development tier is enough to start. You do not choose single permissions: the product contains many, and the extension asks only for these three:<br>[LinkedIn Developer Portal](https://www.linkedin.com/developers/apps)
+
+   | Permission | What it is for |
+   |---|---|
+   | `r_basicprofile` | Recognises your LinkedIn account when you connect it again. |
+   | `rw_organization_admin` | Finds the Pages you administer and reads their followers, impressions and engagement. |
+   | `r_organization_social` | Reads the list of the Page’s posts. |
+
+   LinkedIn describes rw_organization_admin as managing Pages. The Community Management API has no view-only version of it, and LinkedIn requires it for the statistics. The extension only reads. If the access form asks for your use case, describe viewing the statistics of your own Page. To check after the approval, open the app’s Auth tab: it lists the permissions the app may use, and all three must be there.
+
 4. Open the app’s Auth tab and add the OAuth Redirect URI from this page to the redirect URLs. Copy the Client ID and the Client Secret from the same tab.<br>[LinkedIn Developer Portal](https://www.linkedin.com/developers/apps) · [Redirect URLs (LinkedIn guide)](https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow)
 5. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-6. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-7. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/linkedin-live.md)).
+6. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+7. At the sign-in, use the LinkedIn account that has the administrator role on the Page. LinkedIn shows all permissions together: approve them with Allow. You cannot choose single ones.
+8. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/linkedin-live.md)).
 
-Permissions requested: `r_basicprofile`, `rw_organization_admin`, `r_organization_social`
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## Requirements

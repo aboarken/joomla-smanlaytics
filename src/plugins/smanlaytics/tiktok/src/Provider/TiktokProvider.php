@@ -129,8 +129,14 @@ final class TiktokProvider extends AbstractOAuth2Provider implements AnalyticsPr
             ]),
             new SetupStep('PLG_SMANLAYTICS_TIKTOK_SETUP_5', [
                 'Scopes (TikTok guide)' => 'https://developers.tiktok.com/doc/tiktok-api-scopes',
-            ]),
+            ], permissions: [
+                'user.info.basic' => 'PLG_SMANLAYTICS_TIKTOK_PERMISSION_1',
+                'user.info.profile' => 'PLG_SMANLAYTICS_TIKTOK_PERMISSION_2',
+                'user.info.stats' => 'PLG_SMANLAYTICS_TIKTOK_PERMISSION_3',
+                'video.list' => 'PLG_SMANLAYTICS_TIKTOK_PERMISSION_4',
+            ], note: 'PLG_SMANLAYTICS_TIKTOK_PERMISSIONS_NOTE'),
             new SetupStep('PLG_SMANLAYTICS_TIKTOK_SETUP_6'),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOK_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

@@ -587,3 +587,13 @@ Two setup problems were found while writing the steps, and fixed:
 | Unit tests (257), PHPCS, PHPStan against Joomla 5 and 6 | Pass |
 
 Not repeated for this version: MariaDB, PHP 8.4 and PHP 8.5. **Real accounts: not tested**, so no app has been created at a platform by following the steps.
+
+## 1.1.3 – permissions named and explained (2026-12-26)
+
+Only the setup instructions changed; the requested permissions and the calls to the platforms are the same as in 1.1.2.
+
+- **Unit tests:** 272 pass. A new one compares, for every platform, the explained permissions with the ones requested at sign-in. (TikTok Ads has no permissions at sign-in: they are chosen in the app.)
+- **PHPCS, and PHPStan for Joomla 5 and 6:** clean.
+- **Browser suites:** all 8 on Joomla 6.2 with MySQL and PostgreSQL, and on Joomla 5.4 with PHP 8.1. `provider-connect` now also checks that every Configure screen shows the permission table.
+- **Wording:** permission names and purposes come from the platforms' official permission pages. Pages behind a developer login could not be seen.
+- **Not repeated:** MariaDB, PHP 8.4 and 8.5. **Never tested:** real accounts.

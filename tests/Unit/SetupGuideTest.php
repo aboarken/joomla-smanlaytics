@@ -54,7 +54,37 @@ final class SetupGuideTest extends TestCase
 
         self::assertGreaterThan(0, $links);
         self::assertStringContainsString('OAuth Redirect URI', $all);
-        self::assertCount(\count($provider->getSetupSteps()), preg_grep('/_SETUP_\d+$/', array_keys($strings)) ?: []);
+        self::assertCount(\count($provider->getSetupSteps()), preg_grep('/_SETUP_(\d+|SIGN_IN)$/', array_keys($strings)) ?: []);
+    }
+
+    /**
+     * The permissions explained to the administrator are exactly the ones requested at sign-in.
+     */
+    #[DataProvider('providers')]
+    public function testEveryRequestedPermissionIsExplained(string $key, ProviderInterface $provider): void
+    {
+        self::assertInstanceOf(SetupGuideInterface::class, $provider);
+
+        $strings   = SetupDocs::strings($key);
+        $explained = [];
+
+        foreach ($provider->getSetupSteps() as $step) {
+            foreach ($step->permissions as $permission => $why) {
+                self::assertNotSame('', trim($strings[$why] ?? ''), $why);
+                $explained[] = $permission;
+            }
+
+            if ($step->permissions) {
+                self::assertNotSame('', trim($strings[$step->note] ?? ''), $step->text);
+            }
+        }
+
+        self::assertNotEmpty($explained);
+
+        // TikTok for Business has no scopes at sign-in: they are chosen in the app.
+        if ($key !== 'tiktokads') {
+            self::assertEqualsCanonicalizing($provider->getCapabilities()->scopes, $explained);
+        }
     }
 
     #[DataProvider('providers')]

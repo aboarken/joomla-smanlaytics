@@ -117,12 +117,17 @@ final class LinkedinadsProvider extends AbstractOAuth2Provider implements Analyt
             new SetupStep('PLG_SMANLAYTICS_LINKEDINADS_SETUP_3', [
                 'LinkedIn Developer Portal' => 'https://www.linkedin.com/developers/apps',
                 'Quick start (LinkedIn guide)' => 'https://learn.microsoft.com/en-us/linkedin/marketing/quick-start',
-            ]),
+            ], permissions: [
+                'r_basicprofile' => 'PLG_SMANLAYTICS_LINKEDINADS_PERMISSION_1',
+                'r_ads' => 'PLG_SMANLAYTICS_LINKEDINADS_PERMISSION_2',
+                'r_ads_reporting' => 'PLG_SMANLAYTICS_LINKEDINADS_PERMISSION_3',
+            ], note: 'PLG_SMANLAYTICS_LINKEDINADS_PERMISSIONS_NOTE'),
             new SetupStep('PLG_SMANLAYTICS_LINKEDINADS_SETUP_4'),
             new SetupStep('PLG_SMANLAYTICS_LINKEDINADS_SETUP_5', [
                 'LinkedIn Developer Portal' => 'https://www.linkedin.com/developers/apps',
                 'Redirect URLs (LinkedIn guide)' => 'https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow',
             ]),
+            new SetupStep('PLG_SMANLAYTICS_LINKEDINADS_SETUP_SIGN_IN', atSignIn: true),
         ];
     }
 

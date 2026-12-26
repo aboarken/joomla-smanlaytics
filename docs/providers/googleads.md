@@ -9,18 +9,34 @@ It collects **paid** figures only, from ads shown on **YouTube** (the `YOUTUBE` 
 
 The same steps are shown in Joomla under **Platform Integrations → YouTube (Google Ads) → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
 1. Sign in to the Google Cloud Console and create a separate project for ads. Do not use the project of the YouTube integration: disconnecting one would also end the access of the other.<br>[Google Cloud Console](https://console.cloud.google.com/)
 2. In the API Library, enable the Google Ads API for this project.<br>[Google Ads API](https://console.cloud.google.com/apis/library/googleads.googleapis.com)
 3. Apply for Explorer access on the Google Ads API Overview page of the project. Without it, the project can read only test accounts.<br>[Access levels (Google guide)](https://developers.google.com/google-ads/api/docs/api-policy/access-levels)
 4. Open Google Auth Platform and choose Get started. Enter an app name and your email address, and choose External as the audience.<br>[Google Auth Platform](https://console.cloud.google.com/auth/branding) · [Consent screen (Google guide)](https://developers.google.com/workspace/guides/configure-oauth-consent)
 5. Open Audience and add the Google account that can open the Google Ads account under Test users. While the app is in Testing, Google ends the access after 7 days and you must reauthorise the account in Joomla.<br>[Audience](https://console.cloud.google.com/auth/audience)
-6. Open Data Access, choose Add or remove scopes and add every permission that is listed on this page under Permissions requested.<br>[Data Access](https://console.cloud.google.com/auth/scopes)
+6. Open Data Access and choose Add or remove scopes. Search the list for these two permissions, tick them and save:<br>[Data Access](https://console.cloud.google.com/auth/scopes)
+
+   | Permission | What it is for |
+   |---|---|
+   | `openid` | Recognises your Google account when you connect it again. |
+   | `https://www.googleapis.com/auth/adwords` | Reads the figures of your ads on YouTube: cost, impressions, clicks, views and conversions. |
+
+   Leave out all others. Google describes adwords as “See, edit, create, and delete your Google Ads accounts and data”, because it offers no view-only permission for ads. The extension only reads. To be safe, you can connect a Google account that has read-only access to the Google Ads account. To check, open Data Access again: every permission from the table must be listed. Google may mark some as sensitive; that is fine while the app is in Testing.
+
 7. Open Clients, choose Create client and the type Web application. Paste the OAuth Redirect URI from this page under Authorized redirect URIs. Copy the client ID and the client secret straight away: Google shows the secret only once.<br>[Clients](https://console.cloud.google.com/auth/clients) · [Manage OAuth clients (Google guide)](https://support.google.com/cloud/answer/15549257)
 8. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-9. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-10. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/googleads-live.md)).
+9. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+10. At the sign-in, choose the Google account that can open the Google Ads account. Google warns that it has not verified the app, because the app is your own and in Testing: choose Continue. Then tick every permission in the list and continue. If you miss one, choose Reauthorise for the account in Joomla and tick all of them.
+11. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/googleads-live.md)).
 
-Permissions requested: `openid`, `https://www.googleapis.com/auth/adwords`
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## Requirements

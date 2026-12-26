@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Smanlaytics\Tests;
 
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 
@@ -58,7 +59,6 @@ final class SetupDocs
     {
         $strings = self::strings($key);
         $steps   = $provider instanceof SetupGuideInterface ? $provider->getSetupSteps() : [];
-        $scopes  = $provider->getCapabilities()->scopes;
         $lines   = [
             self::START,
             '## Set it up, step by step',
@@ -66,7 +66,12 @@ final class SetupDocs
             'The same steps are shown in Joomla under **Platform Integrations → ' . $provider->getName() . ' → Configure**. '
             . '"This page" means that screen; it also shows the redirect URI to copy.',
             '',
+            '**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.',
+            '',
         ];
+
+        $signIn = array_filter($steps, static fn (SetupStep $step): bool => $step->atSignIn);
+        $steps  = array_values(array_filter($steps, static fn (SetupStep $step): bool => !$step->atSignIn));
 
         foreach ($steps as $i => $step) {
             $links = [];
@@ -76,16 +81,37 @@ final class SetupDocs
             }
 
             $lines[] = ($i + 1) . '. ' . $strings[$step->text] . ($links ? '<br>' . implode(' · ', $links) : '');
+
+            if ($step->permissions) {
+                array_push($lines, '', '   | Permission | What it is for |', '   |---|---|');
+
+                foreach ($step->permissions as $permission => $why) {
+                    $lines[] = '   | `' . $permission . '` | ' . $strings[$why] . ' |';
+                }
+
+                $lines[] = '';
+            }
+
+            if ($step->note !== '') {
+                array_push($lines, '   ' . $strings[$step->note], '');
+            }
         }
 
         $next    = \count($steps) + 1;
         $lines[] = $next++ . '. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.';
-        $lines[] = $next++ . '. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.';
-        $lines[] = $next . '. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/' . $key . '-live.md)).';
+        $lines[] = $next++ . '. Open **Social Accounts → Connect Account**, choose the platform and sign in.';
 
-        if ($scopes) {
-            $lines[] = '';
-            $lines[] = 'Permissions requested: `' . implode('`, `', $scopes) . '`';
+        foreach ($signIn as $step) {
+            $lines[] = $next++ . '. ' . $strings[$step->text];
+        }
+
+        $lines[] = $next . '. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/' . $key . '-live.md)).';
+
+        $core = parse_ini_file(\dirname(__DIR__) . '/src/com_smanlaytics/admin/language/en-GB/com_smanlaytics.ini', false, INI_SCANNER_RAW) ?: [];
+        array_push($lines, '', '**' . $core['COM_SMANLAYTICS_SETUP_HELP_TITLE'] . '**', '');
+
+        foreach (['REDIRECT', 'PERMISSION', 'ACCOUNT', 'ACCESS'] as $help) {
+            $lines[] = '- ' . $core['COM_SMANLAYTICS_SETUP_HELP_' . $help];
         }
 
         $lines[]  = self::END;

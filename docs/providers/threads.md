@@ -9,17 +9,33 @@ Facts were checked on developers.facebook.com/docs/threads on 2026-12-17. Source
 
 The same steps are shown in Joomla under **Platform Integrations → Threads → Configure**. "This page" means that screen; it also shows the redirect URI to copy.
 
+**The extension only views statistics.** Choose only the permissions named in the steps and leave out all others.
+
 1. You need a Threads profile and a free Meta developer account.<br>[Register as a Meta developer](https://developers.facebook.com/docs/development/register)
 2. Sign in to Meta for Developers and create an app. Enter a name and your email address, and choose the use case “Access the Threads API”.<br>[Create a Meta app](https://developers.facebook.com/apps/creation/) · [Create an app (Meta guide)](https://developers.facebook.com/docs/development/create-an-app)
-3. In the app dashboard, open Use cases, customize the Threads use case and add the permission threads_manage_insights. The permission threads_basic is already included.<br>[Meta App Dashboard](https://developers.facebook.com/apps/) · [Threads use case (Meta guide)](https://developers.facebook.com/docs/development/create-an-app/threads-use-case)
+3. In the left-side menu of the app dashboard, open Use cases (or the pencil icon). Customize the use case “Access the Threads API”. You then see its list of permissions. Choose Add to the right of each of these, unless it is already added:<br>[Meta App Dashboard](https://developers.facebook.com/apps/) · [Threads use case (Meta guide)](https://developers.facebook.com/docs/development/create-an-app/threads-use-case)
+
+   | Permission | What it is for |
+   |---|---|
+   | `threads_basic` | Reads the profile and the list of posts. Always included. |
+   | `threads_manage_insights` | Reads the statistics of the profile and its posts. The name says “manage”, but it is Threads’ permission for viewing statistics. |
+
+   Leave out all others, such as threads_content_publish, threads_delete, threads_manage_replies and threads_manage_mentions. To check, open the use case again: every permission from the table must be shown as added.
+
 4. In the settings of the use case, add the OAuth Redirect URI from this page to the valid OAuth redirect URIs. Meta also asks for a deauthorize callback URL and a data deletion URL. The extension does not process those calls, so enter a page of your own website, for example your privacy policy.
 5. Under App roles, choose Add People and add your Threads profile as a Threads Tester. Then accept the invitation in your Threads account.<br>[Threads testers (Meta guide)](https://developers.facebook.com/docs/threads/get-started)
 6. In the settings of the use case, copy the Threads app ID (the Client ID on this page) and the Threads app secret (the Client Secret). They differ from the App ID and secret of the Meta app itself.
 7. On the Configure screen, enter the client ID and the client secret, set **Enabled** to **Yes** and save.
-8. Open **Social Accounts → Connect Account**, choose the platform, sign in and approve the access. Then choose the accounts.
-9. Run **Logs and Diagnostics → Validate Integration** ([guide](../validation/threads-live.md)).
+8. Open **Social Accounts → Connect Account**, choose the platform and sign in.
+9. At the sign-in, use the Threads profile that you added as a Threads Tester, and approve both permissions. One sign-in connects one profile. For another profile, add it as a tester and connect again.
+10. In Joomla, choose the accounts to analyse and save them. Then run **Logs and Diagnostics → Validate Integration** ([guide](../validation/threads-live.md)).
 
-Permissions requested: `threads_basic`, `threads_manage_insights`
+**If something does not work**
+
+- The platform reports a wrong redirect address: copy the OAuth Redirect URI from this page into the app again. It must match exactly, including https.
+- Joomla or the platform reports a missing permission: add the permission from the table to the app, then choose Reauthorise for the account under Social Accounts and approve all permissions.
+- Your page, channel or ad account is not offered: check that you signed in with the right account and that it has the role named in the steps.
+- The platform refuses the sign-in: the app may still be waiting for approval, or your account is not yet added as a test user.
 <!-- setup:end -->
 
 ## Requirements

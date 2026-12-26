@@ -42,7 +42,7 @@ $capabilities = $this->provider?->getCapabilities();
                         <textarea class="form-control text-break" readonly rows="3" aria-label="<?php echo Text::_('COM_SMANLAYTICS_REDIRECT_URI'); ?>" id="smanlaytics-redirect-uri"><?php echo $this->escape($this->redirectUri); ?></textarea>
                     </div>
                 </div>
-                <?php if ($capabilities && $capabilities->scopes) : ?>
+                <?php if ($capabilities && $capabilities->scopes && !$this->setupSteps) : ?>
                     <div class="card mb-3">
                         <div class="card-body">
                             <h3 class="h6"><?php echo Text::_('COM_SMANLAYTICS_CONNECT_SCOPES'); ?></h3>
@@ -65,10 +65,35 @@ $capabilities = $this->provider?->getCapabilities();
                 <div class="card-body">
                     <h3 class="h5" id="smanlaytics-setup-title"><?php echo Text::_('COM_SMANLAYTICS_SETUP_TITLE'); ?></h3>
                     <p class="text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_SETUP_INTRO'); ?></p>
+                    <div class="alert alert-info"><?php echo Text::_('COM_SMANLAYTICS_SETUP_READ_ONLY'); ?></div>
                     <ol class="mb-0">
                         <?php foreach ($this->setupSteps as $step) : ?>
+                            <?php if ($step->atSignIn) : ?>
+                                <?php continue; ?>
+                            <?php endif; ?>
                             <li class="mb-3">
                                 <?php echo $this->escape(Text::_($step->text)); ?>
+                                <?php if ($step->permissions) : ?>
+                                    <table class="table table-sm small my-2 smanlaytics-permissions">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_SETUP_PERMISSION'); ?></th>
+                                                <th scope="col"><?php echo Text::_('COM_SMANLAYTICS_SETUP_PERMISSION_WHY'); ?></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($step->permissions as $permission => $why) : ?>
+                                                <tr>
+                                                    <th scope="row"><code class="text-break"><?php echo $this->escape($permission); ?></code></th>
+                                                    <td><?php echo $this->escape(Text::_($why)); ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                <?php endif; ?>
+                                <?php if ($step->note !== '') : ?>
+                                    <p class="mb-2"><?php echo $this->escape(Text::_($step->note)); ?></p>
+                                <?php endif; ?>
                                 <?php if ($step->links) : ?>
                                     <ul class="list-inline small mb-0">
                                         <?php foreach ($step->links as $label => $url) : ?>
@@ -85,11 +110,23 @@ $capabilities = $this->provider?->getCapabilities();
                             <?php echo Text::_('COM_SMANLAYTICS_SETUP_CONNECT'); ?>
                             <div class="small"><a href="<?php echo Route::_('index.php?option=com_smanlaytics&view=connect'); ?>"><?php echo Text::_('COM_SMANLAYTICS_SETUP_CONNECT_LINK'); ?></a></div>
                         </li>
+                        <?php foreach ($this->setupSteps as $step) : ?>
+                            <?php if ($step->atSignIn) : ?>
+                                <li class="mb-3"><?php echo $this->escape(Text::_($step->text)); ?></li>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
                         <li>
                             <?php echo Text::_('COM_SMANLAYTICS_SETUP_VALIDATE'); ?>
                             <div class="small"><a href="<?php echo Route::_('index.php?option=com_smanlaytics&view=validate'); ?>"><?php echo Text::_('COM_SMANLAYTICS_SETUP_VALIDATE_LINK'); ?></a></div>
                         </li>
                     </ol>
+                    <h4 class="h6 mt-4"><?php echo Text::_('COM_SMANLAYTICS_SETUP_HELP_TITLE'); ?></h4>
+                    <ul class="mb-0">
+                        <li><?php echo Text::_('COM_SMANLAYTICS_SETUP_HELP_REDIRECT'); ?></li>
+                        <li><?php echo Text::_('COM_SMANLAYTICS_SETUP_HELP_PERMISSION'); ?></li>
+                        <li><?php echo Text::_('COM_SMANLAYTICS_SETUP_HELP_ACCOUNT'); ?></li>
+                        <li><?php echo Text::_('COM_SMANLAYTICS_SETUP_HELP_ACCESS'); ?></li>
+                    </ul>
                 </div>
             </section>
         <?php endif; ?>
