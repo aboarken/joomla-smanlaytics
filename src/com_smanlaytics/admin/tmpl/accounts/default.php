@@ -88,6 +88,10 @@ $statusClass = [
                                         </td>
                                         <th scope="row">
                                             <div>
+                                                <?php if ($item->checked_out) : ?>
+                                                    <?php $canCheckin = $user->authorise('core.manage', 'com_checkin') || (int) $item->checked_out === (int) $user->id; ?>
+                                                    <?php echo HTMLHelper::_('jgrid.checkedout', $i, $item->editor, $item->checked_out_time, 'accounts.', $canCheckin); ?>
+                                                <?php endif; ?>
                                                 <?php if ($canEdit) : ?>
                                                     <a href="<?php echo Route::_('index.php?option=com_smanlaytics&task=account.edit&id=' . (int) $item->id); ?>"><?php echo $this->escape($item->name); ?></a>
                                                 <?php else : ?>

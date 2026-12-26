@@ -165,7 +165,11 @@ final class AccountService
 
             foreach ($discovered as $descriptor) {
                 $isNew = $this->upsertAccount($provider->getKey(), $connectionId, $descriptor, $userId, $oldConnections);
-                $isNew ? $pendingCount++ : $updated++;
+
+                // null: the account stays with another working authorization and is not touched.
+                if ($isNew !== null) {
+                    $isNew ? $pendingCount++ : $updated++;
+                }
             }
 
             $this->db->transactionCommit();
@@ -617,7 +621,7 @@ final class AccountService
      *
      * @return  bool  True if a new (pending) account was created, false if an existing one was updated.
      */
-    private function upsertAccount(string $provider, int $connectionId, AccountDescriptor $descriptor, int $userId, array &$oldConnections): bool
+    private function upsertAccount(string $provider, int $connectionId, AccountDescriptor $descriptor, int $userId, array &$oldConnections): ?bool
     {
         $now   = Factory::getDate()->toSql();
         $extId = $descriptor->externalId;
@@ -647,7 +651,7 @@ final class AccountService
         // possibly revoke) another administrator's authorization. A broken one (reauthorisation required)
         // is replaced, so an account can be recovered with a different login.
         if ($existing && (int) $existing->connection_id !== $connectionId && !$this->connectionIsBroken((int) $existing->connection_id)) {
-            return false;
+            return null;
         }
 
         if ($descriptor->params || $existing) {

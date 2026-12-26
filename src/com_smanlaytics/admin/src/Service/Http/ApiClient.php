@@ -173,6 +173,7 @@ final class ApiClient
         $category = match (true) {
             $status === 401                                          => ApiException::AUTH,
             \in_array($code, ['invalid_grant', 'invalid_token'], true) => ApiException::AUTH,
+            $status === 403 && $this->isGoogleQuotaError($body)       => ApiException::QUOTA,
             $status === 403                                          => ApiException::PERMISSION,
             $status === 429                                          => ApiException::QUOTA,
             $status >= 500 || $status === 408                        => ApiException::TEMPORARY,
@@ -183,6 +184,22 @@ final class ApiClient
         $message    = 'HTTP ' . $status . ($code !== '' ? ' (' . $code . ')' : '') . ($description !== '' ? ': ' . $description : '');
 
         return new ApiException($this->sanitizer->sanitizeText($message, 500), $category, $status, $code, $retryAfter);
+    }
+
+    /**
+     * Google's APIs report an exhausted quota and a rate limit with HTTP 403, not 429, and name the
+     * reason in the body (https://developers.google.com/youtube/v3/docs/errors, checked 2026-12-26).
+     * The reason is looked for as a quoted value anywhere in the body, whatever its exact position.
+     */
+    private function isGoogleQuotaError(string $body): bool
+    {
+        foreach (['quotaExceeded', 'rateLimitExceeded', 'userRequestsExceedRateLimit'] as $reason) {
+            if (str_contains($body, '"' . $reason . '"')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

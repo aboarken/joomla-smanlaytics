@@ -665,3 +665,19 @@ Each new test in `tests/e2e/connect-security.cjs` fails on 1.1.6 and passes on 1
 **Checks:** 378 unit tests (Joomla 5 and 6 source), PHPCS, PHPStan for Joomla 5 and 6: clean. `tests/e2e/theme.cjs`: 65 of 65 on Joomla 6.2 (MySQL) and Joomla 5.4 (PHP 8.2, MariaDB 11.4), light and dark. Browser suites: all 8 on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4 (PHP 8.1).
 
 **Not repeated:** the browser suites on MariaDB, PHP 8.4 and 8.5. **Not tested:** figures of a real account; the setup steps were not followed with real platform accounts.
+
+## 1.1.8 – open findings of the audit (2026-12-26)
+
+- **Fixed and tested in the browser** (`tests/e2e/sync-flow.cjs`, 29 checks): older posts read over several runs, the account time zone on a UTC platform, one job per account, case-insensitive search with a literal `%`, and check-in from the list. These new checks were not run against 1.1.7, so that they fail there is not shown.
+- **Fixed, unit test only:** Google's quota errors (HTTP 403 with `quotaExceeded` or `rateLimitExceeded`, as listed on developers.google.com/youtube/v3/docs/errors). The position of the reason in the response body is not documented there, so it is looked for anywhere in the body. Not seen from the live API.
+- **Fixed, no test of its own:** the "last day read" for quiet accounts, the period of *Top posts*, the start of the follower lines, the count of updated accounts, the Logs filter, the sort options, the Diagnostics warning.
+- **Checks:** 380 unit tests, PHPCS, PHPStan for Joomla 5 and 6: clean. Browser suites: all 8 on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4 (PHP 8.1).
+
+**Still open, on purpose:**
+- Database columns that are no longer used stay. Removing them changes the schema of every installed site for no visible gain.
+- PKCE for Google: Google's guide for web server applications does not mention it, so it is not sent.
+- Tokens are not revoked at the platforms when the extension is uninstalled, and stored tokens have no key rotation.
+- Without JavaScript, changing the dates while a preset period is selected has no effect.
+- Posts and campaigns without a date sort first on PostgreSQL and last on MySQL.
+
+**Not repeated:** the browser suites on MariaDB, PHP 8.4 and 8.5, and the look test. **Not tested:** figures of a real account.

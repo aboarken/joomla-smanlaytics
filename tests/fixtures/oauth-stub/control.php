@@ -39,6 +39,15 @@ $result = stub_state(function (array &$s) use ($op) {
             $s['no_accounts'] = true;
             break;
 
+        case 'reset_posts':
+            unset($s['many_posts']);
+            break;
+
+        case 'many_posts':
+            // Posts then come as eight pages of one post each (q1 newest), to test reading in several runs.
+            $s['many_posts'] = true;
+            break;
+
         case 'revoke_all':
             foreach (['access', 'refresh'] as $type) {
                 foreach ($s[$type] as $k => $t) {

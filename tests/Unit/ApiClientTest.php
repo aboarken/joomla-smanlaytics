@@ -87,6 +87,9 @@ final class ApiClientTest extends TestCase
         return [
             '401'                => [401, '{"error":"invalid_token"}', ApiException::AUTH],
             'invalid_grant 400'  => [400, '{"error":"invalid_grant","error_description":"Token has been expired or revoked."}', ApiException::AUTH],
+            // The position of "reason" is an example; only the quoted reason itself is documented by Google.
+            '403 Google quota'   => [403, '{"error":{"code":403,"message":"Quota","errors":[{"reason":"quotaExceeded"}]}}', ApiException::QUOTA],
+            '403 Google rate'    => [403, '{"error":{"code":403,"message":"Slow down","errors":[{"reason":"rateLimitExceeded"}]}}', ApiException::QUOTA],
             '403'                => [403, '{"error":{"code":403,"message":"Insufficient permission","status":"PERMISSION_DENIED"}}', ApiException::PERMISSION],
             '429'                => [429, '{"error":"rate_limited"}', ApiException::QUOTA],
             '500'                => [500, 'Internal error', ApiException::TEMPORARY],

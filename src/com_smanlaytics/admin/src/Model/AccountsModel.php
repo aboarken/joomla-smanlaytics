@@ -113,6 +113,8 @@ class AccountsModel extends ListModel
                 $db->quoteName('#__smanlaytics_tokens', 'ta'),
                 $db->quoteName('ta.account_id') . ' = ' . $db->quoteName('a.id')
             )
+            ->select($db->quoteName('uc.name', 'editor'))
+            ->join('LEFT', $db->quoteName('#__users', 'uc'), $db->quoteName('uc.id') . ' = ' . $db->quoteName('a.checked_out'))
             ->join(
                 'LEFT',
                 $db->quoteName('#__smanlaytics_tokens', 'tc'),
@@ -152,9 +154,9 @@ class AccountsModel extends ListModel
                 $query->where($db->quoteName('a.id') . ' = :id')
                     ->bind(':id', $id, ParameterType::INTEGER);
             } else {
-                $like = '%' . str_replace(' ', '%', $search) . '%';
+                $like = '%' . str_replace(' ', '%', addcslashes(mb_strtolower($search), '%_\\')) . '%';
                 $query->where(
-                    '(' . $db->quoteName('a.name') . ' LIKE :s1 OR ' . $db->quoteName('a.handle') . ' LIKE :s2)'
+                    '(' . 'LOWER(' . $db->quoteName('a.name') . ') LIKE :s1 OR ' . 'LOWER(' . $db->quoteName('a.handle') . ') LIKE :s2)'
                 )
                     ->bind(':s1', $like)
                     ->bind(':s2', $like);

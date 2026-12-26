@@ -175,8 +175,8 @@ class PostsModel extends ListModel
         $search = trim((string) $this->getState('filter.search'));
 
         if ($search !== '') {
-            $like = '%' . str_replace(' ', '%', $search) . '%';
-            $query->where($db->quoteName('p.title') . ' LIKE :search')
+            $like = '%' . str_replace(' ', '%', addcslashes(mb_strtolower($search), '%_\\')) . '%';
+            $query->where('LOWER(' . $db->quoteName('p.title') . ') LIKE :search')
                 ->bind(':search', $like);
         }
 

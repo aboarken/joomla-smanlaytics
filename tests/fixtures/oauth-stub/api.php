@@ -85,6 +85,11 @@ if ($op === 'daily') {
 if ($op === 'posts') {
     // Two pages: p1, p2 (page 1) and p3 (page 2), newest first.
     $page  = (int) ($_GET['page'] ?? 1);
+
+    if (stub_state(static fn (array &$s): bool => !empty($s['many_posts']))) {
+        $post = ['id' => 'q' . $page, 'title' => 'Fixture post q' . $page, 'published' => gmdate('Y-m-d\TH:i:s\Z', time() - $page * 86400)];
+        stub_json(200, ['posts' => $page <= 8 ? [$post] : [], 'next' => $page < 8 ? $page + 1 : null]);
+    }
     $posts = $page === 1
         ? [['id' => 'p1', 'title' => 'Fixture post <b>one</b>', 'days_ago' => 1], ['id' => 'p2', 'title' => 'Fixture post two', 'days_ago' => 3]]
         : [['id' => 'p3', 'title' => 'Fixture post three', 'days_ago' => 10]];

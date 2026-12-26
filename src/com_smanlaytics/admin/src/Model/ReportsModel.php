@@ -77,7 +77,9 @@ class ReportsModel extends ListModel
                 $db->quoteName('r.checked_out_time'),
             ]
         )
-            ->from($db->quoteName('#__smanlaytics_reports', 'r'));
+            ->from($db->quoteName('#__smanlaytics_reports', 'r'))
+            ->select($db->quoteName('uc.name', 'editor'))
+            ->join('LEFT', $db->quoteName('#__users', 'uc'), $db->quoteName('uc.id') . ' = ' . $db->quoteName('r.checked_out'));
 
         $reportType = (string) $this->getState('filter.report_type');
 
@@ -99,8 +101,8 @@ class ReportsModel extends ListModel
         $search = trim((string) $this->getState('filter.search'));
 
         if ($search !== '') {
-            $like = '%' . str_replace(' ', '%', $search) . '%';
-            $query->where($db->quoteName('r.title') . ' LIKE :search')
+            $like = '%' . str_replace(' ', '%', addcslashes(mb_strtolower($search), '%_\\')) . '%';
+            $query->where('LOWER(' . $db->quoteName('r.title') . ') LIKE :search')
                 ->bind(':search', $like);
         }
 

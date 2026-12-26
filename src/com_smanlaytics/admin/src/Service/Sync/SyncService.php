@@ -16,6 +16,7 @@ use Joomla\Registry\Registry;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\Capabilities;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DateRange;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderRegistry;
@@ -180,6 +181,17 @@ final class SyncService
                 'cursor_data' => '',
             ];
             $this->db->insertObject('#__smanlaytics_sync_jobs', $row, 'id');
+
+            // Two runs can queue at the same moment: the later job gives way.
+            if ($this->hasOpenJob($accountId, (int) $row->id)) {
+                $delete = $this->db->createQuery()
+                    ->delete($this->db->quoteName('#__smanlaytics_sync_jobs'))
+                    ->where($this->db->quoteName('id') . ' = ' . (int) $row->id);
+                $this->db->setQuery($delete)->execute();
+
+                continue;
+            }
+
             $queued++;
         }
 
@@ -342,7 +354,7 @@ final class SyncService
         $paused = $this->limits->pausedUntil((string) $account->provider, $now);
 
         if ($paused !== null) {
-            $this->requeue($jobId, $paused, false, 0, 'quota', 'The platform\'s request limit was reached.');
+            $this->requeue($jobId, $paused, false, (int) ($job->items_processed ?? 0), 'quota', 'The platform\'s request limit was reached.');
 
             return self::STATUS_QUEUED;
         }
@@ -363,7 +375,7 @@ final class SyncService
             return $this->finish($jobId, self::STATUS_DONE, 0, '', '');
         }
 
-        $items          = 0;
+        $items          = (int) ($job->items_processed ?? 0);
         $ranStep        = false;
         $this->progress = $this->loadProgress((string) ($job->cursor_data ?? ''));
         $steps          = $this->steps($provider, $app, $context, $accountId, $now, (string) $job->created, $jobId, $deadline);
@@ -445,9 +457,16 @@ final class SyncService
 
         return [
             'snapshot'     => fn (): int => $this->store->saveDailyMetrics($accountId, $provider->fetchAccountSnapshot($app, $context), $now),
-            'metrics'      => fn (): int => $range === null
-                ? 0
-                : $this->syncDailyMetrics($provider, $app, $context, $accountId, $range, $stepDays, $now, $jobCreated, $deadline),
+            'metrics'      => function () use ($provider, $app, $context, $accountId, $range, $stepDays, $now, $jobCreated, $deadline): int {
+                if ($range === null) {
+                    return 0;
+                }
+
+                $saved = $this->syncDailyMetrics($provider, $app, $context, $accountId, $range, $stepDays, $now, $jobCreated, $deadline);
+                $this->setAccountParam($accountId, 'metrics_until', $range->end->format('Y-m-d'));
+
+                return $saved;
+            },
             'posts'        => fn (): int => $this->syncPosts($provider, $app, $context, $accountId),
             'post_metrics' => fn (): int => $this->syncPostMetrics(
                 $provider,
@@ -481,6 +500,14 @@ final class SyncService
         $end      = $today->modify('-' . (1 + max(0, $provider->getDataLatencyDays())) . ' days');
         $earliest = $today->modify('-' . $backfill . ' days');
         $last     = $this->store->lastMetricDate($accountId);
+
+        // Platforms leave out days without activity. The last day that was read counts as well, so a
+        // quiet account does not ask for its whole history again on every run.
+        $read = $this->accountParam($accountId, 'metrics_until');
+
+        if ($last !== null && $read > $last && preg_match('/^\d{4}-\d{2}-\d{2}$/', $read)) {
+            $last = $read;
+        }
 
         if ($last === null) {
             $start = $earliest;
@@ -537,25 +564,116 @@ final class SyncService
         return $saved;
     }
 
+    /**
+     * Stores new posts, newest first, and works its way back through older ones over several runs
+     * until the history period is covered. One run reads at most MAX_POST_PAGES pages.
+     */
     private function syncPosts(AnalyticsProviderInterface $provider, AppCredentials $app, AccountContext $context, int $accountId): int
     {
+        $oldest = $this->now()->modify('-' . max(1, (int) $this->params->get('initial_backfill_days', 90)) . ' days');
+        $older  = $this->accountParam($accountId, 'posts_cursor');
         $cursor = null;
         $stored = 0;
+        $pages  = 0;
 
-        for ($page = 0; $page < self::MAX_POST_PAGES; $page++) {
+        while ($pages < self::MAX_POST_PAGES) {
             $result = $provider->fetchPosts($app, $context, $cursor);
             $saved  = $this->store->savePosts($accountId, $result->items);
             $stored += $saved['inserted'] + $saved['known'];
+            $pages++;
 
-            // Newest posts come first: a page with nothing new means older pages are already stored.
-            if ($result->nextCursor === null || ($saved['inserted'] === 0 && $page > 0)) {
+            if ($result->nextCursor === null || $this->allOlderThan($result->items, $oldest)) {
+                // Everything inside the history period has been read.
+                $older = '';
+
+                break;
+            }
+
+            // Newest posts come first: a page with nothing new means the following pages were read before.
+            if ($saved['inserted'] === 0 && $pages > 1) {
                 break;
             }
 
             $cursor = $result->nextCursor;
+
+            if ($pages === self::MAX_POST_PAGES) {
+                $older = $cursor;
+            }
         }
 
+        // Continue with the older posts where an earlier run stopped.
+        try {
+            while ($older !== '' && $pages < self::MAX_POST_PAGES) {
+                $result = $provider->fetchPosts($app, $context, $older);
+                $saved  = $this->store->savePosts($accountId, $result->items);
+                $stored += $saved['inserted'] + $saved['known'];
+                $pages++;
+                $older = $result->nextCursor === null || $this->allOlderThan($result->items, $oldest) ? '' : $result->nextCursor;
+            }
+        } catch (ApiException $e) {
+            if ($e->category !== ApiException::PERMANENT) {
+                throw $e;
+            }
+
+            // The platform no longer accepts the stored position: start again from the newest posts next time.
+            $older = '';
+        }
+
+        $this->setAccountParam($accountId, 'posts_cursor', $older);
+
         return $stored;
+    }
+
+    /**
+     * @param   list<\Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem>  $items
+     */
+    private function allOlderThan(array $items, \DateTimeImmutable $limit): bool
+    {
+        $dated = array_filter($items, static fn ($item): bool => $item->publishedAt !== null);
+
+        if (!$dated) {
+            return false;
+        }
+
+        foreach ($dated as $item) {
+            if ($item->publishedAt >= $limit) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function accountParam(int $accountId, string $name): string
+    {
+        $params = json_decode((string) ($this->loadAccount($accountId)->params ?? ''), true);
+
+        return \is_array($params) && \is_string($params[$name] ?? null) ? $params[$name] : '';
+    }
+
+    private function setAccountParam(int $accountId, string $name, string $value): void
+    {
+        $account = $this->loadAccount($accountId);
+
+        if ($account === null) {
+            return;
+        }
+
+        $params = json_decode((string) ($account->params ?? ''), true);
+        $params = \is_array($params) ? $params : [];
+
+        if (($params[$name] ?? '') === $value) {
+            return;
+        }
+
+        if ($value === '') {
+            unset($params[$name]);
+        } else {
+            $params[$name] = $value;
+        }
+
+        $row = (object) ['id' => $accountId, 'params' => json_encode($params, JSON_FORCE_OBJECT | JSON_INVALID_UTF8_SUBSTITUTE)];
+        $this->db->updateObject('#__smanlaytics_accounts', $row, 'id');
     }
 
     private function syncPostMetrics(
@@ -638,8 +756,11 @@ final class SyncService
     {
         $name = $provider->getReportingTimezone();
 
-        // Platforms that report each account in its own time zone (ad accounts) say "UTC" here.
-        if ($name === 'UTC' && $context->timezone !== 'UTC') {
+        // Ad accounts report in their own time zone; their providers say "UTC" here. For every other
+        // platform the account's time zone setting must not move the day boundaries.
+        $perAccount = $provider instanceof ProviderInterface && $provider->getCapabilities()->dataOrigin === Capabilities::ORIGIN_PAID;
+
+        if ($perAccount && $name === 'UTC' && $context->timezone !== 'UTC') {
             $name = $context->timezone;
         }
 
@@ -710,6 +831,18 @@ final class SyncService
 
         if ($accountIds !== null) {
             $query->whereIn($this->db->quoteName('account_id'), $accountIds ?: [0]);
+        }
+
+        // An account is synchronised by one job at a time.
+        $busy = $this->db->setQuery(
+            $this->db->createQuery()
+                ->select($this->db->quoteName('account_id'))
+                ->from($this->db->quoteName('#__smanlaytics_sync_jobs'))
+                ->where($this->db->quoteName('status') . ' = ' . $this->db->quote(self::STATUS_RUNNING))
+        )->loadColumn();
+
+        if ($busy) {
+            $query->whereNotIn($this->db->quoteName('account_id'), array_map('intval', $busy));
         }
 
         return $query;
@@ -797,7 +930,11 @@ final class SyncService
                     $this->db->quoteName('a.id') . ' = ' . $this->db->quoteName('j.account_id')
                 )
                 ->where($this->db->quoteName('j.account_id') . ' = :account')
-                ->order($this->db->quoteName('j.id') . ' DESC')
+                // A job that is running says more than one waiting behind it.
+                ->order(
+                    'CASE WHEN ' . $this->db->quoteName('j.status') . ' = ' . $this->db->quote(self::STATUS_RUNNING)
+                    . ' THEN 0 ELSE 1 END, ' . $this->db->quoteName('j.id') . ' DESC'
+                )
                 ->bind(':account', $accountId, ParameterType::INTEGER)
                 ->setLimit(1);
 
@@ -950,7 +1087,10 @@ final class SyncService
         $this->db->updateObject('#__smanlaytics_sync_jobs', $row, 'id');
     }
 
-    private function hasOpenJob(int $accountId): bool
+    /**
+     * @param   int  $before  Only count jobs created before this job ID (0 = any).
+     */
+    private function hasOpenJob(int $accountId, int $before = 0): bool
     {
         $open  = [self::STATUS_QUEUED, self::STATUS_RUNNING];
         $query = $this->db->createQuery()
@@ -959,6 +1099,10 @@ final class SyncService
             ->where($this->db->quoteName('account_id') . ' = :account')
             ->whereIn($this->db->quoteName('status'), $open, ParameterType::STRING)
             ->bind(':account', $accountId, ParameterType::INTEGER);
+
+        if ($before > 0) {
+            $query->where($this->db->quoteName('id') . ' < ' . $before);
+        }
 
         return (int) $this->db->setQuery($query)->loadResult() > 0;
     }

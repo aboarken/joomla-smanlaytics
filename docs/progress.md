@@ -190,3 +190,6 @@ Administrator screens follow Joomla's own buttons, icons, headings and forms, an
 
 ## 1.1.7
 - Full audit: security findings fixed, Overview and Connect screens rebuilt in Joomla's dashboard style with platform icons, integration guide and developer walkthrough added.
+
+## 1.1.8
+- The open findings of the audit: post paging, Google quota errors, one job per account, time zone, search, check-in, chart and filter details.
