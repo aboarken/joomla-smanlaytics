@@ -25,7 +25,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiResponse;
 
@@ -41,7 +43,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiResponse;
  *
  * @since  0.6.0
  */
-final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     private const HOST    = 'https://graph.threads.com';
     private const API     = self::HOST . '/v1.0';
@@ -112,6 +114,31 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
             7 * 86400,
             true
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_1', [
+                'Register as a Meta developer' => 'https://developers.facebook.com/docs/development/register',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_2', [
+                'Create a Meta app' => 'https://developers.facebook.com/apps/creation/',
+                'Create an app (Meta guide)' => 'https://developers.facebook.com/docs/development/create-an-app',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_3', [
+                'Meta App Dashboard' => 'https://developers.facebook.com/apps/',
+                'Threads use case (Meta guide)' => 'https://developers.facebook.com/docs/development/create-an-app/threads-use-case',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_4'),
+            new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_5', [
+                'Threads testers (Meta guide)' => 'https://developers.facebook.com/docs/threads/get-started',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_THREADS_SETUP_6'),
+        ];
     }
 
     public function getAllowedHosts(): array

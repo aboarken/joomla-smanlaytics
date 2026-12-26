@@ -1,6 +1,6 @@
 # Administrator Guide
 
-This guide covers version 1.1.1. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
+This guide covers version 1.1.2. All platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
 
 ## Installation
 
@@ -39,9 +39,9 @@ Every screen shows an explicit empty state until real data exists. The extension
 ## Connecting accounts
 
 1. **Check the platform's provider plugin is enabled.** It belongs to the *Social Media Analytics* plugin group and is installed with the package. Platform setup guides are in `docs/providers/`, for example [YouTube](providers/youtube.md).
-2. **Create a developer app on the platform.** Register the **OAuth Redirect URI** shown under **Platform Integrations** as the app's redirect or callback URL. It is the same URL for every platform, for example:
-   `https://www.example.com/administrator/index.php?option=com_smanlaytics&task=oauth.callback`
-   Most platforms require HTTPS for this URL.
+2. **Create a developer app on the platform.** Open **Platform Integrations → Configure**. The screen lists the setup steps for that platform, with links to the right pages, and the **OAuth Redirect URI** to register in the app. Most platforms require HTTPS for it. The address depends on the platform:
+   - TikTok, TikTok (Ads), LinkedIn Pages and LinkedIn (Ads) don't accept an address with parameters: `https://www.example.com/media/com_smanlaytics/oauth/callback.html`
+   - all others: `https://www.example.com/administrator/index.php?option=com_smanlaytics&task=oauth.callback`
 3. **Enter the app credentials.** In **Platform Integrations → Configure**, enter the app's client ID and client secret and enable the platform. The secret is stored encrypted and never displayed again; leave the field empty to keep it.
 4. **Connect.** In **Social Accounts → Connect Account**, choose the platform, sign in at the platform and approve the requested permissions.
 5. **Choose accounts.** Back on the site, select the pages, channels or profiles to add. Any you don't select are not stored, and an unconfirmed selection expires after one hour.

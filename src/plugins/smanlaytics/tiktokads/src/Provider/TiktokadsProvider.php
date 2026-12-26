@@ -25,8 +25,10 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SettingsFormInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
 
@@ -42,7 +44,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
  *
  * @since  1.1.0
  */
-final class TiktokadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SettingsFormInterface
+final class TiktokadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SettingsFormInterface, SetupGuideInterface
 {
     private const HOST = 'business-api.tiktok.com';
     private const API  = 'https://' . self::HOST . '/open_api/v1.3';
@@ -95,7 +97,8 @@ final class TiktokadsProvider extends AbstractOAuth2Provider implements Analytic
             true,
             'https://business-api.tiktok.com/portal/docs?id=1738373141733378',
             true,
-            refetchDays: 28
+            refetchDays: 28,
+            staticRedirectUri: true
         );
     }
 
@@ -105,6 +108,26 @@ final class TiktokadsProvider extends AbstractOAuth2Provider implements Analytic
             . '<field name="authorization_url" type="url" label="COM_SMANLAYTICS_FIELD_AUTHORIZATION_URL_LABEL"'
             . ' description="COM_SMANLAYTICS_FIELD_AUTHORIZATION_URL_DESC" required="true" filter="url" validate="url" schemes="https"'
             . ' maxlength="2048" /></fieldset></fields></form>';
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_TIKTOKADS_SETUP_1', [
+                'TikTok API for Business' => 'https://business-api.tiktok.com/portal/',
+                'Register as a developer (TikTok guide)' => 'https://business-api.tiktok.com/portal/docs?id=1738855176671234',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOKADS_SETUP_2', [
+                'Create a developer app (TikTok guide)' => 'https://business-api.tiktok.com/portal/docs?id=1738855242728450',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOKADS_SETUP_3'),
+            new SetupStep('PLG_SMANLAYTICS_TIKTOKADS_SETUP_4', [
+                'My Apps' => 'https://business-api.tiktok.com/portal/apps',
+            ]),
+        ];
     }
 
     public function getAllowedHosts(): array

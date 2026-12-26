@@ -6,21 +6,18 @@ It takes about 25 minutes. At the end you have a validation report that contains
 
 ## What you need
 
-- A **Joomla 6 site you can sign in to over HTTPS** (a staging copy is ideal). The platform redirects your browser back to this site after you approve access, so it must be reachable from your browser at an `https://` address.
+- A **Joomla site you can sign in to over HTTPS** (a staging copy is ideal). The platform redirects your browser back to this site after you approve access, so it must be reachable from your browser at an `https://` address.
 - A **Threads profile** (one sign-in covers one profile).
 
 Never send the client secret, tokens or passwords to anyone, and don't paste them into chat. The secret is entered only in the Joomla form, where it is stored encrypted.
 
 ## 1. Install
 
-**System → Install → Extensions**, upload `pkg_smanlaytics-1.0.0.zip` (or newer). Open **Components → Social Media Analytics → Platform Integrations** and copy the **OAuth Redirect URI** shown there (it ends in `task=oauth.callback`). The platform must be given this exact address.
+**System → Install → Extensions**, upload the package of the [latest release](https://github.com/aboarken/joomla-smanlaytics/releases/latest). Open **Components → Social Media Analytics → Platform Integrations** and choose **Configure** for the platform. The screen shows the setup steps and the **OAuth Redirect URI**.
 
 ## 2. Create the developer app
 
-1. In the [Meta App Dashboard](https://developers.facebook.com/apps/), create an app with the **Threads** use case. Keep it in development mode and make sure your Threads account has a role on the app (Threads may ask you to accept the invitation in its settings).
-2. In the Threads use case settings, add the redirect URI from step 1 as an allowed redirect/callback URL.
-3. Request the permissions `threads_basic` and `threads_manage_insights`.
-4. Copy the Threads **App ID** and **App Secret**.
+Follow the steps on the platform's **Configure** screen in Joomla, or the same steps in [docs/providers/threads.md](../providers/threads.md#set-it-up-step-by-step).
 
 ## 3. Connect
 

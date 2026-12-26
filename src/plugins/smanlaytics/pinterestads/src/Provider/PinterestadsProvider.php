@@ -25,7 +25,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -37,7 +39,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  1.1.0
  */
-final class PinterestadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class PinterestadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     /**
      * Stops reading a list of ad accounts if the platform never ends it.
@@ -88,6 +90,26 @@ final class PinterestadsProvider extends AbstractOAuth2Provider implements Analy
             3 * 86400,
             refetchDays: 30
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_PINTERESTADS_SETUP_1'),
+            new SetupStep('PLG_SMANLAYTICS_PINTERESTADS_SETUP_2', [
+                'My apps' => 'https://developers.pinterest.com/apps/',
+                'Connect app (Pinterest guide)' => 'https://developers.pinterest.com/docs/getting-started/connect-app/',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_PINTERESTADS_SETUP_3', [
+                'My apps' => 'https://developers.pinterest.com/apps/',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_PINTERESTADS_SETUP_4', [
+                'My apps' => 'https://developers.pinterest.com/apps/',
+            ]),
+        ];
     }
 
     public function getAllowedHosts(): array

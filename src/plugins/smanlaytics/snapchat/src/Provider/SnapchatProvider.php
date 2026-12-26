@@ -25,7 +25,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -41,7 +43,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  0.9.0
  */
-final class SnapchatProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class SnapchatProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     private const API = 'https://adsapi.snapchat.com/v1';
 
@@ -101,6 +103,23 @@ final class SnapchatProvider extends AbstractOAuth2Provider implements Analytics
             'https://developers.snap.com/api/marketing-api/Ads-API/introduction',
             true
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_SNAPCHAT_SETUP_1', [
+                'Snap Business Manager' => 'https://business.snapchat.com/',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_SNAPCHAT_SETUP_2', [
+                'Authentication (Snap guide)' => 'https://developers.snap.com/marketing-api/Ads-API/authentication',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_SNAPCHAT_SETUP_3'),
+            new SetupStep('PLG_SMANLAYTICS_SNAPCHAT_SETUP_4'),
+        ];
     }
 
     public function getAllowedHosts(): array

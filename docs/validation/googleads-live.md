@@ -12,15 +12,13 @@ Enter the client secret only in the Joomla form. Never send it, or a token, to a
 
 ## Steps
 
-1. Install version 1.1.0 or newer, open **Platform Integrations** and copy the **OAuth Redirect URI**.
-2. In [Google Cloud Console](https://console.cloud.google.com/), create a separate project and enable the **Google Ads API**.
-3. Configure the consent screen with yourself as test user, and create an OAuth client of type *Web application* with the redirect URI from step 1.
-4. **Platform Integrations → YouTube (Google Ads) → Configure**: enter the credentials, enable, save.
-5. **Social Accounts → Connect Account → YouTube (Google Ads)**: sign in, approve, choose the ad accounts, then run **Test Connection**.
-6. **Logs and Diagnostics → Validate Integration**: choose the account and run it. *Current values* and *audience* are empty for ads; every other step should say *ok*.
-7. Compare the daily metrics and campaign totals with Google Ads → Campaigns, segmented by *Network (with search partners)*: the YouTube row, for the same days.
-8. Run **Sync Now** and look at **Organic and Paid**.
-9. Disconnect the account and check at the platform that the access is gone.
+1. Install the [latest release](https://github.com/aboarken/joomla-smanlaytics/releases/latest).
+2. Create the app and enter its credentials: follow the steps on the platform's **Configure** screen in Joomla, or the same steps in [docs/providers/googleads.md](../providers/googleads.md#set-it-up-step-by-step).
+3. **Social Accounts → Connect Account → YouTube (Google Ads)**: sign in, approve, choose the ad accounts, then run **Test Connection**.
+4. **Logs and Diagnostics → Validate Integration**: choose the account and run it. *Current values* and *audience* are empty for ads; every other step should say *ok*.
+5. Compare the daily metrics and campaign totals with Google Ads → Campaigns, segmented by *Network (with search partners)*: the YouTube row, for the same days.
+6. Run **Sync Now** and look at **Organic and Paid**.
+7. Disconnect the account and check at the platform that the access is gone.
 
 ## Open points to settle
 

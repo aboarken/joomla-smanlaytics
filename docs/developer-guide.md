@@ -61,6 +61,8 @@ public function onRegisterProviders(RegisterProvidersEvent $event): void
 - Return an account-specific `TokenSet` in `AccountDescriptor` when the platform issues one, for example a Facebook Page token.
 - **Advertising providers:** return figures with the origin `paid`, use `ads.spend`, `ads.conversions` and `ads.conversion_value` for the common ad metrics, set `currency` and `network` (the social platform the ads run on) in `AccountDescriptor`, and return campaigns from `fetchPosts()` as items of type `campaign`. If campaign totals cover only recent days, set the account parameter `campaign_days`. Give the entry in `PlatformCatalog` an `ads` key.
 - **Extra settings:** implement `SettingsFormInterface` when the platform needs more than a client ID and secret (example: TikTok Ads).
+- **Setup steps:** implement `SetupGuideInterface` to show numbered steps with links on the Configure screen. The texts are language strings of the plugin `plg_smanlaytics_<provider key>`. After changing them, run `JOOMLA_ROOT=… php build/setup-docs.php` to update `docs/providers/`.
+- **Redirect URI without parameters:** set `staticRedirectUri` in `Capabilities` when the platform refuses a query string. The static page `media/com_smanlaytics/oauth/callback.html` then passes the answer on to the normal callback.
 - **Limits on data:** `Capabilities::$refetchDays` for figures the platform revises later, `$maxStorageDays` where its terms limit how long data may be kept.
 - `tests/fixtures/plg_smanlaytics_stubprovider` is a complete minimal example.
 

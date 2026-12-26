@@ -25,7 +25,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -37,7 +39,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  1.1.0
  */
-final class LinkedinadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class LinkedinadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     public const API_VERSION = '202611';
 
@@ -94,8 +96,34 @@ final class LinkedinadsProvider extends AbstractOAuth2Provider implements Analyt
             'https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting',
             true,
             refetchDays: 30,
-            maxStorageDays: self::HISTORY_DAYS
+            maxStorageDays: self::HISTORY_DAYS,
+            staticRedirectUri: true
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_LINKEDINADS_SETUP_1', [
+                'Campaign Manager' => 'https://www.linkedin.com/campaignmanager/accounts',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_LINKEDINADS_SETUP_2', [
+                'Create a LinkedIn app' => 'https://www.linkedin.com/developers/apps/new',
+                'Verify the app (LinkedIn help)' => 'https://www.linkedin.com/help/linkedin/answer/a548360',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_LINKEDINADS_SETUP_3', [
+                'LinkedIn Developer Portal' => 'https://www.linkedin.com/developers/apps',
+                'Quick start (LinkedIn guide)' => 'https://learn.microsoft.com/en-us/linkedin/marketing/quick-start',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_LINKEDINADS_SETUP_4'),
+            new SetupStep('PLG_SMANLAYTICS_LINKEDINADS_SETUP_5', [
+                'LinkedIn Developer Portal' => 'https://www.linkedin.com/developers/apps',
+                'Redirect URLs (LinkedIn guide)' => 'https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow',
+            ]),
+        ];
     }
 
     public function getAllowedHosts(): array

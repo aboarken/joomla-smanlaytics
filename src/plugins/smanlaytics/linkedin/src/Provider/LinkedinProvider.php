@@ -26,7 +26,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -40,7 +42,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  0.7.0
  */
-final class LinkedinProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class LinkedinProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     /**
      * Versioned API release (YYYYMM). 202601 is sunset on 2027-01-15; each version is supported at least a year.
@@ -48,7 +50,7 @@ final class LinkedinProvider extends AbstractOAuth2Provider implements Analytics
     public const API_VERSION = '202611';
 
     private const REST     = 'https://api.linkedin.com/rest';
-    private const USERINFO = 'https://api.linkedin.com/v2/userinfo';
+    private const ME = 'https://api.linkedin.com/v2/me';
 
     /**
      * Share statistics: past 12 months; follower statistics: until 2 days before the request date (UTC).
@@ -101,13 +103,37 @@ final class LinkedinProvider extends AbstractOAuth2Provider implements Analytics
     {
         return new Capabilities(
             Capabilities::ORIGIN_ORGANIC,
-            ['openid', 'profile', 'rw_organization_admin', 'r_organization_social'],
+            ['r_basicprofile', 'rw_organization_admin', 'r_organization_social'],
             true,
             false,
             'https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview',
             true,
-            maxStorageDays: 365
+            maxStorageDays: 365,
+            staticRedirectUri: true
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_LINKEDIN_SETUP_1', [
+                'Before you apply (LinkedIn guide)' => 'https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_LINKEDIN_SETUP_2', [
+                'Create a LinkedIn app' => 'https://www.linkedin.com/developers/apps/new',
+                'Verify the app (LinkedIn help)' => 'https://www.linkedin.com/help/linkedin/answer/a548360',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_LINKEDIN_SETUP_3', [
+                'LinkedIn Developer Portal' => 'https://www.linkedin.com/developers/apps',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_LINKEDIN_SETUP_4', [
+                'LinkedIn Developer Portal' => 'https://www.linkedin.com/developers/apps',
+                'Redirect URLs (LinkedIn guide)' => 'https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow',
+            ]),
+        ];
     }
 
     public function getAllowedHosts(): array
@@ -144,9 +170,11 @@ final class LinkedinProvider extends AbstractOAuth2Provider implements Analytics
 
     public function getIdentity(AppCredentials $app, TokenSet $token): ProviderIdentity
     {
-        $info = $this->api()->get(self::USERINFO, [], $this->bearer($token))->json();
+        // Not OpenID Connect: LinkedIn allows no other product on an app with the Community Management API.
+        $me   = $this->api()->get(self::ME, [], $this->bearer($token))->json();
+        $name = trim(($me['localizedFirstName'] ?? '') . ' ' . ($me['localizedLastName'] ?? ''));
 
-        return new ProviderIdentity((string) ($info['sub'] ?? ''), (string) ($info['name'] ?? ''));
+        return new ProviderIdentity((string) ($me['id'] ?? ''), $name);
     }
 
     /**

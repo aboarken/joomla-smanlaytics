@@ -6,7 +6,7 @@ It takes about 25 minutes. At the end you have a validation report that contains
 
 ## What you need
 
-- A **Joomla 6 site you can sign in to over HTTPS** (a staging copy is ideal). The platform redirects your browser back to this site after you approve access, so it must be reachable from your browser at an `https://` address.
+- A **Joomla site you can sign in to over HTTPS** (a staging copy is ideal). The platform redirects your browser back to this site after you approve access, so it must be reachable from your browser at an `https://` address.
 - A **Pinterest business account** with some Pins and recent activity.
 - **Two-factor authentication** on the Pinterest account that owns the app (Pinterest requires it for revoking tokens).
 
@@ -14,14 +14,11 @@ Never send the client secret, tokens or passwords to anyone, and don't paste the
 
 ## 1. Install
 
-**System → Install → Extensions**, upload `pkg_smanlaytics-1.0.0.zip` (or newer). Open **Components → Social Media Analytics → Platform Integrations** and copy the **OAuth Redirect URI** shown there (it ends in `task=oauth.callback`). The platform must be given this exact address.
+**System → Install → Extensions**, upload the package of the [latest release](https://github.com/aboarken/joomla-smanlaytics/releases/latest). Open **Components → Social Media Analytics → Platform Integrations** and choose **Configure** for the platform. The screen shows the setup steps and the **OAuth Redirect URI**.
 
 ## 2. Create the developer app
 
-1. On [developers.pinterest.com](https://developers.pinterest.com/apps/), create an app. New apps start with **Trial** access (1,000 requests per day), which is enough. Analytics are not available in Pinterest's sandbox, so use the production API.
-2. Add the redirect URI from step 1 to the app's redirect URIs.
-3. The permissions used are `user_accounts:read`, `boards:read` and `pins:read`.
-4. Copy the **App ID** and **App secret key**.
+Follow the steps on the platform's **Configure** screen in Joomla, or the same steps in [docs/providers/pinterest.md](../providers/pinterest.md#set-it-up-step-by-step).
 
 ## 3. Connect
 

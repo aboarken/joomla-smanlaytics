@@ -7,7 +7,7 @@ Start with **Logs and Diagnostics → Diagnostics**: it checks PHP and Joomla ve
 | Symptom | Cause and fix |
 |---|---|
 | A platform has no **Connect** button | Its credentials are missing or the platform is disabled. Enter the client ID and secret in **Platform Integrations → Configure** and enable it. If the platform is listed as "plugin not installed", enable its plugin in **System → Plugins** (group *Social Media Analytics*). |
-| The platform says the redirect URI is invalid | Copy the redirect URI shown in **Platform Integrations** exactly (including `https://` and `/administrator/index.php?option=com_smanlaytics&task=oauth.callback`) into the app settings at the platform. |
+| The platform says the redirect URI is invalid | Copy the redirect URI shown in **Platform Integrations → Configure** for that platform exactly (including `https://`) into the app settings at the platform. TikTok and LinkedIn use a different address from the other platforms since 1.1.2. |
 | "The sign-in could not be verified" after returning from the platform | The sign-in took more than 10 minutes, was opened in another browser or session, or the page was reloaded after it finished. Start **Connect** again. |
 | "… did not grant access" | Consent was declined at the platform, or the app lacks the permissions (scopes) the integration requests. Check the app's approved permissions against `docs/providers/<platform>.md`. |
 | "Signed in as a different user" when reauthorising | Reauthorisation must use the same platform user as the original connection. Sign out at the platform first, or connect as a new authorisation. |

@@ -61,13 +61,13 @@ final class LinkedinProviderTest extends TestCase
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
         $this->assertStringStartsWith('https://www.linkedin.com/oauth/v2/authorization?', $url);
-        $this->assertSame('openid profile rw_organization_admin r_organization_social', $query['scope']);
+        $this->assertSame('r_basicprofile rw_organization_admin r_organization_social', $query['scope']);
         $this->assertArrayNotHasKey('code_challenge', $query);
     }
 
     public function testTokenWithAndWithoutRefreshToken(): void
     {
-        $this->transport->queue(200, '{"access_token":"AQV1","expires_in":5184000,"refresh_token":"AQX1","refresh_token_expires_in":31536000,"scope":"openid,profile"}');
+        $this->transport->queue(200, '{"access_token":"AQV1","expires_in":5184000,"refresh_token":"AQX1","refresh_token_expires_in":31536000,"scope":"r_basicprofile"}');
         $token = $this->provider->exchangeCode($this->app(), 'CODE', 'unused');
 
         parse_str((string) $this->transport->requests[0]['data'], $form);
@@ -78,6 +78,17 @@ final class LinkedinProviderTest extends TestCase
         // Apps that are not Marketing Developer Platform partners get no refresh token.
         $this->transport->queue(200, '{"access_token":"AQV2","expires_in":5184000}');
         $this->assertFalse($this->provider->exchangeCode($this->app(), 'CODE2', 'unused')->canRefresh(time()));
+    }
+
+    public function testIdentityComesFromTheBasicProfile(): void
+    {
+        $this->transport->queue(200, '{"localizedFirstName":"Bob","localizedLastName":"Smith","id":"yrZCpj2Z12"}');
+
+        $identity = $this->provider->getIdentity($this->app(), new TokenSet('AQV'));
+
+        $this->assertSame('https://api.linkedin.com/v2/me', $this->transport->requests[0]['url']);
+        $this->assertSame('yrZCpj2Z12', $identity->externalUserId);
+        $this->assertSame('Bob Smith', $identity->name);
     }
 
     public function testRequestsCarryVersionHeaders(): void

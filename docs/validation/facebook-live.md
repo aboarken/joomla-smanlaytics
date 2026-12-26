@@ -6,22 +6,18 @@ It takes about 30 minutes. At the end you have a validation report that contains
 
 ## What you need
 
-- A **Joomla 6 site you can sign in to over HTTPS** (a staging copy is ideal). The platform redirects your browser back to this site after you approve access, so it must be reachable from your browser at an `https://` address.
+- A **Joomla site you can sign in to over HTTPS** (a staging copy is ideal). The platform redirects your browser back to this site after you approve access, so it must be reachable from your browser at an `https://` address.
 - A **Facebook Page** with **at least 100 likes** (Meta provides Page Insights only from 100 likes) on which your Facebook account has the **ANALYZE** task (for example as the Page's admin).
 
 Never send the client secret, tokens or passwords to anyone, and don't paste them into chat. The secret is entered only in the Joomla form, where it is stored encrypted.
 
 ## 1. Install
 
-**System → Install → Extensions**, upload `pkg_smanlaytics-1.0.0.zip` (or newer). Open **Components → Social Media Analytics → Platform Integrations** and copy the **OAuth Redirect URI** shown there (it ends in `task=oauth.callback`). The platform must be given this exact address.
+**System → Install → Extensions**, upload the package of the [latest release](https://github.com/aboarken/joomla-smanlaytics/releases/latest). Open **Components → Social Media Analytics → Platform Integrations** and choose **Configure** for the platform. The screen shows the setup steps and the **OAuth Redirect URI**.
 
 ## 2. Create the developer app
 
-1. In the [Meta App Dashboard](https://developers.facebook.com/apps/), create an app and add **Facebook Login**. Keep it in **development mode**: then the permissions below work for people who have a role on the app, without App Review.
-2. Make sure your own Facebook account has a role on the app (as its creator you are an admin).
-3. In the product's settings, add the redirect URI from step 1 to the allowed OAuth redirect URIs.
-4. Request the permissions `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`, `read_insights` (all read-only).
-5. Copy the **App ID** (the client ID) and the **App Secret** from the app's basic settings.
+Follow the steps on the platform's **Configure** screen in Joomla, or the same steps in [docs/providers/facebook.md](../providers/facebook.md#set-it-up-step-by-step).
 
 ## 3. Connect
 

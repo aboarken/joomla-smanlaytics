@@ -28,16 +28,21 @@ final class PlatformRepository
     public function __construct(
         private readonly DatabaseInterface $db,
         private readonly TokenVault $vault,
-        private readonly string $redirectUri
+        private readonly string $siteUrl
     ) {
     }
 
     /**
-     * The single OAuth redirect URI used by every platform (the provider is identified by the state value).
+     * The OAuth redirect URI (the provider is identified by the state value).
+     *
+     * @param   bool  $static  Without a query string, for platforms that refuse or drop one: a static page that
+     *                         passes the platform's answer on to the same controller task.
      */
-    public function getRedirectUri(): string
+    public function getRedirectUri(bool $static = false): string
     {
-        return $this->redirectUri;
+        return rtrim($this->siteUrl, '/') . ($static
+            ? '/media/com_smanlaytics/oauth/callback.html'
+            : '/administrator/index.php?option=com_smanlaytics&task=oauth.callback');
     }
 
     /**
@@ -51,9 +56,11 @@ final class PlatformRepository
     /**
      * Credentials of an enabled, configured platform, or null.
      *
+     * @param   bool  $staticRedirectUri  See getRedirectUri().
+     *
      * @throws  \Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\CryptoException  If the secret cannot be decrypted.
      */
-    public function getCredentials(string $provider): ?AppCredentials
+    public function getCredentials(string $provider, bool $staticRedirectUri = false): ?AppCredentials
     {
         $query = $this->db->createQuery()
             ->select($this->db->quoteName(['client_id', 'client_secret_enc', 'settings', 'enabled']))
@@ -69,6 +76,6 @@ final class PlatformRepository
         $secret   = $row->client_secret_enc ? $this->vault->decrypt($row->client_secret_enc, self::secretContext($provider)) : '';
         $settings = json_decode((string) $row->settings, true);
 
-        return new AppCredentials($row->client_id, $secret, $this->redirectUri, \is_array($settings) ? $settings : []);
+        return new AppCredentials($row->client_id, $secret, $this->getRedirectUri($staticRedirectUri), \is_array($settings) ? $settings : []);
     }
 }

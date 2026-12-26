@@ -92,9 +92,4 @@ class PlatformsModel extends BaseDatabaseModel
 
         return $items;
     }
-
-    public function getRedirectUri(): string
-    {
-        return $this->smanlaytics()->getPlatformRepository()->getRedirectUri();
-    }
 }

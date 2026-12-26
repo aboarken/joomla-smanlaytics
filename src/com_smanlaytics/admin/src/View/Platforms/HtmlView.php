@@ -28,14 +28,11 @@ class HtmlView extends AbstractHtmlView
      */
     protected $items = [];
 
-    protected string $redirectUri = '';
-
     public function display($tpl = null): void
     {
         /** @var \Smanlaytics\Component\Smanlaytics\Administrator\Model\PlatformsModel $model */
         $model       = $this->getModel();
-        $this->items       = $model->getItems();
-        $this->redirectUri = $model->getRedirectUri();
+        $this->items = $model->getItems();
 
         $this->getDocument()->getWebAssetManager()->useStyle('com_smanlaytics.admin');
 

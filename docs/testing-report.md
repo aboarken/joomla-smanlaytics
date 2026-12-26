@@ -569,3 +569,21 @@ Run with the published `pkg_smanlaytics-1.1.1.zip`. Each site passed all 8 brows
 | 5.4.12 | 8.2 | MariaDB 11.4 |
 
 The 225 unit tests and PHPStan with each version's rules also pass for PHP 8.4 and 8.5.
+
+## 1.1.2: setup steps, redirect address without parameters, 2026-12-26
+
+The setup steps were written from the platforms' own setup pages, read on 2026-12-26. Every link (48 addresses) was opened in a browser. Meta's app dashboard answers "Page Not Found" until you sign in, so those steps say to sign in first; pages behind a sign-in were only checked up to the sign-in form.
+
+Two setup problems were found while writing the steps, and fixed:
+
+- **TikTok** refuses redirect addresses with parameters, and **LinkedIn** ignores the parameters. Both now use a static page that passes the answer on to Joomla.
+- **LinkedIn** allows no second product on an app with the *Community Management API*, but the integration also needed *Sign In with LinkedIn*. It now identifies the member with `r_basicprofile` (`/v2/me`). The live address answered an invalid token with `INVALID_ACCESS_TOKEN`, as documented.
+
+| Test | Result |
+|---|---|
+| All 8 browser suites on Joomla 6.2.2 with MySQL and PostgreSQL and on Joomla 5.4.12 (PHP 8.1) with MySQL, updated from the published 1.1.1 | Pass, no PHP messages |
+| Connection suite, now 79 checks: all 15 Configure screens show the steps with HTTPS links; the redirect page passes on only `state`, `code`, `auth_code` and `error` | Pass |
+| Update 1.0.2 → 1.1.2 on MySQL and PostgreSQL: data kept, same schema as a fresh install; uninstall leaves nothing | Pass |
+| Unit tests (257), PHPCS, PHPStan against Joomla 5 and 6 | Pass |
+
+Not repeated for this version: MariaDB, PHP 8.4 and PHP 8.5. **Real accounts: not tested**, so no app has been created at a platform by following the steps.

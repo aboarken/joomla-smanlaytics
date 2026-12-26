@@ -26,7 +26,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -41,7 +43,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  0.4.0
  */
-final class YoutubeProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class YoutubeProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     private const AUTHORIZE = 'https://accounts.google.com/o/oauth2/v2/auth';
     private const TOKEN     = 'https://oauth2.googleapis.com/token';
@@ -106,6 +108,36 @@ final class YoutubeProvider extends AbstractOAuth2Provider implements AnalyticsP
             'https://developers.google.com/youtube/analytics',
             true
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_YOUTUBE_SETUP_1', [
+                'Google Cloud Console' => 'https://console.cloud.google.com/',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_YOUTUBE_SETUP_2', [
+                'YouTube Data API v3' => 'https://console.cloud.google.com/apis/library/youtube.googleapis.com',
+                'YouTube Analytics API' => 'https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_YOUTUBE_SETUP_3', [
+                'Google Auth Platform' => 'https://console.cloud.google.com/auth/branding',
+                'Consent screen (Google guide)' => 'https://developers.google.com/workspace/guides/configure-oauth-consent',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_YOUTUBE_SETUP_4', [
+                'Audience' => 'https://console.cloud.google.com/auth/audience',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_YOUTUBE_SETUP_5', [
+                'Data Access' => 'https://console.cloud.google.com/auth/scopes',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_YOUTUBE_SETUP_6', [
+                'Clients' => 'https://console.cloud.google.com/auth/clients',
+                'Manage OAuth clients (Google guide)' => 'https://support.google.com/cloud/answer/15549257',
+            ]),
+        ];
     }
 
     public function getAllowedHosts(): array

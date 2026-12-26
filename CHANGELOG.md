@@ -2,6 +2,13 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.2 – setup steps for every platform
+- **Platform Integrations → Configure** shows numbered setup steps with links for each of the 15 integrations. The same steps are in `docs/providers/`, written by `build/setup-docs.php`.
+- TikTok and LinkedIn (organic and ads): new redirect address without parameters, `/media/com_smanlaytics/oauth/callback.html`. TikTok refuses addresses with parameters, and LinkedIn ignores the parameters. The old address keeps answering, but LinkedIn and TikTok apps must have the new one registered before an account is connected or reauthorised.
+- LinkedIn Pages: the sign-in uses `r_basicprofile` instead of OpenID Connect, because LinkedIn allows no other product on an app with the Community Management API.
+- The redirect address moved from the platform list to each platform's Configure screen.
+- For developers: `SetupGuideInterface`, `SetupStep` and `Capabilities::$staticRedirectUri`.
+
 ## 1.1.1 – updates through Joomla, security review of the ads code
 - **Update server**: new versions appear under *System → Update → Extensions*. Every release carries `update.xml` with the SHA-256 and SHA-512 checksums, which Joomla checks before installing.
 - Security: the TikTok (Ads) authorization URL accepts plain TikTok host names only. An address with a backslash passed the check and could send administrators to another site with a valid sign-in state. It could only be entered by users with the permission to manage credentials.

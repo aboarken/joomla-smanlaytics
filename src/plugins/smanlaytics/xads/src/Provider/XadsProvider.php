@@ -25,7 +25,9 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -40,7 +42,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  1.1.0
  */
-final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface
+final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
 {
     /**
      * Stops reading a list of ad accounts if the platform never ends it.
@@ -110,6 +112,28 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
             refetchDays: 14,
             maxRangeDays: self::WINDOW_DAYS
         );
+    }
+
+    /**
+     * Checked against the platform's own documentation on 2026-12-26.
+     */
+    public function getSetupSteps(): array
+    {
+        return [
+            new SetupStep('PLG_SMANLAYTICS_XADS_SETUP_1', [
+                'X Developer Console' => 'https://console.x.com/',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_XADS_SETUP_2'),
+            new SetupStep('PLG_SMANLAYTICS_XADS_SETUP_3', [
+                'X Developer Console' => 'https://console.x.com/',
+                'App settings (X guide)' => 'https://docs.x.com/fundamentals/developer-apps',
+            ]),
+            new SetupStep('PLG_SMANLAYTICS_XADS_SETUP_4'),
+            new SetupStep('PLG_SMANLAYTICS_XADS_SETUP_5', [
+                'Ads API Access Form' => 'https://docs.x.com/forms/ads-api-access',
+                'Step-by-step guide (X)' => 'https://docs.x.com/x-ads-api/getting-started/step-by-step-guide',
+            ]),
+        ];
     }
 
     public function getAllowedHosts(): array

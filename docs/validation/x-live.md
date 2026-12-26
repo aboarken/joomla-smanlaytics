@@ -6,7 +6,7 @@ It takes about 20 minutes. At the end you have a validation report that contains
 
 ## What you need
 
-- A **Joomla 6 site you can sign in to over HTTPS** (a staging copy is ideal). The platform redirects your browser back to this site after you approve access, so it must be reachable from your browser at an `https://` address.
+- A **Joomla site you can sign in to over HTTPS** (a staging copy is ideal). The platform redirects your browser back to this site after you approve access, so it must be reachable from your browser at an `https://` address.
 - An **X account** with some posts.
 - An X developer account with **API credits** (pay-per-use).
 
@@ -14,14 +14,11 @@ Never send the client secret, tokens or passwords to anyone, and don't paste the
 
 ## 1. Install
 
-**System → Install → Extensions**, upload `pkg_smanlaytics-1.0.0.zip` (or newer). Open **Components → Social Media Analytics → Platform Integrations** and copy the **OAuth Redirect URI** shown there (it ends in `task=oauth.callback`). The platform must be given this exact address.
+**System → Install → Extensions**, upload the package of the [latest release](https://github.com/aboarken/joomla-smanlaytics/releases/latest). Open **Components → Social Media Analytics → Platform Integrations** and choose **Configure** for the platform. The screen shows the setup steps and the **OAuth Redirect URI**.
 
 ## 2. Create the developer app
 
-1. In the [X developer console](https://console.x.com/), create an app and set up **OAuth 2.0** with type **Web App** (a confidential client).
-2. Add the redirect URI from step 1 as a callback URI.
-3. The scopes used are `tweet.read`, `users.read` and `offline.access`.
-4. Copy the OAuth 2.0 **Client ID** and **Client Secret** (not the API key and secret of OAuth 1.0a).
+Follow the steps on the platform's **Configure** screen in Joomla, or the same steps in [docs/providers/x.md](../providers/x.md#set-it-up-step-by-step).
 
 ## 3. Connect
 
