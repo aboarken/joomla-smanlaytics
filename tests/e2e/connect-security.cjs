@@ -199,13 +199,14 @@ const check = async (name, fn) => {
     await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
     await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('a', { hasText: 'Configure' }).click()]);
     await page.fill('#jform_client_id', '');
-    await page.fill('#jform_client_secret', 'SESSION-SECRET-MUST-NOT-STAY');
+    const marker = `SESSION-SECRET-${Date.now()}`; // unique, so sessions of earlier runs cannot match
+    await page.fill('#jform_client_secret', marker);
     await page.evaluate(() => { document.getElementById('platform-form').noValidate = true; document.getElementById('platform-form').classList.remove('form-validate'); });
     await Promise.all([page.waitForNavigation(), page.evaluate(() => { const f = document.getElementById('platform-form'); f.task.value = 'platform.apply'; f.submit(); })]);
     assert.match(await message(page), /error|invalid|required|client id/i, 'the save was expected to fail');
     // Joomla stores the session as base64 inside the row.
     const leaked = sql(`SELECT data FROM ${P}session`).some((row) => (row.match(/[A-Za-z0-9+/=]{40,}/g) || [])
-      .some((part) => Buffer.from(part, 'base64').toString('latin1').includes('SESSION-SECRET-MUST-NOT-STAY')) || row.includes('SESSION-SECRET-MUST-NOT-STAY'));
+      .some((part) => Buffer.from(part, 'base64').toString('latin1').includes(marker)) || row.includes(marker));
     assert.equal(leaked, false, 'the client secret is in the session');
     assert.ok(platformId);
     await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('platform.cancel'))]);
