@@ -11,6 +11,7 @@
 namespace Smanlaytics\Component\Smanlaytics\Administrator\Controller;
 
 use Joomla\CMS\Access\Exception\NotAllowed;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\AdminController;
 use Joomla\CMS\Router\Route;
@@ -121,9 +122,7 @@ class AccountsController extends AdminController
     {
         $this->checkToken();
 
-        $user = $this->app->getIdentity();
-
-        if (!$user->authorise('smanlaytics.sync.run', 'com_smanlaytics')) {
+        if (!$this->app->getIdentity()->authorise('smanlaytics.sync.run', 'com_smanlaytics')) {
             throw new NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);
         }
 
@@ -136,14 +135,68 @@ class AccountsController extends AdminController
             return;
         }
 
-        $sync = $this->smanlaytics()->getSyncService();
-        $sync->queueAccounts($ids, SyncService::TRIGGER_MANUAL, (int) $user->id);
-        $result = $sync->runQueue(self::MANUAL_SYNC_SECONDS, $ids);
+        $this->runSync($ids);
+    }
 
-        $this->app->enqueueMessage(
-            Text::sprintf('COM_SMANLAYTICS_SYNC_RESULT', $result['processed'], $result['failed'], $result['remaining']),
-            $result['failed'] > 0 ? 'warning' : 'message'
-        );
+    /**
+     * Synchronises every enabled account (button on the Synchronization screen).
+     */
+    public function syncall(): void
+    {
+        $this->checkToken();
+
+        if (!$this->app->getIdentity()->authorise('smanlaytics.sync.run', 'com_smanlaytics')) {
+            throw new NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+        }
+
+        $ids = $this->smanlaytics()->getSyncService()->enabledAccounts();
+
+        if (!$ids) {
+            $this->app->enqueueMessage(Text::_('COM_SMANLAYTICS_SYNC_NO_ACCOUNTS'), 'warning');
+        }
+
+        $this->runSync($ids);
+    }
+
+    /**
+     * Runs the synchronisation and says for each account what happened.
+     *
+     * @param   list<int>  $ids
+     */
+    private function runSync(array $ids): void
+    {
+        // Keep going if the browser or a proxy gives up waiting.
+        ignore_user_abort(true);
+
+        if (\function_exists('set_time_limit')) {
+            set_time_limit(300);
+        }
+
+        $userId = (int) $this->app->getIdentity()->id;
+
+        foreach ($this->smanlaytics()->getSyncService()->syncNow($ids, $userId, self::MANUAL_SYNC_SECONDS) as $row) {
+            $name   = htmlspecialchars((string) $row->name, ENT_QUOTES, 'UTF-8');
+            $reason = htmlspecialchars((string) $row->error_message, ENT_QUOTES, 'UTF-8');
+            $time   = static fn (?string $utc): string => HTMLHelper::_('date', $utc ?: 'now', Text::_('DATE_FORMAT_LC6'));
+
+            [$text, $type] = match (true) {
+                $row->status === SyncService::STATUS_DONE => [Text::sprintf('COM_SMANLAYTICS_SYNC_DONE', $name), 'message'],
+                $row->status === SyncService::STATUS_PARTIAL => [Text::sprintf('COM_SMANLAYTICS_SYNC_PARTIAL', $name, $reason), 'warning'],
+                $row->status === SyncService::STATUS_RUNNING => [
+                    Text::sprintf('COM_SMANLAYTICS_SYNC_RUNNING', $name, $time($row->started_at)),
+                    'warning',
+                ],
+                $row->status === SyncService::STATUS_FAILED => [Text::sprintf('COM_SMANLAYTICS_SYNC_FAILED', $name, $reason), 'error'],
+                $row->error_code === SyncService::CODE_CONTINUES => [Text::sprintf('COM_SMANLAYTICS_SYNC_CONTINUES', $name), 'notice'],
+                $row->error_code !== '' => [
+                    Text::sprintf('COM_SMANLAYTICS_SYNC_WAITING', $name, $reason, $time($row->next_run_at)),
+                    'warning',
+                ],
+                default => [Text::sprintf('COM_SMANLAYTICS_SYNC_NOT_STARTED', $name), 'notice'],
+            };
+            $this->app->enqueueMessage($text, $type);
+        }
+
         $this->setRedirect(Route::_('index.php?option=com_smanlaytics&view=syncjobs', false));
     }
 

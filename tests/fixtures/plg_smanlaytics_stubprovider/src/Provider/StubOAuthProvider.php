@@ -199,6 +199,23 @@ final class StubOAuthProvider extends AbstractOAuth2Provider implements Analytic
      */
     private function call(AccountContext $account, string $op, array $query = []): array
     {
+        // Tests write e.g. "slow:daily", "error:snapshot" or "exit:posts" to act like a slow platform,
+        // a program error, or a server that stops PHP.
+        $flag = JPATH_ROOT . '/tmp/smanlaytics-stub-behaviour';
+
+        if (is_file($flag)) {
+            [$act, $on] = explode(':', trim((string) file_get_contents($flag))) + ['', ''];
+
+            if ($on === $op) {
+                match ($act) {
+                    'slow'  => sleep(21),
+                    'error' => throw new \TypeError('Test error <b>access_token=STUB-SECRET-123</b>'),
+                    'exit'  => exit('stopped'),
+                    default => null,
+                };
+            }
+        }
+
         return $this->api()->get(self::BASE . '/api.php', ['op' => $op] + $query, $this->bearer($account->token))->json();
     }
 }

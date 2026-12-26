@@ -621,3 +621,14 @@ The first problems found with a real Facebook account. Two were reported by a us
 - **Browser suites:** all 8 on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4 (PHP 8.1).
 - **Not repeated:** the other suites on MariaDB, PHP 8.4 and 8.5.
 - **Menu:** *Logs*, *Diagnostics* and the *Diagnostics* button on Platform Integrations opened on Joomla 6.2 and 5.4 after an update.
+
+## 1.1.6 – manual synchronisation (2026-12-26)
+
+- **Reported by a user:** "I can't run a manual sync", and the *Sync Now* button could not be found. The exact cause on that site is not known.
+- **Reproduced on a test site:** with a job waiting for a retry, and with a job that was cut off, *Sync Now* ran 0 jobs and showed a green message.
+- **Found in the code:** the time limit was only checked between accounts, although Facebook needs two requests per post (up to 500 posts), so a server could cut the first run off.
+- **New browser tests** (`tests/e2e/sync-flow.cjs`): a waiting job, PHP stopped in the middle, a killed process, a program error containing a secret, a platform slower than the time limit, a disabled account, and *Sync All Accounts Now* with a filled and an empty list.
+- **Button visibility:** *Sync Now* is visible for an administrator at 800 px and wider. At 575 px and narrower Joomla puts the toolbar behind the gear icon.
+- **Unit tests:** 363 pass. **PHPCS, and PHPStan for Joomla 5 and 6:** clean.
+- **Browser suites:** all 8 on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4 (PHP 8.1).
+- **Not repeated:** MariaDB, PHP 8.4 and 8.5. **Not tested:** the synchronisation of a real account.

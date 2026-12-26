@@ -10,6 +10,7 @@
 
 namespace Smanlaytics\Component\Smanlaytics\Administrator\View\Syncjobs;
 
+use Joomla\CMS\Toolbar\Toolbar;
 use Smanlaytics\Component\Smanlaytics\Administrator\View\AbstractListView;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -31,5 +32,13 @@ class HtmlView extends AbstractListView
     protected function getTitleIcon(): string
     {
         return 'sync';
+    }
+
+    protected function addToolbarButtons(Toolbar $toolbar): void
+    {
+        if ($this->getCurrentUser()->authorise('smanlaytics.sync.run', 'com_smanlaytics')) {
+            $toolbar->standardButton('sync', 'COM_SMANLAYTICS_TOOLBAR_SYNC_ALL', 'accounts.syncall')
+                ->icon('icon-sync');
+        }
     }
 }

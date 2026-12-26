@@ -17,6 +17,9 @@ Start with **Diagnostics**: it checks PHP and Joomla versions, libsodium, the si
 
 | Symptom | Cause and fix |
 |---|---|
+| **Sync Now** is missing | It is in the toolbar of **Social Accounts** and of **Synchronization** (*Sync All Accounts Now*, since 1.1.6). It appears once an account is saved, and only with the *Run Synchronization* permission. In narrow windows, click the gear icon at the top right first. |
+| **Sync Now** is greyed out | Tick the account in the list first. |
+| "the first part is stored, but there is more to read" | Normal for the first synchronisation of an account with many posts. Click **Sync Now** again until it says *synchronised*, or let the scheduled task finish. |
 | Nothing is collected | No scheduled task exists, or the scheduler does not run. Create the *Social Media Analytics - Synchronise accounts* task in **System → Scheduled Tasks** and run the scheduler from cron (`php cli/joomla.php scheduler:run`) or a web cron. **Sync Now** on the Social Accounts screen runs immediately. |
 | Jobs stay **Queued** | A platform rate limit paused that platform (see **Logs**), a temporary error is waiting for its retry, or the scheduler is not running. Paused platforms resume by themselves. |
 | Job **Partly done** | One part (for example audience data) was refused, usually for a missing permission; the other parts were stored. The account's last error names the part. |
