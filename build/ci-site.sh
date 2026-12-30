@@ -26,7 +26,10 @@ done
 
 docker run -d --name "$site" --network "$net" -p "127.0.0.1:$port:80" -e JOOMLA_DB_HOST="$db" -e JOOMLA_DB_USER=joomla \
   -e JOOMLA_DB_PASSWORD="$pass" -e JOOMLA_DB_NAME=joomla "$image" >/dev/null
-for _ in $(seq 1 30); do docker exec "$site" test -f installation/joomla.php && break; sleep 2; done
+# The image copies Joomla first and starts the web server after that, so an answer means the files are complete.
+ready=
+for _ in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$port/" && { ready=1; break; }; sleep 2; done
+[ -n "$ready" ] || { echo "The site did not start" >&2; exit 1; }
 
 joomla() { docker exec -u www-data "$site" php "$@"; }
 
