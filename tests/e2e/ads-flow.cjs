@@ -123,6 +123,18 @@ const metric = (id, offset, key, value, origin) => sql(`INSERT INTO ${P}metrics_
     assert.match(text, /Paid \(advertising\) data included\./);
     assert.doesNotMatch(text, /Organic data only\./);
   });
+  await check('A "last 90 days" total is a dash when the last synchronisation got none', async () => {
+    account(905, 'pinterestads', 'pinterest', 'Fixture Ads Pinterest', 'USD');
+    sql(`UPDATE ${P}accounts SET params = '{"campaign_days":90}', last_success_at = '${day(0)} 00:00:00' WHERE id = 905`);
+    for (const [id, ext, title, captured] of [[905, 'pc1', 'Fixture running', 0], [906, 'pc2', 'Fixture stopped', -5]]) {
+      sql(`INSERT INTO ${P}posts (id, account_id, external_id, post_type, title, published_at) VALUES (${id}, 905, '${ext}', 'campaign', '${title}', '${day(-150)} 10:00:00')`);
+      sql(`INSERT INTO ${P}post_metrics (post_id, capture_date, metric_key, value) VALUES (${id}, '${day(captured)}', 'ads.spend', 12)`);
+    }
+    await page.request.post(admin, { form: { option: 'com_cache', task: 'deleteAll', [await page.evaluate(() => window.Joomla.getOptions('csrf.token'))]: '1' } });
+    await open('ads');
+    assert.deepEqual((await row('adsCampaigns', 'Fixture running')).slice(3, 5), ['Last 90 days', '12.00 USD']);
+    assert.deepEqual((await row('adsCampaigns', 'Fixture stopped')).slice(3, 5), ['Last 90 days', '—']);
+  });
   await check('No browser errors', async () => assert.deepEqual(errors, []));
 
   await browser.close();

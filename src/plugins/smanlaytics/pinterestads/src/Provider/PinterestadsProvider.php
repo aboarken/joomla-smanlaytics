@@ -312,7 +312,8 @@ final class PinterestadsProvider extends AbstractOAuth2Provider implements Analy
     }
 
     /**
-     * Totals of the last 90 days. A campaign that is not returned did not run in them.
+     * Totals of the last 90 days. Pinterest does not say why a campaign or a column is missing from the
+     * answer ("If a column has no value, it may not be returned"), so nothing is stored for it.
      */
     public function fetchPostMetrics(AppCredentials $app, AccountContext $account, array $externalIds): array
     {
@@ -328,21 +329,15 @@ final class PinterestadsProvider extends AbstractOAuth2Provider implements Analy
             'granularity'  => 'TOTAL',
             'columns'      => implode(',', array_keys(self::METRICS)),
         ]);
-        $zero   = array_fill_keys(array_column(self::METRICS, 0), 0.0);
-        $totals = array_fill_keys(array_map('strval', $externalIds), $zero);
+        $wanted = array_map('strval', $externalIds);
+        $result = [];
 
         foreach ($rows as $row) {
             $id = \is_array($row) ? (string) ($row['CAMPAIGN_ID'] ?? '') : '';
 
-            if (isset($totals[$id])) {
-                $totals[$id] = array_map(static fn (array $m): float => $m[0], $this->normalize($row)) + $zero;
+            if (\in_array($id, $wanted, true)) {
+                $result[] = new PostMetrics($id, array_map(static fn (array $m): float => $m[0], $this->normalize($row)));
             }
-        }
-
-        $result = [];
-
-        foreach ($totals as $id => $values) {
-            $result[] = new PostMetrics((string) $id, $values);
         }
 
         return $result;

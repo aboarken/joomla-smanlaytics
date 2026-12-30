@@ -4,7 +4,7 @@ Social Media Analytics brings the statistics of your social media accounts and t
 
 It uses only each platform's **official API**, with access you grant through the platform's own sign-in. It never scrapes websites, and it never shows sample or estimated figures: a figure a platform doesn't provide is shown as "not available", not as 0.
 
-> **Status: 1.1.9.** The extension itself (accounts, synchronisation, dashboards, reports, exports, security) is complete and tested on Joomla 5.4 and Joomla 6.2 with MySQL 8.0, MariaDB 10.11 and 11.4, and PostgreSQL 16, including upgrading Joomla itself from 5 to 6 (see [docs/testing-report.md](docs/testing-report.md)).
+> **Status: 1.1.10.** The extension itself (accounts, synchronisation, dashboards, reports, exports, security) is complete and tested on Joomla 5.4 and Joomla 6.2 with MySQL 8.0, MariaDB 10.11 and 11.4, and PostgreSQL 16, including upgrading Joomla itself from 5 to 6 (see [docs/testing-report.md](docs/testing-report.md)).
 >
 > **Facebook Pages has been confirmed with a real Page** (connected, synchronised, figures compared with Meta Business Suite by a site owner). **The other 14 integrations (seven organic, seven advertising) are still labelled _Experimental_.** They follow each platform's official documentation, are tested against its documented response formats, and every API call has been sent to the live platform APIs with invalid credentials (every endpoint exists, errors are handled; see [docs/live-probe/](docs/live-probe/)). None of these has yet been run with a real account, so the first live connection of a platform may need a fix. Before relying on the figures, run **Diagnostics → Validate Integration** and compare them with the platform's own analytics; step-by-step guides are in [docs/validation/](docs/validation/).
 
@@ -151,7 +151,7 @@ Even so, each platform defines metrics such as "engagement" in its own way, so c
 
 ## Requirements
 
-- **Joomla 5.3 or later, or Joomla 6** (tested: 5.3.4, 5.4.12 and 6.2.2). Joomla 5.0–5.2 lack an API the package uses, and the installer refuses them.
+- **Joomla 5.3 or later, or Joomla 6** (tested on running sites with 5.3.4, 5.4.12 and 6.2.2). Joomla 5.0–5.2 lack an API the package uses, and the installer refuses them.
 - **PHP 8.1 or later**, within what your Joomla version supports: Joomla 5 needs 8.1+, Joomla 6 needs 8.3+ (tested: 8.1, 8.2 and 8.3 on Joomla 5; 8.3, 8.4 and 8.5 on Joomla 6). The sodium extension is recommended; Joomla's bundled `sodium_compat` is used otherwise.
 - **A database Joomla supports:** MySQL 8.0.13+, MariaDB 10.4+ (Joomla 5) / 10.6+ (Joomla 6) or PostgreSQL (tested: MySQL 8.0, MariaDB 10.11 and 11.4, PostgreSQL 16).
 - **HTTPS** for the administrator, because platforms require HTTPS redirect addresses.

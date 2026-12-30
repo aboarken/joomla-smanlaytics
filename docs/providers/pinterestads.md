@@ -66,6 +66,7 @@ Click rate, cost per click and cost per 1,000 impressions are calculated from th
 
 - Pinterest reports only the **last 90 days**. Older days are kept once collected.
 - Campaign totals also cover the last 90 days, not the whole campaign. The screen says so.
+- Pinterest only says that "if a column has no value, it may not be returned". A missing campaign or figure is therefore not stored as 0; the campaign list shows a dash.
 - Days are UTC days. The last 30 days are fetched again.
 - What people do later with a saved ad ("earned" results, the `_2` columns) is not included.
 

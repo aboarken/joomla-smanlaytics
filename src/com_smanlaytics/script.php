@@ -38,8 +38,8 @@ return new class () implements ServiceProviderInterface {
                 private string $previousVersion = '';
 
                 /**
-                 * Lowest supported versions. Joomla 5.3 is the first release with every API this package
-                 * uses (Form::addControlField()); PHP 8.1 is Joomla 5's minimum.
+                 * Lowest supported versions. Form::addControlField() needs Joomla 5.3; APIs that came later
+                 * are guarded (see docs/developer-guide.md). PHP 8.1 is Joomla 5's minimum.
                  */
                 private const MINIMUM_PHP    = '8.1.0';
                 private const MINIMUM_JOOMLA = '5.3.0';

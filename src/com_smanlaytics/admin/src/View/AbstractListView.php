@@ -10,6 +10,7 @@
 
 namespace Smanlaytics\Component\Smanlaytics\Administrator\View;
 
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\State;
 use Joomla\CMS\Pagination\Pagination;
 
@@ -58,9 +59,19 @@ abstract class AbstractListView extends AbstractHtmlView
     {
         /** @var \Joomla\CMS\MVC\Model\ListModel $model */
         $model = $this->getModel();
-        $model->setUseExceptions(true);
 
-        $this->items         = $model->getItems();
+        // Joomla 5.4 and later throw exceptions here; Joomla 5.3 returns false and keeps the error in the model.
+        if (method_exists($model, 'setUseExceptions')) {
+            $model->setUseExceptions(true);
+        }
+
+        $items = $model->getItems();
+
+        if (!\is_array($items)) {
+            throw new \RuntimeException(Text::_('JERROR_AN_ERROR_HAS_OCCURRED'), 500);
+        }
+
+        $this->items         = $items;
         $this->pagination    = $model->getPagination();
         $this->state         = $model->getState();
         $this->filterForm    = $model->getFilterForm();

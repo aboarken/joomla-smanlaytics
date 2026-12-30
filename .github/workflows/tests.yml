@@ -1,0 +1,92 @@
+# Runs on every push and pull request, and before every release (release.yml calls it).
+name: Tests
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests, PHP ${{ matrix.php }}, ${{ matrix.joomla }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.1', phpunit: phpunit10, joomla: joomla53 }
+          - { php: '8.2', phpunit: phpunit10, joomla: joomla5 }
+          - { php: '8.3', phpunit: phpunit12, joomla: joomla6 }
+          - { php: '8.4', phpunit: phpunit12, joomla: joomla6 }
+          - { php: '8.5', phpunit: phpunit12, joomla: joomla6 }
+    env:
+      PHP: ${{ matrix.php }}
+      PHPUNIT: ${{ matrix.phpunit }}
+      JOOMLA: ${{ matrix.joomla }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: build/ci-tools.sh .ci "$PHPUNIT" "$JOOMLA"
+      - name: PHP with the zip extension
+        run: |
+          printf 'FROM php:%s-cli\nRUN apt-get update -qq && apt-get install -y -qq libzip-dev >/dev/null && docker-php-ext-install zip >/dev/null\n' "$PHP" | docker build -q -t ci-php -
+      - name: Syntax
+        run: docker run --rm -v "$PWD:/app" -w /app ci-php sh -c 'find src tests build -name "*.php" -print0 | xargs -0 -n1 php -l | grep -v "^No syntax errors" && exit 1 || exit 0'
+      - name: Unit tests
+        run: docker run --rm -v "$PWD:/app" -w /app -e JOOMLA_ROOT="/app/.ci/$JOOMLA" ci-php php ".ci/$PHPUNIT.phar" --display-deprecations --display-warnings --display-notices
+
+  static:
+    name: Code style and static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: build/ci-tools.sh .ci phpcs phpstan joomla53 joomla5 joomla6
+      - name: Code style (PSR-12)
+        run: php .ci/phpcs.phar -q
+      - name: PHPStan, Joomla 6
+        run: JOOMLA_ROOT="$PWD/.ci/joomla6" php -d memory_limit=2G .ci/phpstan.phar analyse -c phpstan.neon.dist --no-progress
+      - name: PHPStan, Joomla 5.4
+        run: JOOMLA_ROOT="$PWD/.ci/joomla5" php -d memory_limit=2G .ci/phpstan.phar analyse -c phpstan-joomla5.neon.dist --no-progress
+      - name: PHPStan, Joomla 5.3
+        run: JOOMLA_ROOT="$PWD/.ci/joomla53" php -d memory_limit=2G .ci/phpstan.phar analyse -c phpstan-joomla5.neon.dist --no-progress
+
+  site:
+    name: Install and open every screen, Joomla ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: '5.3', image: 'joomla:5.3-php8.1-apache' }
+          - { version: '5.4', image: 'joomla:5.4-php8.3-apache' }
+          - { version: '6', image: 'joomla:6-php8.4-apache' }
+    env:
+      IMAGE: ${{ matrix.image }}
+      VERSION: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Browser
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Build
+        run: |
+          php -m | grep -qi '^zip$' || { sudo apt-get update -q; sudo apt-get install -y -q php-zip; }
+          php build/build.php
+      - name: Install and open every screen
+        run: build/ci-site.sh "$IMAGE" "$VERSION"

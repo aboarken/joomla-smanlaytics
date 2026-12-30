@@ -24,12 +24,13 @@ return new class () implements ServiceProviderInterface {
     {
         $container->set(
             PluginInterface::class,
-            $container->lazy(Smanlaytics::class, function () {
+            // Not Container::lazy(): Joomla 5.3 does not have it, and an error here stops all scheduled tasks of the site.
+            static function () {
                 $plugin = new Smanlaytics((array) PluginHelper::getPlugin('task', 'smanlaytics'));
                 $plugin->setApplication(Factory::getApplication());
 
                 return $plugin;
-            })
+            }
         );
     }
 };

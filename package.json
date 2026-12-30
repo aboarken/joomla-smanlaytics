@@ -1,0 +1,9 @@
+{
+  "name": "joomla-smanlaytics-tests",
+  "description": "Browser tests only; nothing from npm is part of the extension.",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

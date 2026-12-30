@@ -293,11 +293,12 @@ final class GoogleadsProvider extends AbstractOAuth2Provider implements Analytic
                 $days[(string) ($row['segments']['date'] ?? '')] = $row['metrics'] ?? [];
             }
 
-            // Google leaves out days on which every figure is zero.
+            // Google documents that rows are left out when every selected figure is zero, so a finished day
+            // without a row is a day with zeros (developers.google.com/google-ads/api/docs/reporting/zero-metrics).
             for ($day = $start; $day <= $end; $day = $day->modify('+1 day')) {
                 $date = $day->format('Y-m-d');
 
-                foreach ($this->normalize($days[$date] ?? []) as $key => [$value, $field]) {
+                foreach (isset($days[$date]) ? $this->normalize($days[$date]) : $this->zeros() as $key => [$value, $field]) {
                     $values[] = new MetricValue($key, $date, $value, MetricKind::Counter, $field, Capabilities::ORIGIN_PAID);
                 }
             }
@@ -378,7 +379,7 @@ final class GoogleadsProvider extends AbstractOAuth2Provider implements Analytic
     }
 
     /**
-     * 64-bit integers arrive as strings; a requested field that is left out is zero.
+     * 64-bit integers arrive as strings. A field missing from a returned row was not reported and is left out.
      *
      * @param   array<string, mixed>  $metrics
      *
@@ -389,8 +390,23 @@ final class GoogleadsProvider extends AbstractOAuth2Provider implements Analytic
         $values = [];
 
         foreach (self::METRICS as $name => [$field, $key, $divisor]) {
-            $value        = $metrics[$name] ?? 0;
-            $values[$key] = [is_numeric($value) ? (float) $value / $divisor : 0.0, $field];
+            if (is_numeric($metrics[$name] ?? null)) {
+                $values[$key] = [(float) $metrics[$name] / $divisor, $field];
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * @return  array<string, array{0: float, 1: string}>
+     */
+    private function zeros(): array
+    {
+        $values = [];
+
+        foreach (self::METRICS as [$field, $key]) {
+            $values[$key] = [0.0, $field];
         }
 
         return $values;

@@ -343,7 +343,7 @@ On both databases (Joomla 6.2.2 CLI installer, the same installer code as the br
 | Upgrading Joomla 5.4 → 6.2 with the package installed | Tested (same section) |
 | Other Joomla 6.x | Not tested |
 | Upload through the browser installer | Tested (see "Joomla 5 support" below) |
-| Joomla 5.3 / 5.4 | Tested (see "Joomla 5 support" below) |
+| Joomla 5.3 / 5.4 | 5.4 tested. 5.3: only the installation was tested; the screens failed until 1.1.10 (see there) |
 | Live platform APIs | **Not tested** for any integration; see each provider's validation checklist |
 
 ## Validation tool (after 1.0.0-rc1), 2026-12-17
@@ -688,3 +688,13 @@ Each new test in `tests/e2e/connect-security.cjs` fails on 1.1.6 and passes on 1
 - **What is not known:** which figures and which days were compared, and whether **Diagnostics → Validate Integration** was run. No report was received. The open points in `docs/providers/facebook.md` (Page token expiry, day boundaries, deprecated metrics) are therefore not settled one by one.
 - **Result:** the *Experimental* label is removed from Facebook Pages only. Instagram, Threads and Meta Ads use the same Meta app but were not part of this run and keep the label.
 - **Checks for this version:** unit tests, PHPCS, PHPStan for Joomla 5 and 6, and the connect and smoke suites on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4. The other suites were not repeated: only the label changed.
+
+## 1.1.10 – immediate audit findings (2026-12-30)
+
+- **Joomla 5.3 reproduced first:** on a fresh Joomla 5.3.4 site (PHP 8.1, MySQL) with 1.1.9, five list screens and Joomla's *Scheduled Tasks* screens returned HTTP 500. Earlier reports counted 5.3 as tested although only the installation had been; the test site meant for 5.3 held 5.4.12.
+- **After the fix:** all 8 browser suites pass on Joomla 5.3.4, for the first time, and on Joomla 5.4.12 (PHP 8.1), 6.2.2 with MySQL and 6.2.2 with PostgreSQL. No PHP messages in the server logs. The new campaign check first failed because of its own test data; the ads suite was repeated on all four sites with the final package.
+- **New automated check** (`build/ci-site.sh`): installs the package on a fresh site, checks that the site has the Joomla version it should, and opens every screen. It fails with 1.1.9 on Joomla 5.3.4 and passes with 1.1.10 on 5.3.4, 5.4.12 and 6.2.2.
+- **Advertising figures:** unit tests for what Pinterest Ads and Google Ads leave out, and a browser test that an outdated "last 90 days" total is shown as a dash. No real ad account was used.
+- **X field names:** compared with X's API description 2.175 (`https://api.x.com/2/openapi.json`). Not confirmed with a real account.
+- **Checks:** 381 unit tests; PHPCS; PHPStan against Joomla 6.2.2, 5.4.12 and 5.3.4. The same run on GitHub for every push.
+- **Not repeated:** the full browser suites on MariaDB, PHP 8.4 and 8.5 (the new check opens all screens on PHP 8.4), and the look test.

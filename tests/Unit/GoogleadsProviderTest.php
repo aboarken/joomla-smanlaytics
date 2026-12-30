@@ -173,7 +173,8 @@ final class GoogleadsProviderTest extends TestCase
         $this->transport->queue(200, '{"results":[{"campaign":{"id":"77"},"metrics":{"impressions":"5","costMicros":"2500000"}}]}');
         $metrics = $this->provider->fetchPostMetrics($this->app(), $this->account(), ['77', "1) OR (1"]);
 
-        $this->assertSame(2.5, $metrics[0]->values['ads.spend']);
+        // Fields missing from a returned row are left out, not stored as 0.
+        $this->assertSame(['core.impressions' => 5.0, 'ads.spend' => 2.5], $metrics[0]->values);
         $this->assertStringEndsWith('campaign.id IN (77)', $this->gaql(1));
     }
 

@@ -77,6 +77,11 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
         'bookmark_count'   => 'core.saves',
     ];
 
+    /**
+     * X's API description uses the new names; an older page of its documentation still shows these.
+     */
+    private const FORMER_NAMES = ['post_count' => 'tweet_count', 'repost_count' => 'retweet_count'];
+
     public function getKey(): string
     {
         return 'x';
@@ -248,8 +253,10 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
         $values  = [];
 
         foreach (self::USER_GAUGES as $field => $key) {
-            if (is_numeric($metrics[$field] ?? null)) {
-                $values[] = new MetricValue($key, $today, (float) $metrics[$field], MetricKind::Gauge, 'public_metrics.' . $field);
+            $value = $this->figure($metrics, $field);
+
+            if ($value !== null) {
+                $values[] = new MetricValue($key, $today, $value, MetricKind::Gauge, 'public_metrics.' . $field);
             }
         }
 
@@ -300,8 +307,10 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
                 $values  = [];
 
                 foreach (self::POST_METRICS as $field => $key) {
-                    if (is_numeric($metrics[$field] ?? null)) {
-                        $values[$key] = (float) $metrics[$field];
+                    $value = $this->figure($metrics, $field);
+
+                    if ($value !== null) {
+                        $values[$key] = $value;
                     }
                 }
 
@@ -310,6 +319,16 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
         }
 
         return $result;
+    }
+
+    /**
+     * @param   array<string, mixed>  $metrics
+     */
+    private function figure(array $metrics, string $field): ?float
+    {
+        $value = $metrics[$field] ?? $metrics[self::FORMER_NAMES[$field] ?? ''] ?? null;
+
+        return is_numeric($value) ? (float) $value : null;
     }
 
     /**

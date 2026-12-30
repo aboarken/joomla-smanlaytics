@@ -64,6 +64,8 @@ Per day and per campaign, all marked *paid*:
 | metrics.conversions | `ads.conversions` |
 | metrics.conversions_value | `ads.conversion_value` |
 
+Google leaves out days on which every figure is zero ([zero metrics](https://developers.google.com/google-ads/api/docs/reporting/zero-metrics)), so a finished day without a row is stored as 0. A figure missing from a returned row is not stored.
+
 Click rate, cost per click and cost per 1,000 impressions are calculated from these totals.
 
 ## Limits
