@@ -688,3 +688,13 @@ Each new test in `tests/e2e/connect-security.cjs` fails on 1.1.6 and passes on 1
 - **What is not known:** which figures and which days were compared, and whether **Diagnostics → Validate Integration** was run. No report was received. The open points in `docs/providers/facebook.md` (Page token expiry, day boundaries, deprecated metrics) are therefore not settled one by one.
 - **Result:** the *Experimental* label is removed from Facebook Pages only. Instagram, Threads and Meta Ads use the same Meta app but were not part of this run and keep the label.
 - **Checks for this version:** unit tests, PHPCS, PHPStan for Joomla 5 and 6, and the connect and smoke suites on Joomla 6.2 (MySQL, PostgreSQL) and Joomla 5.4. The other suites were not repeated: only the label changed.
+
+## 1.1.10 – immediate audit findings (2026-12-30)
+
+- **Joomla 5.3 reproduced first:** on a fresh Joomla 5.3.4 site (PHP 8.1, MySQL) with 1.1.9, five list screens and Joomla's *Scheduled Tasks* screens returned HTTP 500. Earlier reports counted 5.3 as tested although only the installation had been; the test site meant for 5.3 held 5.4.12.
+- **After the fix:** RESULT PENDING (the last browser suites are still running).
+- **New automated check** (`build/ci-site.sh`): installs the package on a fresh site, checks that the site has the Joomla version it should, and opens every screen. It fails with 1.1.9 on Joomla 5.3.4 and passes with 1.1.10 on 5.3.4, 5.4.12 and 6.2.2.
+- **Advertising figures:** unit tests for what Pinterest Ads and Google Ads leave out, and a browser test that an outdated "last 90 days" total is shown as a dash. No real ad account was used.
+- **X field names:** compared with X's API description 2.175 (`https://api.x.com/2/openapi.json`). Not confirmed with a real account.
+- **Checks:** 381 unit tests; PHPCS; PHPStan against Joomla 6.2.2, 5.4.12 and 5.3.4. The same run on GitHub for every push.
+- **Not repeated:** the full browser suites on MariaDB, PHP 8.4 and 8.5 (the new check opens all screens on PHP 8.4), and the look test.

@@ -196,3 +196,6 @@ Administrator screens follow Joomla's own buttons, icons, headings and forms, an
 
 ## 1.1.9
 - Facebook Pages confirmed with a real Page by a site owner; its Experimental label is removed.
+
+## 1.1.10
+- Immediate findings of the audit: Joomla 5.3 works, unreported ad figures are no longer stored as 0, tests run on GitHub for every push and before every release.

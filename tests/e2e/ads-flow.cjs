@@ -125,7 +125,7 @@ const metric = (id, offset, key, value, origin) => sql(`INSERT INTO ${P}metrics_
   });
   await check('A "last 90 days" total is a dash when the last synchronisation got none', async () => {
     account(905, 'pinterestads', 'pinterest', 'Fixture Ads Pinterest', 'USD');
-    sql(`UPDATE ${P}accounts SET params = '{\\"campaign_days\\":90}', last_success_at = '${NOW}' WHERE id = 905`);
+    sql(`UPDATE ${P}accounts SET params = '{\\"campaign_days\\":90}', last_success_at = '${day(0)} 00:00:00' WHERE id = 905`);
     for (const [id, ext, title, captured] of [[905, 'pc1', 'Fixture running', 0], [906, 'pc2', 'Fixture stopped', -5]]) {
       sql(`INSERT INTO ${P}posts (id, account_id, external_id, post_type, title, published_at) VALUES (${id}, 905, '${ext}', 'campaign', '${title}', '${day(-150)} 10:00:00')`);
       sql(`INSERT INTO ${P}post_metrics (post_id, capture_date, metric_key, value) VALUES (${id}, '${day(captured)}', 'ads.spend', 12)`);
