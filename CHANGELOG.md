@@ -2,6 +2,14 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.10 – Joomla 5.3, missing ad figures, automated checks
+- **Fixed:** on Joomla 5.3, Social Accounts, Content Performance, Reports, Synchronization and Logs failed with an error.
+- **Fixed:** on Joomla 5.3, the extension broke Joomla's *Scheduled Tasks* screen and all scheduled tasks of the site. Joomla 5.4 and 6 were not affected by either.
+- **Fixed:** Pinterest Ads stored 0 for campaigns and figures that Pinterest did not report. Google Ads did the same for figures missing from a returned row. They are now left out, and the campaign list shows a dash. Zeros stored earlier are kept.
+- **Fixed:** the campaign list no longer shows an old "last 90 days" total when the last synchronisation got none.
+- X also understands the former field names `tweet_count` and `retweet_count`.
+- Every push, pull request and release now runs the unit tests on PHP 8.1 to 8.5, the static checks, and an installation with all screens opened on Joomla 5.3, 5.4 and 6. A release is published only if all pass.
+
 ## 1.1.9 – Facebook Pages confirmed
 - **Facebook Pages is no longer labelled *Experimental*.** A site owner connected a real Page, synchronised it and reported that the figures match Meta Business Suite. The other 14 integrations keep the label.
 

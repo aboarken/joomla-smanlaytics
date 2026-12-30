@@ -122,14 +122,13 @@ final class PinterestadsProviderTest extends TestCase
         $this->assertSame(gmdate('Y-m-d', strtotime('-89 days')), $this->query(0)['start_date']);
     }
 
-    public function testACampaignWithoutRecentActivityGetsZeros(): void
+    public function testWhatPinterestDoesNotReportIsLeftOut(): void
     {
         $this->transport->queue(200, '[{"CAMPAIGN_ID":"11","IMPRESSION_1":5}]');
         $metrics = $this->provider->fetchPostMetrics($this->app(), $this->account(), ['11', '12']);
 
-        $this->assertSame(5.0, $metrics[0]->values['core.impressions']);
-        $this->assertSame(0.0, $metrics[0]->values['ads.spend']);
-        $this->assertSame(['12', 0.0], [$metrics[1]->externalId, $metrics[1]->values['core.impressions']]);
+        $this->assertCount(1, $metrics);
+        $this->assertSame(['11', ['core.impressions' => 5.0]], [$metrics[0]->externalId, $metrics[0]->values]);
     }
 
     public function testUnauthorizedIsAnAuthorizationFailure(): void

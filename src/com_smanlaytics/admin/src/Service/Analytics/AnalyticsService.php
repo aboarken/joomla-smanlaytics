@@ -506,19 +506,54 @@ final class AnalyticsService
                 return [];
             }
 
+            $lastSync = $this->lastSyncDates(array_keys($accounts));
+
             // Ascending by capture date: the last row per metric is the latest value.
             $query = $this->db->createQuery()
-                ->select($this->db->quoteName(['post_id', 'metric_key', 'value']))
+                ->select($this->db->quoteName(['post_id', 'metric_key', 'value', 'capture_date']))
                 ->from($this->db->quoteName('#__smanlaytics_post_metrics'))
                 ->whereIn($this->db->quoteName('post_id'), array_keys($campaigns))
                 ->order($this->db->quoteName('capture_date'));
 
             foreach ($this->rows($query) as $r) {
+                $campaign = $campaigns[(int) $r->post_id];
+
+                // "Last 90 days" must not show an old total when the last synchronisation got none.
+                if ($campaign['days'] > 0 && substr((string) $r->capture_date, 0, 10) < ($lastSync[$campaign['account_id']] ?? '')) {
+                    continue;
+                }
+
                 $campaigns[(int) $r->post_id]['metrics'][(string) $r->metric_key] = (float) $r->value;
             }
 
             return array_values($campaigns);
         });
+    }
+
+    /**
+     * Day before the last successful synchronisation, per account. One day of tolerance, because figures
+     * are dated in the account's time zone and a long synchronisation can pass midnight.
+     *
+     * @param   list<int>  $accountIds
+     *
+     * @return  array<int, string>
+     */
+    private function lastSyncDates(array $accountIds): array
+    {
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName(['id', 'last_success_at']))
+            ->from($this->db->quoteName('#__smanlaytics_accounts'))
+            ->whereIn($this->db->quoteName('id'), $accountIds);
+        $dates = [];
+
+        foreach ($this->db->setQuery($query)->loadObjectList() as $row) {
+            if ($row->last_success_at) {
+                $synced                = new \DateTimeImmutable((string) $row->last_success_at, new \DateTimeZone('UTC'));
+                $dates[(int) $row->id] = $synced->modify('-1 day')->format('Y-m-d');
+            }
+        }
+
+        return $dates;
     }
 
     /**

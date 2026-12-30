@@ -32,7 +32,7 @@ These follow the Joomla manual (https://manual.joomla.org/) and, where the manua
 
 - DI service provider with `MVCFactory` and `ComponentDispatcherFactory`. There is no site part.
 - Installer scripts return a `ServiceProviderInterface` that registers an `InstallerScriptInterface` implementation. They implement the interface directly, not through Joomla 6's `InstallerScriptTrait` (see "Static analysis" below), and check the minimum PHP and Joomla versions and refuse downgrades themselves.
-- The trait's `checkDowngrade()` does not detect downgrades when an extension is installed from a package. Our scripts override it and read the installed version from `#__extensions`.
+- The trait's `checkDowngrade()` does not detect downgrades when an extension is installed from a package. Our own check reads the installed version from `#__extensions`.
 - Database access always uses `createQuery()`, `quoteName()` and bound parameters.
 - Output in templates is escaped with `$this->escape()`.
 - Assets are registered in `media/com_smanlaytics/joomla.asset.json` and loaded with the Web Asset Manager.
@@ -101,6 +101,28 @@ The package, component and every plugin manifest carry the same version, and `bu
 php build/build.php
 ```
 
+## Automated checks
+
+`.github/workflows/tests.yml` runs on every push and pull request, and before every release. A release is not published unless all of it passes:
+
+| Job | What it does |
+|---|---|
+| Unit tests | Syntax check and PHPUnit on PHP 8.1 (Joomla 5.3), 8.2 (Joomla 5.4), 8.3, 8.4 and 8.5 (Joomla 6) |
+| Code style and static analysis | PHPCS, and PHPStan against Joomla 6.2, 5.4 and 5.3 |
+| Install and open every screen | Installs the built package on fresh Joomla 5.3, 5.4 and 6 sites and opens every screen, including Joomla's Scheduled Tasks |
+
+The same steps run locally. `build/ci-tools.sh` downloads the tools and Joomla sources, pinned by version and checksum; `build/ci-site.sh` needs Docker and Playwright (`npm install`):
+
+```bash
+build/ci-tools.sh .ci phpunit12 phpstan phpcs joomla53 joomla5 joomla6
+```
+
+```bash
+php build/build.php && build/ci-site.sh joomla:5.3-php8.1-apache 5.3
+```
+
+The other browser suites (sign-in, synchronisation, security, analytics, ads, validation) need the test platform and are still run by hand before a release.
+
 ## Live API probe
 
 `tests/live/api-probe.php` sends every request of each integration to the real platform API with invalid credentials. It shows that the endpoints exist, that the sign-in requests have the form the platform expects, and how platform errors are classified, without needing any account:
@@ -119,7 +141,7 @@ It prints a Markdown table (one row per call). Run it after changing an integrat
 2. Write the release notes to `docs/releases/<version>.md` and update `CHANGELOG.md`.
 3. Merge to `main`, then run **Actions → Release → Run workflow** on `main` (or push a tag `v<version>`).
 
-The workflow reads the version from `src/pkg_smanlaytics.xml`. It refuses to run if the release notes are missing or the tag doesn't match the version. The release is titled `pkg_smanlaytics-<version>` and gets `pkg_smanlaytics-<version>.zip`, its SHA-256 checksum and `update.xml`. If a release for the version already exists, the workflow only sets its title to `pkg_smanlaytics-<version>` and leaves its files and notes as they are. To rename an older release, run the workflow with the **version** field set (for example `1.0.0`); that run only sets the title of release `v<version>` and builds nothing. Versions with a suffix such as `1.1.0-rc1` are published as pre-releases.
+The workflow runs `tests.yml` first and stops if a check fails. It releases only commits that are on `main`. It reads the version from `src/pkg_smanlaytics.xml`. It refuses to run if the release notes are missing or the tag doesn't match the version. The release is titled `pkg_smanlaytics-<version>` and gets `pkg_smanlaytics-<version>.zip`, its SHA-256 checksum and `update.xml`. If a release for the version already exists, the workflow only sets its title to `pkg_smanlaytics-<version>` and leaves its files and notes as they are. To rename an older release, run the workflow with the **version** field set (for example `1.0.0`); that run only sets the title of release `v<version>` and builds nothing. Versions with a suffix such as `1.1.0-rc1` are published as pre-releases.
 
 ### Update server
 
@@ -145,11 +167,12 @@ The package supports Joomla 5.3+ and Joomla 6, so check against both. `phpstan-j
 JOOMLA_ROOT=/path/to/joomla5 vendor/bin/phpstan analyse -c phpstan-joomla5.neon.dist --memory-limit=1G
 ```
 
-Current status: PHPCS (PSR-12) reports no issues; PHPStan level 6 reports no errors against Joomla 6.2.2 and against Joomla 5.3.4 with PHP 8.1 rules.
+Current status: PHPCS (PSR-12) reports no issues; PHPStan level 6 reports no errors against Joomla 6.2.2 and against Joomla 5.4.12 and 5.3.4 with PHP 8.1 rules.
 
 Rules for keeping Joomla 5 compatibility:
 - Don't use Joomla 6-only APIs. `InstallerScriptTrait` is one: the installer scripts implement `InstallerScriptInterface` directly, with their own minimum-version and downgrade checks.
 - Don't use PHP functions or syntax newer than PHP 8.1 (the syntax check and the PHP 8.1 unit test run catch it).
+- Don't use Joomla 5.4 APIs without a guard. `BaseModel::setUseExceptions()` and `Container::lazy()` are two; until 1.1.10 they broke the list screens and Joomla's Scheduled Tasks on 5.3. The static analysis against 5.3.4 and the site check find such calls.
 - `Form::addControlField()` is why the minimum is Joomla 5.3; the empty-state layout of Joomla 5 ignores `controlFields` and writes the same hidden fields itself.
 
 ## Unit tests

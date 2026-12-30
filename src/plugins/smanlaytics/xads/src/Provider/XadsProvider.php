@@ -298,7 +298,8 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
     }
 
     /**
-     * Totals of the last 28 complete days. A campaign without activity in them has zeros.
+     * Totals of the last 28 complete days. A campaign without activity in them has zeros: X answers null
+     * for it and documents that null and 0 are equivalent (docs.x.com/x-ads-api/analytics).
      */
     public function fetchPostMetrics(AppCredentials $app, AccountContext $account, array $externalIds): array
     {

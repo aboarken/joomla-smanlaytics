@@ -343,7 +343,7 @@ On both databases (Joomla 6.2.2 CLI installer, the same installer code as the br
 | Upgrading Joomla 5.4 → 6.2 with the package installed | Tested (same section) |
 | Other Joomla 6.x | Not tested |
 | Upload through the browser installer | Tested (see "Joomla 5 support" below) |
-| Joomla 5.3 / 5.4 | Tested (see "Joomla 5 support" below) |
+| Joomla 5.3 / 5.4 | 5.4 tested. 5.3: only the installation was tested; the screens failed until 1.1.10 (see there) |
 | Live platform APIs | **Not tested** for any integration; see each provider's validation checklist |
 
 ## Validation tool (after 1.0.0-rc1), 2026-12-17

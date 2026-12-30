@@ -1,5 +1,6 @@
 # Builds pkg_smanlaytics and publishes it as a GitHub release.
 #
+# The checks in tests.yml run first; if one fails, nothing is published.
 # Run it from the Actions tab ("Release" → "Run workflow") on main, or push a tag v<version>.
 # The version comes from src/pkg_smanlaytics.xml. The release notes come from
 # docs/releases/<version>.md, which must exist. Versions with a suffix (1.1.0-rc1) are published
@@ -21,18 +22,32 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
+  # Nothing is published unless every check passes.
+  tests:
+    if: inputs.version == ''
+    uses: ./.github/workflows/tests.yml
+
   release:
+    needs: tests
+    # Skipped tests are accepted only for a rename, which publishes nothing.
+    if: >-
+      !cancelled() && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+      && (needs.tests.result == 'success' || (inputs.version != '' && needs.tests.result == 'skipped'))
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
 
       - name: Rename an existing release only
         if: inputs.version != ''
@@ -66,7 +81,13 @@ jobs:
           # The single-quoted text is PHP code; the shell must not expand it.
           # shellcheck disable=SC2016
           version=$(php -r '$x = simplexml_load_file("src/pkg_smanlaytics.xml"); echo (string) $x->version;')
-          if [ -z "$version" ]; then echo "::error::No version in src/pkg_smanlaytics.xml"; exit 1; fi
+          # The version goes into shell commands and file names below.
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::No valid version in src/pkg_smanlaytics.xml"; exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Only commits on main are released"; exit 1
+          fi
           if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match the package version ${version}"; exit 1
           fi
@@ -82,9 +103,10 @@ jobs:
         if: inputs.version == ''
         id: existing
         env:
+          VERSION: ${{ steps.version.outputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "v${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
@@ -93,41 +115,48 @@ jobs:
       - name: Set the title of the existing release (files and notes are not touched)
         if: inputs.version == '' && steps.existing.outputs.exists == 'true'
         env:
+          VERSION: ${{ steps.version.outputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release edit "v${{ steps.version.outputs.version }}" --title "pkg_smanlaytics-${{ steps.version.outputs.version }}"
-          gh release view "v${{ steps.version.outputs.version }}" --json name,tagName,assets --jq '{name, tagName, assets: [.assets[].name]}'
+          gh release edit "v${VERSION}" --title "pkg_smanlaytics-${VERSION}"
+          gh release view "v${VERSION}" --json name,tagName,assets --jq '{name, tagName, assets: [.assets[].name]}'
 
       - name: Build the package
         if: inputs.version == '' && steps.existing.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           php build/build.php
           cd dist
-          cp pkg_smanlaytics.zip "pkg_smanlaytics-${{ steps.version.outputs.version }}.zip"
-          sha256sum "pkg_smanlaytics-${{ steps.version.outputs.version }}.zip" > "pkg_smanlaytics-${{ steps.version.outputs.version }}.zip.sha256"
-          cat "pkg_smanlaytics-${{ steps.version.outputs.version }}.zip.sha256"
+          cp pkg_smanlaytics.zip "pkg_smanlaytics-${VERSION}.zip"
+          sha256sum "pkg_smanlaytics-${VERSION}.zip" > "pkg_smanlaytics-${VERSION}.zip.sha256"
+          cat "pkg_smanlaytics-${VERSION}.zip.sha256"
           cd ..
           # Joomla's updater reads this file from the latest release.
           release="https://github.com/${GITHUB_REPOSITORY}/releases"
-          php build/update-xml.php "dist/pkg_smanlaytics-${{ steps.version.outputs.version }}.zip" \
-            "${release}/download/v${{ steps.version.outputs.version }}/pkg_smanlaytics-${{ steps.version.outputs.version }}.zip" \
-            "${release}/tag/v${{ steps.version.outputs.version }}"
+          php build/update-xml.php "dist/pkg_smanlaytics-${VERSION}.zip" \
+            "${release}/download/v${VERSION}/pkg_smanlaytics-${VERSION}.zip" \
+            "${release}/tag/v${VERSION}"
           cat dist/update.xml
 
       - name: Check the package
         if: inputs.version == '' && steps.existing.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          unzip -l "dist/pkg_smanlaytics-${{ steps.version.outputs.version }}.zip"
-          unzip -p "dist/pkg_smanlaytics-${{ steps.version.outputs.version }}.zip" pkg_smanlaytics.xml | grep -q "<version>${{ steps.version.outputs.version }}</version>"
+          unzip -l "dist/pkg_smanlaytics-${VERSION}.zip"
+          unzip -p "dist/pkg_smanlaytics-${VERSION}.zip" pkg_smanlaytics.xml | grep -q "<version>${VERSION}</version>"
 
       - name: Publish the release
         if: inputs.version == '' && steps.existing.outputs.exists == 'false'
         env:
+          VERSION: ${{ steps.version.outputs.version }}
           GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
-          version='${{ steps.version.outputs.version }}'
+          version="$VERSION"
           flags=()
-          if [ '${{ steps.version.outputs.prerelease }}' = 'true' ]; then flags+=(--prerelease); else flags+=(--latest); fi
+          if [ "$PRERELEASE" = 'true' ]; then flags+=(--prerelease); else flags+=(--latest); fi
           gh release create "v${version}" \
             "dist/pkg_smanlaytics-${version}.zip" \
             "dist/pkg_smanlaytics-${version}.zip.sha256" \

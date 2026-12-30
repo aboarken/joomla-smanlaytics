@@ -3,7 +3,7 @@
  *
  * Logs in to a Joomla administrator, opens every component screen and fails if a page
  * returns an error, shows PHP warnings/notices/deprecations, or shows an untranslated
- * COM_SMANLAYTICS_ language key.
+ * COM_SMANLAYTICS_ language key. Also opens Joomla's Scheduled Tasks screens.
  *
  * Usage:
  *   JOOMLA_URL=http://localhost:8080 JOOMLA_USER=admin JOOMLA_PASS=secret \
@@ -28,7 +28,7 @@ if (!pass) {
 
 const views = [
   'dashboard', 'accounts', 'platforms', 'analytics', 'ads', 'posts',
-  'audience', 'reports', 'syncjobs', 'logs', 'diagnostics', 'connect',
+  'audience', 'reports', 'syncjobs', 'logs', 'diagnostics', 'connect', 'validate',
 ];
 
 const phpProblem = /<b>(Warning|Notice|Deprecated|Fatal error|Parse error)<\/b>|(Warning|Deprecated|Notice): .+ in \/.+ on line \d+/;
@@ -59,7 +59,11 @@ const phpProblem = /<b>(Warning|Notice|Deprecated|Fatal error|Parse error)<\/b>|
   const targets = views.map((v) => [v, `${base}/administrator/index.php?option=com_smanlaytics&view=${v}`]);
   targets.push(['options', `${base}/administrator/index.php?option=com_config&view=component&component=com_smanlaytics`]);
 
-  for (const [name, url] of targets) {
+  // Joomla's own screens that load this package's task plugin: an error there stops every scheduled task.
+  targets.push(['scheduled tasks', `${base}/administrator/index.php?option=com_scheduler&view=tasks`, 'Scheduled Tasks']);
+  targets.push(['new scheduled task', `${base}/administrator/index.php?option=com_scheduler&view=select&layout=default`, 'Scheduled Tasks', 'Social Media Analytics']);
+
+  for (const [name, url, coreTitle, mustShow] of targets) {
     const response = await page.goto(url, { waitUntil: 'networkidle' });
     const status = response ? response.status() : 0;
     const html = await page.content();
@@ -75,10 +79,14 @@ const phpProblem = /<b>(Warning|Notice|Deprecated|Fatal error|Parse error)<\/b>|
       problems.push(`Redirected to ${page.url()}`);
     }
 
-    const expectedTitle = name === 'options' ? 'Social Media Analytics' : 'Social Media Analytics:';
+    const expectedTitle = coreTitle || (name === 'options' ? 'Social Media Analytics' : 'Social Media Analytics:');
     const title = await page.locator('.page-title').first().innerText().catch(() => '');
     if (!title.includes(expectedTitle)) {
       problems.push(`Unexpected page title "${title}"`);
+    }
+
+    if (mustShow && !text.includes(mustShow)) {
+      problems.push(`"${mustShow}" is not shown`);
     }
 
     const php = html.match(phpProblem);

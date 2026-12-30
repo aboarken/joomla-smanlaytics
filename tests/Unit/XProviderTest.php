@@ -52,7 +52,7 @@ final class XProviderTest extends TestCase
     {
         return '{"data":{"id":"' . self::USER . '","name":"Example Org","username":"exampleorg",'
             . '"profile_image_url":"https://pbs.twimg.com/profile_images/1/a_normal.jpg",'
-            . '"public_metrics":{"followers_count":5120,"following_count":210,"tweet_count":3400,"post_count":3400,"listed_count":77,"like_count":900}}}';
+            . '"public_metrics":{"followers_count":5120,"following_count":210,"post_count":3400,"listed_count":77,"like_count":900}}}';
     }
 
     /**
@@ -172,7 +172,7 @@ final class XProviderTest extends TestCase
     public function testPostMetricsAreRequestedInChunksOf100(): void
     {
         $ids = array_map(static fn (int $i): string => (string) (1870000000000000000 + $i), range(1, 150));
-        $this->transport->queue(200, '{"data":[{"id":"1870000000000000001","public_metrics":{"retweet_count":2,"repost_count":2,"reply_count":1,'
+        $this->transport->queue(200, '{"data":[{"id":"1870000000000000001","public_metrics":{"repost_count":2,"reply_count":1,'
             . '"like_count":30,"quote_count":0,"bookmark_count":4,"impression_count":1200}}]}');
         $this->transport->queue(200, '{"data":[{"id":"1870000000000000150","public_metrics":{"like_count":3}}]}');
 
@@ -189,6 +189,14 @@ final class XProviderTest extends TestCase
             'core.saves'       => 4.0,
         ], $metrics[0]->values);
         $this->assertSame(['core.reactions' => 3.0], $metrics[1]->values);
+    }
+
+    public function testFormerFieldNamesAreUnderstoodToo(): void
+    {
+        $this->transport->queue(200, '{"data":[{"id":"1","public_metrics":{"retweet_count":7}}]}');
+        $metrics = $this->provider->fetchPostMetrics($this->app(), $this->account(), ['1']);
+
+        $this->assertSame(['core.shares' => 7.0], $metrics[0]->values);
     }
 
     public function testUnauthorizedIsAnAuthError(): void
