@@ -692,7 +692,7 @@ Each new test in `tests/e2e/connect-security.cjs` fails on 1.1.6 and passes on 1
 ## 1.1.10 – immediate audit findings (2026-12-30)
 
 - **Joomla 5.3 reproduced first:** on a fresh Joomla 5.3.4 site (PHP 8.1, MySQL) with 1.1.9, five list screens and Joomla's *Scheduled Tasks* screens returned HTTP 500. Earlier reports counted 5.3 as tested although only the installation had been; the test site meant for 5.3 held 5.4.12.
-- **After the fix:** RESULT PENDING (the last browser suites are still running).
+- **After the fix:** all 8 browser suites pass on Joomla 5.3.4, for the first time, and on Joomla 5.4.12 (PHP 8.1), 6.2.2 with MySQL and 6.2.2 with PostgreSQL. No PHP messages in the server logs. The new campaign check first failed because of its own test data; the ads suite was repeated on all four sites with the final package.
 - **New automated check** (`build/ci-site.sh`): installs the package on a fresh site, checks that the site has the Joomla version it should, and opens every screen. It fails with 1.1.9 on Joomla 5.3.4 and passes with 1.1.10 on 5.3.4, 5.4.12 and 6.2.2.
 - **Advertising figures:** unit tests for what Pinterest Ads and Google Ads leave out, and a browser test that an outdated "last 90 days" total is shown as a dash. No real ad account was used.
 - **X field names:** compared with X's API description 2.175 (`https://api.x.com/2/openapi.json`). Not confirmed with a real account.
