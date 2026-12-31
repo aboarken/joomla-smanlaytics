@@ -2,6 +2,32 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.12 – remaining audit findings
+Security and privacy:
+- The encryption key can be changed without reauthorising accounts: *Diagnostics* offers *Encrypt Again*, and Options has a field for the previous key file.
+- Temporary export files left behind by a cancelled download are deleted after a day.
+- Uninstalling removes the component from *Events To Log* and clears its cache.
+
+Integrations:
+- **Fixed:** a malformed post, ad account or date in a platform's answer could end the synchronisation of an account. It is now left out.
+- **Fixed:** Google Ads read only the first page of daily figures.
+- **Fixed:** LinkedIn posts after a page that was not full could be missed.
+- *Logs* says when a platform has more ad accounts, Pages or posts than are read at once.
+- *Diagnostics* warns 60 days before Google Ads or LinkedIn may switch off the API version in use.
+
+Data and speed:
+- **Fixed:** on MySQL and MariaDB, IDs and audience values that differ only in upper and lower case were treated as the same. They are now compared exactly, as on PostgreSQL.
+- **Fixed:** a scheduled synchronisation with a long time limit could be started a second time by Joomla while it was running.
+- **Fixed:** an Excel export with more rows than Excel can open gave a damaged file. A message now suggests CSV or a shorter period.
+- **Fixed:** a database error during a CSV export was hidden in an incomplete file.
+- Custom date ranges no longer fill the cache, and each figure is read once per page.
+
+Screens:
+- Synchronisation and validation buttons show that they are working and take no second click.
+- More texts can be translated (states, post types, units), and several headings, notices and links are clearer for screen readers.
+- Platforms added by other developers' plugins appear in every list and filter.
+- Joomla shows the changelog of an update.
+
 ## 1.1.11 – short-term audit findings
 Security (all low; none can be used without a backend login):
 - **Fixed:** tokens of a sign-in that nobody finished stayed stored until the next sign-in. The clean-up task now removes them.

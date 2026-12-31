@@ -34,7 +34,7 @@ $cell = static function (mixed $value, string $kind = 'counter'): string {
 <div class="smanlaytics-report">
     <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
         <div>
-            <h1 class="h3 mb-1"><?php echo $this->escape($this->item->title); ?></h1>
+            <h2 class="h3 mb-1"><?php echo $this->escape($this->item->title); ?></h2>
             <p class="text-body-secondary mb-0">
                 <?php echo Text::_('COM_SMANLAYTICS_REPORT_TYPE_' . strtoupper($this->escape($this->item->report_type))); ?> ·
                 <?php echo HTMLHelper::_('date', $filter->startDate(), Text::_('DATE_FORMAT_LC4'), false); ?> –
@@ -82,7 +82,7 @@ $cell = static function (mixed $value, string $kind = 'counter'): string {
                                             <?php if ($c === 0) : ?>
                                                 <th scope="row" class="fw-normal"><?php echo $this->escape($cell($value)); ?></th>
                                             <?php elseif (\is_string($value) && str_starts_with($value, 'https://')) : ?>
-                                                <td class="text-end"><a href="<?php echo $this->escape($value); ?>" target="_blank" rel="noopener noreferrer"><?php echo Text::_('COM_SMANLAYTICS_OPEN'); ?></a></td>
+                                                <td class="text-end"><a href="<?php echo $this->escape($value); ?>" target="_blank" rel="noopener noreferrer"><?php echo Text::_('COM_SMANLAYTICS_OPEN'); ?><?php echo Presentation::newWindowHint(); ?></a></td>
                                             <?php else : ?>
                                                 <td class="text-end"><?php echo $this->escape($cell($value, $kind)); ?></td>
                                             <?php endif; ?>

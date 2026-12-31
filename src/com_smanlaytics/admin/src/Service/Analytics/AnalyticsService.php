@@ -47,6 +47,13 @@ final class AnalyticsService
      * @param   (\Closure(string, string): mixed)|null   $cachePut
      * @param   (\Closure(): mixed)|null                 $cacheClear
      */
+    /**
+     * Results of this request.
+     *
+     * @var array<string, array<mixed>>
+     */
+    private array $memory = [];
+
     public function __construct(
         private readonly DatabaseInterface $db,
         private readonly ?\Closure $cacheGet = null,
@@ -60,6 +67,8 @@ final class AnalyticsService
      */
     public function flush(): void
     {
+        $this->memory = [];
+
         if ($this->cacheClear !== null) {
             ($this->cacheClear)();
         }
@@ -755,7 +764,7 @@ final class AnalyticsService
     }
 
     /**
-     * Returns a cached result when caching is on, otherwise computes it.
+     * Returns a result computed earlier in this request or, when caching is on, a cached one; otherwise computes it.
      *
      * @template T of array
      *
@@ -766,24 +775,30 @@ final class AnalyticsService
      */
     private function remember(string $name, AnalyticsFilter $filter, array $args, callable $compute): array
     {
-        if ($this->cacheGet === null || $this->cachePut === null) {
-            return $compute();
+        $id = $name . '.' . sha1($filter->key() . '|' . json_encode($args));
+
+        if (isset($this->memory[$id])) {
+            return $this->memory[$id];
         }
 
-        $id     = $name . '.' . sha1($filter->key() . '|' . json_encode($args));
+        // Custom ranges are not written to the cache: their number has no limit.
+        if ($this->cacheGet === null || $this->cachePut === null || $filter->preset === 'custom') {
+            return $this->memory[$id] = $compute();
+        }
+
         $cached = ($this->cacheGet)($id);
 
         if (\is_string($cached)) {
             $data = json_decode($cached, true);
 
             if (\is_array($data)) {
-                return $data;
+                return $this->memory[$id] = $data;
             }
         }
 
         $data = $compute();
         ($this->cachePut)($id, (string) json_encode($data, JSON_PRESERVE_ZERO_FRACTION));
 
-        return $data;
+        return $this->memory[$id] = $data;
     }
 }

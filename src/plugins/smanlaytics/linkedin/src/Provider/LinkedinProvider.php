@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Linkedin\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -28,6 +29,8 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -42,8 +45,15 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  0.7.0
  */
-final class LinkedinProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
+final class LinkedinProvider extends AbstractOAuth2Provider implements
+    AnalyticsProviderInterface,
+    SetupGuideInterface,
+    ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
+    private const MAX_PAGES = 20;
+
     /**
      * Versioned API release (YYYYMM). 202601 is sunset on 2027-01-15; each version is supported at least a year.
      */
@@ -109,7 +119,8 @@ final class LinkedinProvider extends AbstractOAuth2Provider implements Analytics
             'https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview',
             true,
             maxStorageDays: 365,
-            staticRedirectUri: true
+            staticRedirectUri: true,
+            apiSupportedUntil: '2027-11-01'
         );
     }
 
@@ -189,7 +200,7 @@ final class LinkedinProvider extends AbstractOAuth2Provider implements Analytics
     {
         $accounts = [];
 
-        for ($start = 0, $page = 0; $page < 20; $page++, $start += 100) {
+        for ($start = 0, $page = 0; $page < self::MAX_PAGES; $page++, $start += 100) {
             $data = $this->rest($token, '/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED&count=100&start=' . $start);
 
             foreach ($data['elements'] ?? [] as $acl) {
@@ -211,9 +222,13 @@ final class LinkedinProvider extends AbstractOAuth2Provider implements Analytics
                 );
             }
 
-            if (\count($data['elements'] ?? []) < 100) {
+            if (!$this->hasNext($data, 100)) {
                 break;
             }
+        }
+
+        if ($page === self::MAX_PAGES) {
+            $this->cutOff('organisations');
         }
 
         return $accounts;
@@ -358,21 +373,17 @@ final class LinkedinProvider extends AbstractOAuth2Provider implements Analytics
             . '&count=' . self::POSTS_PAGE_SIZE . '&start=' . $start . '&sortBy=CREATED');
         $items = [];
 
-        foreach ($data['elements'] ?? [] as $post) {
-            $published = is_numeric($post['publishedAt'] ?? null)
-                ? (new \DateTimeImmutable('@' . intdiv((int) $post['publishedAt'], 1000)))
-                : null;
-
+        foreach (ResponseData::rows($data['elements'] ?? null) as $post) {
             $items[] = new PostItem(
-                (string) ($post['id'] ?? ''),
+                (string) $post['id'],
                 'post',
                 mb_substr(trim((string) ($post['commentary'] ?? '')), 0, 200),
                 '',
-                $published
+                ResponseData::unixTime($post['publishedAt'] ?? null, 1000)
             );
         }
 
-        $next = \count($data['elements'] ?? []) >= self::POSTS_PAGE_SIZE ? json_encode(['start' => $start + self::POSTS_PAGE_SIZE]) : null;
+        $next = $this->hasNext($data, self::POSTS_PAGE_SIZE) ? json_encode(['start' => $start + self::POSTS_PAGE_SIZE]) : null;
 
         return new PostPage($items, $next ?: null);
     }
@@ -459,6 +470,18 @@ final class LinkedinProvider extends AbstractOAuth2Provider implements Analytics
         }
 
         return $values;
+    }
+
+    /**
+     * Whether another page follows: the page is full, or LinkedIn links to a next one.
+     *
+     * @param   array<mixed>  $data
+     */
+    private function hasNext(array $data, int $pageSize): bool
+    {
+        $count = \count($data['elements'] ?? []);
+
+        return $count >= $pageSize || ($count > 0 && \in_array('next', array_column($data['paging']['links'] ?? [], 'rel'), true));
     }
 
     /**

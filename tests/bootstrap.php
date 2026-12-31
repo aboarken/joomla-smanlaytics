@@ -13,6 +13,14 @@ declare(strict_types=1);
 
 require __DIR__ . '/phpstan-bootstrap.php';
 
+// Some tests compare days with the current one. Midnight falls on a full hour (or half or quarter) in every
+// time zone, so a run that would cross one waits; the whole suite takes about a second.
+$untilNextQuarter = 900 - time() % 900;
+
+if ($untilNextQuarter < 10) {
+    sleep($untilNextQuarter + 1);
+}
+
 spl_autoload_register(static function (string $class): void {
     $prefix = 'Smanlaytics\\Tests\\';
 

@@ -29,6 +29,13 @@ use Joomla\Archive\Zip;
 final class XlsxWriter
 {
     /**
+     * Rows Excel can open per worksheet.
+     */
+    public const MAX_ROWS = 1048576;
+
+    private const TEMP_PREFIX = 'smanlaytics-export-';
+
+    /**
      * @param   array<string, iterable<list<string|int|float|null>>>  $sheets  Sheet name => rows (first row: header).
      */
     public static function build(array $sheets): string
@@ -49,8 +56,10 @@ final class XlsxWriter
      * exports do not have to fit in memory; they are zipped with ZipArchive where available.
      *
      * @param   array<string, iterable<list<string|int|float|null>>>  $sheets
+     *
+     * @throws  \LengthException  If a sheet has more rows than Excel can open.
      */
-    public static function write(array $sheets, string $path): void
+    public static function write(array $sheets, string $path, int $maxRows = self::MAX_ROWS): void
     {
         if (!$sheets) {
             $sheets = ['Sheet1' => [['']]];
@@ -65,7 +74,7 @@ final class XlsxWriter
                 $index++;
                 $names[$index]      = self::sheetName((string) $name, $names);
                 $sheetFiles[$index] = self::tempFile();
-                self::writeSheet($rows, $sheetFiles[$index]);
+                self::writeSheet($rows, $sheetFiles[$index], $maxRows);
             }
 
             $parts = self::parts($names);
@@ -166,9 +175,21 @@ final class XlsxWriter
         ];
     }
 
-    private static function tempFile(): string
+    /**
+     * Deletes export files that a cancelled request left behind.
+     */
+    public static function purgeTemporaryFiles(int $olderThanSeconds = 86400): void
     {
-        $path = tempnam(sys_get_temp_dir(), 'smx');
+        foreach (glob(sys_get_temp_dir() . '/' . self::TEMP_PREFIX . '*') ?: [] as $file) {
+            if (is_file($file) && (int) @filemtime($file) < time() - $olderThanSeconds) {
+                @unlink($file);
+            }
+        }
+    }
+
+    public static function tempFile(): string
+    {
+        $path = tempnam(sys_get_temp_dir(), self::TEMP_PREFIX);
 
         if ($path === false) {
             throw new \RuntimeException('Cannot create a temporary file for the export.');
@@ -186,7 +207,7 @@ final class XlsxWriter
     /**
      * @param   iterable<list<string|int|float|null>>  $rows
      */
-    private static function writeSheet(iterable $rows, string $file): void
+    private static function writeSheet(iterable $rows, string $file, int $maxRows): void
     {
         $out = fopen($file, 'wb');
 
@@ -202,6 +223,13 @@ final class XlsxWriter
 
         foreach ($rows as $row) {
             $rowNumber = ++$r;
+
+            if ($rowNumber > $maxRows) {
+                fclose($out);
+
+                throw new \LengthException('The worksheet has more rows than Excel can open.');
+            }
+
             $data      = '<row r="' . $rowNumber . '">';
 
             foreach (array_values($row) as $c => $value) {

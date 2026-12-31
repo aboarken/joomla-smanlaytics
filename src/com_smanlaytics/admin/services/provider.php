@@ -30,6 +30,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountServi
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\PlatformRepository;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\TokenStore;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\KeyProvider;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\KeyRotation;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\TokenVault;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiClientFactory;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\ActivityLogger;
@@ -70,7 +71,27 @@ return new class () implements ServiceProviderInterface {
             static fn () => new KeyProvider((string) $app()->get('secret', ''), trim((string) $params()->get('key_file', '')), JPATH_ROOT)
         );
 
-        $container->share(TokenVault::class, static fn (Container $c) => new TokenVault($c->get(KeyProvider::class)));
+        $container->share(TokenVault::class, static function (Container $c) use ($app, $params): TokenVault {
+            $secret   = (string) $app()->get('secret', '');
+            $oldFile  = trim((string) $params()->get('key_file_previous', ''));
+            $previous = [];
+
+            // With a key file, values from before it are still encrypted with the key of the site secret.
+            if (trim((string) $params()->get('key_file', '')) !== '') {
+                $previous[] = new KeyProvider($secret);
+            }
+
+            if ($oldFile !== '') {
+                $previous[] = new KeyProvider($secret, $oldFile, JPATH_ROOT);
+            }
+
+            return new TokenVault($c->get(KeyProvider::class), $previous);
+        });
+
+        $container->share(
+            KeyRotation::class,
+            static fn (Container $c) => new KeyRotation($c->get(DatabaseInterface::class), $c->get(TokenVault::class))
+        );
 
         $container->share(
             ApiClientFactory::class,

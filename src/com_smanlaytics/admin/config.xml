@@ -119,6 +119,14 @@
 			filter="path"
 		/>
 		<field
+			name="key_file_previous"
+			type="text"
+			label="COM_SMANLAYTICS_CONFIG_KEY_FILE_PREVIOUS_LABEL"
+			description="COM_SMANLAYTICS_CONFIG_KEY_FILE_PREVIOUS_DESC"
+			default=""
+			filter="path"
+		/>
+		<field
 			name="debug_logging"
 			type="radio"
 			label="COM_SMANLAYTICS_CONFIG_DEBUG_LOGGING_LABEL"

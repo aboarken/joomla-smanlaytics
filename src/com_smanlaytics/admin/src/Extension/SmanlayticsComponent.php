@@ -16,6 +16,7 @@ use Psr\Container\ContainerInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderRegistry;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\PlatformRepository;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\KeyRotation;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\TokenVault;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\ActivityLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\AuditLogger;
@@ -60,6 +61,11 @@ class SmanlayticsComponent extends MVCComponent implements BootableExtensionInte
     public function getTokenVault(): TokenVault
     {
         return $this->service(TokenVault::class);
+    }
+
+    public function getKeyRotation(): KeyRotation
+    {
+        return $this->service(KeyRotation::class);
     }
 
     public function getActivityLogger(): ActivityLogger

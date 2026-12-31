@@ -10,6 +10,7 @@
 
 namespace Smanlaytics\Plugin\Task\Smanlaytics\Extension;
 
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Component\Scheduler\Administrator\Event\ExecuteTaskEvent;
 use Joomla\Component\Scheduler\Administrator\Task\Status;
@@ -77,7 +78,9 @@ final class Smanlaytics extends CMSPlugin implements SubscriberInterface
             return Status::KNOCKOUT;
         }
 
-        $limit  = max(10, min(3600, (int) ($event->getArgument('params')->time_limit ?? 120)));
+        // Joomla starts a task again after its own time limit, so this run ends before that.
+        $lock   = (int) ComponentHelper::getParams('com_scheduler')->get('timeout', 300);
+        $limit  = max(10, min(max(10, $lock - 30), (int) ($event->getArgument('params')->time_limit ?? 120)));
         $queued = $sync->queueDue();
         $result = $sync->runQueue($limit);
 

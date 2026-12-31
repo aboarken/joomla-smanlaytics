@@ -286,6 +286,40 @@ const check = async (name, fn) => {
     assert.notEqual(r.status(), 200);
   });
 
+  await check('After a key change, "Encrypt Again" makes every stored value readable with the new key alone', async () => {
+    const setParams = (json) => sql(`UPDATE ${P}extensions SET params = '${json}' WHERE element = 'com_smanlaytics' AND type = 'component'`);
+    const saved = one(`SELECT params FROM ${P}extensions WHERE element = 'com_smanlaytics' AND type = 'component'`);
+    const keyIds = () => sql(`SELECT access_token_enc FROM ${P}smanlaytics_tokens`)
+      .concat(sql(`SELECT client_secret_enc FROM ${P}smanlaytics_platforms WHERE client_secret_enc <> ''`)).map((v) => v.split('.')[1]);
+    const file = '/var/www/smanlaytics-test.key';
+    const container = process.env.CONTAINER;
+    const reencrypt = async () => {
+      await page.goto(`${admin}?option=com_smanlaytics&view=diagnostics`);
+      await Promise.all([page.waitForNavigation(), page.locator('#reencrypt-form button').click()]);
+      assert.match(await message(page), /encrypted with the current key/);
+      assert.equal(await page.locator('#reencrypt-form').count(), 0, 'values with the earlier key are left');
+    };
+    await stub('op=reset');
+    await connect(page, 'user1');
+    const after = page.url() + ' ' + await message(page);
+    const before = keyIds();
+    assert.ok(before.length > 1 && new Set(before).size === 1, `stored values: ${before} at ${after}`);
+    execSync(`docker exec ${container} sh -c "head -c 32 /dev/urandom | base64 > ${file}; chown www-data ${file}; chmod 600 ${file}"`);
+    try {
+      setParams(JSON.stringify({ key_file: file }));
+      await reencrypt();
+      assert.ok(keyIds().every((id) => id !== before[0]), 'still encrypted with the earlier key');
+      setParams(JSON.stringify({ key_file_previous: file }));
+      await reencrypt();
+      assert.deepEqual(keyIds(), before);
+      const r = await page.request.get(`${admin}?option=com_smanlaytics&task=diagnostics.reencrypt`);
+      assert.doesNotMatch(await r.text(), /encrypted with the current key/, 'the task ran without a form token');
+    } finally {
+      setParams(saved);
+      execSync(`docker exec ${container} rm -f ${file}`);
+    }
+  });
+
   // Clean up.
   for (const t of ['accounts', 'connections', 'tokens']) {
     sql(`DELETE FROM ${P}smanlaytics_${t}`);

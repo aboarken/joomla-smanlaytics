@@ -306,7 +306,24 @@ const utcDate = (offsetDays) => {
     for (const empty of [false, true]) {
       if (empty) sql(`DELETE FROM ${P}smanlaytics_sync_jobs`);
       await page.goto(`${admin}?option=com_smanlaytics&view=syncjobs`);
-      await Promise.all([page.waitForNavigation(), page.locator('#toolbar-sync button').click()]);
+      // The answer is held back until the button was looked at: it must show that work is going on.
+      let release;
+      const held = new Promise((resolve) => { release = resolve; });
+      await page.route('**/administrator/index.php**', async (route) => {
+        if (route.request().method() === 'POST') await held;
+        await route.continue();
+      });
+      const done = page.waitForNavigation();
+      await page.locator('#toolbar-sync button').click({ noWaitAfter: true });
+      const button = await page.evaluate(() => {
+        const b = document.querySelector('#toolbar-sync button');
+        return [b.disabled, document.querySelector('#toolbar-sync [role="status"]')?.textContent ?? ''];
+      });
+      release();
+      await done;
+      await page.unroute('**/administrator/index.php**');
+      assert.equal(button[0], true, 'the button can be clicked twice');
+      assert.match(button[1], /Working/);
       assert.match(await message(page), /Stub Page A[^:]*: synchronised\./);
     }
   });

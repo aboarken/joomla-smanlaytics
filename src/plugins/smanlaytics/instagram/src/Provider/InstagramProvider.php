@@ -32,6 +32,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\MetaErrors;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiResponse;
@@ -56,6 +57,8 @@ final class InstagramProvider extends AbstractOAuth2Provider implements
     ProviderNoticesInterface
 {
     use CollectsNoticesTrait;
+
+    private const MAX_PAGES = 20;
 
     public const API_VERSION = 'v27.0';
 
@@ -278,10 +281,10 @@ final class InstagramProvider extends AbstractOAuth2Provider implements
         $accounts = [];
         $query    = ['fields' => 'id,name'];
 
-        for ($page = 0; $page < 20; $page++) {
+        for ($page = 0; $page < self::MAX_PAGES; $page++) {
             $data = $this->graph($token, '/me/accounts', $query);
 
-            foreach ($data['data'] ?? [] as $fbPage) {
+            foreach (ResponseData::rows($data['data'] ?? null) as $fbPage) {
                 $link = $this->graph($token, '/' . rawurlencode((string) $fbPage['id']), ['fields' => 'instagram_business_account']);
                 $igId = (string) ($link['instagram_business_account']['id'] ?? '');
 
@@ -308,6 +311,10 @@ final class InstagramProvider extends AbstractOAuth2Provider implements
             }
 
             $query['after'] = $after;
+        }
+
+        if ($page === self::MAX_PAGES) {
+            $this->cutOff('Facebook Pages');
         }
 
         return $accounts;
@@ -458,14 +465,14 @@ final class InstagramProvider extends AbstractOAuth2Provider implements
         $data  = $this->graph($account->token, '/' . rawurlencode($account->externalId) . '/media', $query);
         $items = [];
 
-        foreach ($data['data'] ?? [] as $media) {
+        foreach (ResponseData::rows($data['data'] ?? null) as $media) {
             $permalink = (string) ($media['permalink'] ?? '');
             $items[]   = new PostItem(
                 (string) $media['id'],
                 strtolower((string) ($media['media_product_type'] ?? $media['media_type'] ?? 'media')),
                 mb_substr(trim((string) ($media['caption'] ?? '')), 0, 200),
                 str_starts_with($permalink, 'https://') ? $permalink : '',
-                isset($media['timestamp']) ? new \DateTimeImmutable((string) $media['timestamp']) : null,
+                ResponseData::time($media['timestamp'] ?? null),
                 (string) ($media['thumbnail_url'] ?? '')
             );
         }

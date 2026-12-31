@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Metaads\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -28,6 +29,8 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentit
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\MetaErrors;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -44,8 +47,15 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  1.1.0
  */
-final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
+final class MetaadsProvider extends AbstractOAuth2Provider implements
+    AnalyticsProviderInterface,
+    SetupGuideInterface,
+    ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
+    private const MAX_PAGES = 100;
+
     public const API_VERSION = 'v27.0';
 
     private const GRAPH = 'https://graph.facebook.com/' . self::API_VERSION;
@@ -297,9 +307,9 @@ final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsP
                 continue;
             }
 
-            $started = (string) ($campaign['start_time'] ?? $campaign['created_time'] ?? '');
+            $started = ResponseData::time($campaign['start_time'] ?? $campaign['created_time'] ?? null);
             $name    = mb_substr((string) ($campaign['name'] ?? ''), 0, 200);
-            $items[] = new PostItem((string) $campaign['id'], 'campaign', $name, '', $started !== '' ? new \DateTimeImmutable($started) : null);
+            $items[] = new PostItem((string) $campaign['id'], 'campaign', $name, '', $started);
         }
 
         return new PostPage($items, $this->after($data));
@@ -384,7 +394,7 @@ final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsP
         $rows  = [];
         $after = null;
 
-        for ($page = 0; $page < 100; $page++) {
+        for ($page = 0; $page < self::MAX_PAGES; $page++) {
             $data  = $this->graph($token, $path, $query + ($after !== null ? ['after' => $after] : []));
             $rows  = array_merge($rows, array_values($data['data'] ?? []));
             $after = $this->after($data);
@@ -392,6 +402,10 @@ final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsP
             if ($after === null) {
                 break;
             }
+        }
+
+        if ($page === self::MAX_PAGES) {
+            $this->cutOff('rows of ' . $path);
         }
 
         return $rows;

@@ -137,6 +137,8 @@ jobs:
           php build/update-xml.php "dist/pkg_smanlaytics-${VERSION}.zip" \
             "${release}/download/v${VERSION}/pkg_smanlaytics-${VERSION}.zip" \
             "${release}/tag/v${VERSION}"
+          # Joomla shows this file as the changelog of the update.
+          php build/changelog-xml.php
           cat dist/update.xml
 
       - name: Check the package
@@ -161,6 +163,7 @@ jobs:
             "dist/pkg_smanlaytics-${version}.zip" \
             "dist/pkg_smanlaytics-${version}.zip.sha256" \
             dist/update.xml \
+            dist/changelog.xml \
             --target "${GITHUB_SHA}" \
             --title "pkg_smanlaytics-${version}" \
             --notes-file "docs/releases/${version}.md" \

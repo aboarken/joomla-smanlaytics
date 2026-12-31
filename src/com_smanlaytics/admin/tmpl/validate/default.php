@@ -27,13 +27,13 @@ $badge = ['ok' => 'bg-success', 'warning' => 'bg-warning text-dark', 'failed' =>
         <?php elseif (!$this->canRun) : ?>
             <div class="alert alert-warning mb-0"><span class="icon-exclamation-triangle" aria-hidden="true"></span><span class="visually-hidden"><?php echo Text::_('WARNING'); ?></span> <?php echo Text::_('COM_SMANLAYTICS_VALIDATE_NEEDS_SYNC_PERMISSION'); ?></div>
         <?php else : ?>
-            <form action="<?php echo Route::_('index.php?option=com_smanlaytics'); ?>" method="post" class="row g-2 align-items-end" id="validate-form">
+            <form action="<?php echo Route::_('index.php?option=com_smanlaytics'); ?>" method="post" class="row g-2 align-items-end" id="validate-form" data-smanlaytics-busy>
                 <div class="col-md-6">
                     <label class="form-label" for="validate-account"><?php echo Text::_('COM_SMANLAYTICS_FILTER_ACCOUNT'); ?></label>
                     <select class="form-select" id="validate-account" name="account_id">
                         <?php foreach ($this->accounts as $a) : ?>
                             <option value="<?php echo (int) $a->id; ?>"<?php echo $this->report && (int) $this->report['account_id'] === (int) $a->id ? ' selected' : ''; ?>>
-                                <?php echo $this->escape(PlatformCatalog::label($a->provider) . ': ' . $a->name . ' (' . $a->status . ')'); ?>
+                                <?php echo $this->escape(PlatformCatalog::label($a->provider) . ': ' . $a->name . ' (' . Text::_('COM_SMANLAYTICS_STATUS_' . strtoupper((string) $a->status)) . ')'); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -68,9 +68,9 @@ $badge = ['ok' => 'bg-success', 'warning' => 'bg-warning text-dark', 'failed' =>
                             <tr>
                                 <th scope="row"><?php echo $this->escape($step['step']); ?></th>
                                 <td>
-                                    <span class="badge <?php echo $badge[$step['status']] ?? 'bg-secondary'; ?>"><?php echo $this->escape($step['status']); ?></span>
+                                    <span class="badge <?php echo $badge[$step['status']] ?? 'bg-secondary'; ?>"><?php echo Text::_('COM_SMANLAYTICS_VALIDATE_STATUS_' . strtoupper($this->escape($step['status']))); ?></span>
                                     <?php if ($step['ms'] > 0) : ?>
-                                        <div class="small text-body-secondary"><?php echo (int) $step['ms']; ?> ms</div>
+                                        <div class="small text-body-secondary"><?php echo Text::sprintf('COM_SMANLAYTICS_UNIT_MILLISECONDS', (int) $step['ms']); ?></div>
                                     <?php endif; ?>
                                 </td>
                                 <td class="small">

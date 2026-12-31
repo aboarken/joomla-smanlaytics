@@ -1,6 +1,6 @@
 # Administrator Guide
 
-This guide covers version 1.1.11. Facebook Pages has been confirmed with a real Page; all other platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
+This guide covers version 1.1.12. Facebook Pages has been confirmed with a real Page; all other platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
 
 ## Installation
 
@@ -15,6 +15,8 @@ Re-uploading the same or a newer package also updates the extension. Your settin
 ## Uninstallation
 
 Uninstall **Social Media Analytics Package** in **System → Manage → Extensions**. The component cannot be uninstalled separately from the package. Uninstalling deletes every `#__smanlaytics_*` table, including all collected history and stored credentials, all the package's plugins and its scheduled tasks.
+
+Uninstalling does not withdraw the access you gave at the platforms. To do that, disconnect the accounts under **Social Accounts** first, or remove the app in the settings of each platform.
 
 **Upgrading Joomla 5 to 6.** The package runs on both versions. Upgrading Joomla itself from 5.4 to 6.2 with the package installed is tested: the extension stays installed and enabled, and all its data and settings are kept. Install the latest package version before upgrading Joomla, and back up the site first, as for any Joomla upgrade.
 
@@ -63,9 +65,9 @@ Analytics are collected by scheduled tasks. Create them once in **System → Sch
 
 | Task type | Suggested schedule | What it does |
 |---|---|---|
-| *Social Media Analytics - Synchronise accounts* | every 15 minutes | Queues every account whose synchronisation interval has passed (set per account, default 6 hours) and runs queued jobs until its **Time Limit** (default 120 s) is used. |
+| *Social Media Analytics - Synchronise accounts* | every 15 minutes | Queues every account whose synchronisation interval has passed (set per account, default 6 hours) and runs queued jobs until its **Time Limit** (default 120 s) is used. It always ends 30 seconds before the *Task Timeout* in the options of Scheduled Tasks (default 300 s), because Joomla would then start the task a second time. |
 | *Social Media Analytics - Refresh access tokens* | daily | Refreshes tokens that are close to expiry, so accounts keep working between synchronisations. |
-| *Social Media Analytics - Delete old data* | daily | Applies the retention options (old jobs and log entries, old daily post snapshots). |
+| *Social Media Analytics - Delete old data* | daily | Applies the retention options (old jobs and log entries, old daily post snapshots) and removes temporary export files. |
 
 For reliable timing, run the scheduler from the server's cron (`php cli/joomla.php scheduler:run`) or a web cron, rather than relying on visitor traffic (Joomla's "lazy scheduler").
 
@@ -109,7 +111,9 @@ To see paid results, connect the platform's *(Ads)* entry under **Platform Integ
 
 **LinkedIn data is kept for one year.** LinkedIn does not allow its statistics to be stored longer, so the *Delete old data* task deletes LinkedIn figures older than 365 days, for Pages and for ads. Export them first if you may keep them for another reason.
 
-**Caching.** Results are cached for **Options → Dashboard Cache** minutes (0 turns caching off). The cache is cleared whenever a synchronisation stores data or an account is disconnected.
+**Follower change on LinkedIn.** LinkedIn reports only the followers gained per day, not the ones lost. Its *Follower change* is therefore never negative and can be higher than the difference between two follower totals. Other platforms report or allow the net change.
+
+**Caching.** Results are cached for **Options → Dashboard Cache** minutes (0 turns caching off). Custom date ranges are always read fresh. The cache is cleared whenever a synchronisation stores data or an account is disconnected.
 
 ## Validating an integration
 
@@ -117,7 +121,7 @@ To see paid results, connect the platform's *(Ads)* entry under **Platform Integ
 
 ## Reports and exports
 
-- **Export CSV / Export Excel** on the Analytics screen downloads every stored daily value for the current filter (date, platform, account, metric, value, kind, origin). Excel also gets summary sheets.
+- **Export CSV / Export Excel** on the Analytics screen downloads every stored daily value for the current filter (date, platform, account, metric, value, kind, origin). Excel also gets summary sheets. Excel can open at most 1,048,576 rows per sheet; for more, use CSV, a shorter period or a single account.
 - **Reports → New** saves a report definition: type (overview, platform comparison, account, engagement, follower growth, advertising), period (daily = yesterday, weekly = last 7 days, monthly = last calendar month, last 30 or 90 days, or a custom range), and optional platform, account and paid-data filters. A saved report always covers its period counted back from the day you open it.
 - **View** shows the report with charts and tables. **Print / Save as PDF** uses the browser's print dialog; choose "Save as PDF" as the printer to create a PDF.
 - **CSV** downloads the report's tables one after another; **Excel** puts each table on its own sheet.
@@ -132,12 +136,16 @@ Tokens and client secrets are encrypted with a key derived from the **site secre
 2. Make the file readable by the web server only.
 3. Enter its absolute path in **Options → Security → Encryption Key File**.
 
-Changing the site secret or the key file makes every stored token and secret unreadable. After such a change:
-- Diagnostics still passes, because it checks the new key.
-- Each platform asks for its client secret again.
-- Each account changes to "Reauthorisation required".
+**Changing the key.** Values stored with an earlier key stay readable as long as that key is available:
 
-Changing the site secret also signs out every administrator.
+| Change | What to do |
+|---|---|
+| Site secret → key file | Enter the key file, open **Diagnostics** and choose **Encrypt Again**. |
+| Key file → another key file | Enter the new file as *Encryption Key File* and the old one as *Previous Encryption Key File*. Choose **Encrypt Again** in Diagnostics, then clear the previous file. |
+| Key file → site secret | Clear *Encryption Key File* and enter the file as *Previous Encryption Key File*. Choose **Encrypt Again**, then clear it. |
+| New site secret | Change to a key file first (first row), then change the site secret. This also signs out every administrator. |
+
+Keep the old key until Diagnostics no longer mentions stored values with an earlier key. **Encrypt Again** needs the permission *Manage API Credentials*. If the old key is lost, enter the client secrets again and reauthorise the accounts.
 
 ## Permissions
 
@@ -173,7 +181,8 @@ Connecting, reauthorising and disconnecting accounts, and changes to platform cr
 | Keep Logs (days) | 90 | |
 | Keep Daily Post Snapshots (days) | 365 | The latest value of every post is always kept. |
 | Dashboard Cache (minutes) | 15 | |
-| Encryption Key File | (empty) | If empty, the key is derived from the site secret in `configuration.php`. Changing this, or the site secret, makes stored tokens unreadable, and all accounts must be reauthorised. |
+| Encryption Key File | (empty) | If empty, the key is derived from the site secret in `configuration.php`. See [Encryption keys](#encryption-keys) before changing it. |
+| Previous Encryption Key File | (empty) | Only while changing from one key to another. |
 | Debug Logging | No | Tokens and secrets are never logged. |
 
 ## Diagnostics
@@ -188,4 +197,6 @@ Connecting, reauthorising and disconnecting accounts, and changes to platform cr
 - the Task Scheduler and its triggers
 - the synchronization task plugin
 - the three scheduled tasks (synchronise, refresh tokens, delete old data): a warning names each one that is missing or disabled
+- stored secrets and tokens that are still encrypted with an earlier key
+- whether a platform is about to switch off the API version in use (Google Ads and LinkedIn name such a date; Meta moves requests to the next version, and X publishes no date)
 - enabled provider plugins

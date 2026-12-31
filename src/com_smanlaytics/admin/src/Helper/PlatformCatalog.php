@@ -13,6 +13,7 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Helper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\PluginHelper;
 use Smanlaytics\Component\Smanlaytics\Administrator\Extension\SmanlayticsComponent;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderInterface;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -135,11 +136,41 @@ final class PlatformCatalog
     ];
 
     /**
+     * The bundled platforms, followed by those of enabled third-party provider plugins.
+     *
      * @return  array<string, array{label: string, api: string, origin: string, docs: string, ads?: string}>
      */
     public static function all(): array
     {
-        return self::PLATFORMS;
+        $platforms = self::PLATFORMS;
+
+        foreach (self::providers() as $key => $provider) {
+            $capabilities = $provider->getCapabilities();
+            $platforms[$key] ??= [
+                'label'  => $provider->getName(),
+                'api'    => '',
+                'origin' => $capabilities->dataOrigin,
+                'docs'   => $capabilities->documentationUrl,
+            ];
+        }
+
+        return $platforms;
+    }
+
+    /**
+     * Providers of the enabled plugins; none when the component cannot be booted.
+     *
+     * @return  array<string, ProviderInterface>
+     */
+    private static function providers(): array
+    {
+        try {
+            $component = Factory::getApplication()->bootComponent('com_smanlaytics');
+
+            return $component instanceof SmanlayticsComponent ? $component->getProviderRegistry()->all() : [];
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     /**
@@ -202,17 +233,9 @@ final class PlatformCatalog
         }
 
         // Platforms added by third-party plugins: use the name their provider declares.
-        try {
-            $component = Factory::getApplication()->bootComponent('com_smanlaytics');
+        $provider = self::providers()[$key] ?? null;
 
-            if ($component instanceof SmanlayticsComponent && $component->getProviderRegistry()->has($key)) {
-                return $component->getProviderRegistry()->get($key)->getName();
-            }
-        } catch (\Throwable) {
-            // Fall back to the key.
-        }
-
-        return $key;
+        return $provider !== null ? $provider->getName() : $key;
     }
 
     /**
@@ -220,6 +243,6 @@ final class PlatformCatalog
      */
     public static function isPluginEnabled(string $key): bool
     {
-        return PluginHelper::isEnabled('smanlaytics', $key);
+        return PluginHelper::isEnabled('smanlaytics', $key) || isset(self::providers()[$key]);
     }
 }

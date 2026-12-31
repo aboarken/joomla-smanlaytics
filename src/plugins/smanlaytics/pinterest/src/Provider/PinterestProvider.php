@@ -28,6 +28,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentit
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -345,14 +346,14 @@ final class PinterestProvider extends AbstractOAuth2Provider implements Analytic
         $data  = $this->api()->get(self::API . '/pins', $query, $this->bearer($account->token))->json();
         $items = [];
 
-        foreach ($data['items'] ?? [] as $pin) {
+        foreach (ResponseData::rows($data['items'] ?? null) as $pin) {
             $title   = trim((string) (($pin['title'] ?? '') ?: ($pin['description'] ?? '')));
             $items[] = new PostItem(
                 (string) $pin['id'],
                 'pin',
                 mb_substr($title, 0, 200),
                 '',
-                isset($pin['created_at']) ? new \DateTimeImmutable((string) $pin['created_at']) : null
+                ResponseData::time($pin['created_at'] ?? null)
             );
         }
 

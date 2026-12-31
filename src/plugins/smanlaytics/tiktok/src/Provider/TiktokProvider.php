@@ -27,6 +27,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -352,7 +353,7 @@ final class TiktokProvider extends AbstractOAuth2Provider implements AnalyticsPr
         $data  = $this->postJson($account->token, '/video/list/?fields=' . self::VIDEO_FIELDS, $body);
         $items = [];
 
-        foreach ($data['videos'] ?? [] as $video) {
+        foreach (ResponseData::rows($data['videos'] ?? null) as $video) {
             $title     = trim((string) (($video['title'] ?? '') ?: ($video['video_description'] ?? '')));
             $shareUrl  = (string) ($video['share_url'] ?? '');
             $items[]   = new PostItem(
@@ -360,7 +361,7 @@ final class TiktokProvider extends AbstractOAuth2Provider implements AnalyticsPr
                 'video',
                 mb_substr($title, 0, 200),
                 str_starts_with($shareUrl, 'https://') ? $shareUrl : '',
-                is_numeric($video['create_time'] ?? null) ? new \DateTimeImmutable('@' . (int) $video['create_time']) : null
+                ResponseData::unixTime($video['create_time'] ?? null)
             );
         }
 
@@ -376,7 +377,7 @@ final class TiktokProvider extends AbstractOAuth2Provider implements AnalyticsPr
         foreach (array_chunk(array_values(array_unique($externalIds)), self::PAGE_SIZE) as $chunk) {
             $data = $this->postJson($account->token, '/video/query/?fields=' . self::VIDEO_FIELDS, ['filters' => ['video_ids' => $chunk]]);
 
-            foreach ($data['videos'] ?? [] as $video) {
+            foreach (ResponseData::rows($data['videos'] ?? null) as $video) {
                 $values = [];
 
                 foreach (self::VIDEO_COUNTS as $field => $key) {

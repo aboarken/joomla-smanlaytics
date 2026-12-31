@@ -29,6 +29,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\MetaErrors;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiResponse;
@@ -370,7 +371,7 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
         $data  = $this->graph($account->token, '/' . rawurlencode($account->externalId) . '/threads', $query);
         $items = [];
 
-        foreach ($data['data'] ?? [] as $post) {
+        foreach (ResponseData::rows($data['data'] ?? null) as $post) {
             $permalink = (string) ($post['permalink'] ?? '');
             $items[]   = new PostItem(
                 (string) $post['id'],
@@ -378,7 +379,7 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
                 ($post['media_type'] ?? '') === 'REPOST_FACADE' ? 'repost' : (!empty($post['is_quote_post']) ? 'quote' : 'thread'),
                 mb_substr(trim((string) ($post['text'] ?? '')), 0, 200),
                 str_starts_with($permalink, 'https://') ? $permalink : '',
-                isset($post['timestamp']) ? new \DateTimeImmutable((string) $post['timestamp']) : null
+                ResponseData::time($post['timestamp'] ?? null)
             );
         }
 
@@ -447,12 +448,14 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
                 }
 
                 foreach ($series['values'] ?? [] as $point) {
-                    if (!isset($point['end_time']) || !is_numeric($point['value'] ?? null)) {
+                    $ends = ResponseData::time($point['end_time'] ?? null);
+
+                    if ($ends === null || !is_numeric($point['value'] ?? null)) {
                         continue;
                     }
 
                     // A daily value is reported with the end of its day.
-                    $date = (new \DateTimeImmutable((string) $point['end_time']))->setTimezone($tz)->modify('-1 day')->format('Y-m-d');
+                    $date = $ends->setTimezone($tz)->modify('-1 day')->format('Y-m-d');
 
                     if ($date >= $range->startDate() && $date <= $range->endDate()) {
                         $values[] = new MetricValue('threads.profile_views', $date, (float) $point['value'], MetricKind::Counter, 'views');

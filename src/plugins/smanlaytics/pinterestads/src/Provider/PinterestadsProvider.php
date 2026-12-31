@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Pinterestads\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -27,6 +28,8 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -39,8 +42,13 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  1.1.0
  */
-final class PinterestadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
+final class PinterestadsProvider extends AbstractOAuth2Provider implements
+    AnalyticsProviderInterface,
+    SetupGuideInterface,
+    ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
     /**
      * Stops reading a list of ad accounts if the platform never ends it.
      */
@@ -206,6 +214,10 @@ final class PinterestadsProvider extends AbstractOAuth2Provider implements Analy
             $bookmark = $this->bookmark($data);
         } while ($bookmark !== null && $bookmark !== $last && ++$pages < self::MAX_PAGES);
 
+        if ($pages === self::MAX_PAGES) {
+            $this->cutOff('ad accounts');
+        }
+
         return $accounts;
     }
 
@@ -304,7 +316,7 @@ final class PinterestadsProvider extends AbstractOAuth2Provider implements Analy
                 'campaign',
                 $name,
                 '',
-                is_numeric($started) && (int) $started > 0 ? new \DateTimeImmutable('@' . (int) $started) : null
+                ResponseData::unixTime($started)
             );
         }
 

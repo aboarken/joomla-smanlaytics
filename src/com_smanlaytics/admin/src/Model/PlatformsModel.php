@@ -59,19 +59,6 @@ class PlatformsModel extends BaseDatabaseModel
         $providers = $this->smanlaytics()->getProviderRegistry()->all();
         $catalog   = PlatformCatalog::all();
 
-        // Third-party providers that are not in the built-in catalog are listed as well.
-        foreach ($providers as $key => $provider) {
-            if (!isset($catalog[$key])) {
-                $capabilities  = $provider->getCapabilities();
-                $catalog[$key] = [
-                    'label'  => $provider->getName(),
-                    'api'    => '',
-                    'origin' => $capabilities->dataOrigin,
-                    'docs'   => $capabilities->documentationUrl,
-                ];
-            }
-        }
-
         foreach ($catalog as $key => $platform) {
             $row     = $rows[$key] ?? null;
             $items[] = (object) [

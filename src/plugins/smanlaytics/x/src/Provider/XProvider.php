@@ -27,6 +27,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -276,13 +277,13 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
         $data  = $this->get($url, $query, $account->token);
         $items = [];
 
-        foreach ($data['data'] ?? [] as $post) {
+        foreach (ResponseData::rows($data['data'] ?? null) as $post) {
             $items[] = new PostItem(
                 (string) $post['id'],
                 'post',
                 mb_substr(trim((string) ($post['text'] ?? '')), 0, 200),
                 '',
-                isset($post['created_at']) ? new \DateTimeImmutable((string) $post['created_at']) : null
+                ResponseData::time($post['created_at'] ?? null)
             );
         }
 
@@ -302,7 +303,7 @@ final class XProvider extends AbstractOAuth2Provider implements AnalyticsProvide
             $query = ['ids' => implode(',', $chunk), 'post.fields' => 'public_metrics'];
             $data  = $this->get(self::API . '/tweets', $query, $account->token);
 
-            foreach ($data['data'] ?? [] as $post) {
+            foreach (ResponseData::rows($data['data'] ?? null) as $post) {
                 $metrics = $post['public_metrics'] ?? [];
                 $values  = [];
 

@@ -68,7 +68,7 @@ Requests send `Linkedin-Version: 202611` and `X-Restli-Protocol-Version: 2.0.0`.
 | `shareCount` | `core.shares` | counter | |
 | `engagement` | `linkedin.engagement_rate` | ratio | LinkedIn's rate |
 | (derived) | `core.engagements` | counter | This integration's definition: clicks + likes + comments + shares |
-| `followerGains.organicFollowerGain` | `core.follower_change` | counter | |
+| `followerGains.organicFollowerGain` | `core.follower_change` | counter | Gains only: LinkedIn does not report lost followers here |
 | `followerGains.paidFollowerGain` | `linkedin.paid_follower_gain` | counter | **Paid**; excluded from organic totals |
 | `networkSizes.firstDegreeSize` | `core.followers` | gauge | Current follower count |
 

@@ -10,6 +10,8 @@
 
 \defined('_JEXEC') or die;
 
+use Joomla\CMS\Cache\CacheControllerFactoryInterface;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
 use Joomla\CMS\Language\Text;
@@ -56,6 +58,15 @@ return new class () implements ServiceProviderInterface {
 
                 public function uninstall(InstallerAdapter $adapter): bool
                 {
+                    $this->disableActionLogging();
+
+                    try {
+                        Factory::getContainer()->get(CacheControllerFactoryInterface::class)
+                            ->createCacheController('output', ['defaultgroup' => 'com_smanlaytics'])->clean('com_smanlaytics');
+                    } catch (\Throwable) {
+                        // Cached figures expire by themselves.
+                    }
+
                     return true;
                 }
 
@@ -182,6 +193,31 @@ return new class () implements ServiceProviderInterface {
                         ->where($db->quoteName('extension_id') . ' = :id')
                         ->bind(':params', $encoded)
                         ->bind(':id', $id, \Joomla\Database\ParameterType::INTEGER);
+                    $db->setQuery($query)->execute();
+                }
+
+                /**
+                 * Removes this component from "Events To Log" again.
+                 */
+                private function disableActionLogging(): void
+                {
+                    $db     = $this->getDatabase();
+                    $where  = [
+                        $db->quoteName('type') . ' = ' . $db->quote('component'),
+                        $db->quoteName('element') . ' = ' . $db->quote('com_actionlogs'),
+                    ];
+                    $query  = $db->createQuery()->select($db->quoteName('params'))->from($db->quoteName('#__extensions'))->where($where);
+                    $params = json_decode((string) $db->setQuery($query)->loadResult(), true);
+
+                    if (!\is_array($params) || !\is_array($params['loggable_extensions'] ?? null)) {
+                        return;
+                    }
+
+                    $params['loggable_extensions'] = array_values(array_diff($params['loggable_extensions'], ['com_smanlaytics']));
+                    $query                         = $db->createQuery()
+                        ->update($db->quoteName('#__extensions'))
+                        ->set($db->quoteName('params') . ' = ' . $db->quote((string) json_encode($params)))
+                        ->where($where);
                     $db->setQuery($query)->execute();
                 }
 

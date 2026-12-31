@@ -28,6 +28,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentit
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -286,7 +287,7 @@ final class SnapchatProvider extends AbstractOAuth2Provider implements Analytics
                 'campaign',
                 mb_substr((string) ($campaign['name'] ?? ''), 0, 200),
                 '',
-                \is_string($started) && $started !== '' ? new \DateTimeImmutable($started) : null
+                ResponseData::time($started)
             );
         }
 
@@ -345,19 +346,22 @@ final class SnapchatProvider extends AbstractOAuth2Provider implements Analytics
 
         foreach ($data['timeseries_stats'] ?? [] as $entry) {
             $series    = $entry['timeseries_stat'] ?? [];
-            $finalized = isset($series['finalized_data_end_time']) ? new \DateTimeImmutable((string) $series['finalized_data_end_time']) : null;
+            $finalized = ResponseData::time($series['finalized_data_end_time'] ?? null);
 
             foreach ($series['timeseries'] ?? [] as $point) {
-                if (!isset($point['start_time'], $point['end_time'])) {
+                $starts = ResponseData::time($point['start_time'] ?? null);
+                $ends   = ResponseData::time($point['end_time'] ?? null);
+
+                if ($starts === null || $ends === null) {
                     continue;
                 }
 
                 // Only finalized days are stored; the rest are fetched again later.
-                if ($finalized === null || new \DateTimeImmutable((string) $point['end_time']) > $finalized) {
+                if ($finalized === null || $ends > $finalized) {
                     continue;
                 }
 
-                $date = (new \DateTimeImmutable((string) $point['start_time']))->setTimezone($timezone)->format('Y-m-d');
+                $date = $starts->setTimezone($timezone)->format('Y-m-d');
 
                 foreach (self::DAILY as $field => [$key, $kind, $divisor]) {
                     if (is_numeric($point['stats'][$field] ?? null)) {

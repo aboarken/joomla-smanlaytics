@@ -32,6 +32,24 @@ final class ExportWriterTest extends TestCase
         $this->assertSame('-5', CsvWriter::cell(-5), 'real negative numbers stay numbers');
     }
 
+    public function testTooManyRowsForExcelAreRefusedAndLeaveNoFile(): void
+    {
+        $path = XlsxWriter::tempFile();
+
+        try {
+            XlsxWriter::write(['Data' => [['A'], [1], [2]]], $path, 2);
+            $this->fail('Expected an exception.');
+        } catch (\LengthException) {
+            $this->assertCount(1, glob(\dirname($path) . '/smanlaytics-export-*') ?: [], 'only the target file is left');
+        }
+
+        touch($path, time() - 7200);
+        XlsxWriter::purgeTemporaryFiles(86400);
+        $this->assertFileExists($path, 'a recent export may still be running');
+        XlsxWriter::purgeTemporaryFiles(3600);
+        $this->assertFileDoesNotExist($path);
+    }
+
     public function testXlsxIsAValidWorkbook(): void
     {
         $bytes = XlsxWriter::build([

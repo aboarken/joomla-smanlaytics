@@ -15,6 +15,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
 use Joomla\Uri\Uri;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\Presentation;
 
 /** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Platforms\HtmlView $this */
 
@@ -41,6 +42,9 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
         <p class="small text-body-secondary mb-0"><?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_INTRO'); ?></p>
     </div>
 </section>
+<?php if (array_filter(array_column($this->items, 'experimental'))) : ?>
+    <p class="small text-body-secondary"><strong><?php echo Text::_('COM_SMANLAYTICS_EXPERIMENTAL'); ?>:</strong> <?php echo Text::_('COM_SMANLAYTICS_EXPERIMENTAL_DESC'); ?></p>
+<?php endif; ?>
 <div class="table-responsive">
     <table class="table" id="platformsList">
         <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_PLATFORMS_TABLE_CAPTION'); ?></caption>
@@ -68,7 +72,7 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
                     <td class="d-none d-md-table-cell">
                         <?php echo $this->escape($item->api); ?>
                         <?php if (str_starts_with((string) $item->docs, 'https://')) : ?>
-                            <div class="small"><a href="<?php echo $this->escape($item->docs); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape((new Uri($item->docs))->getHost()); ?></a></div>
+                            <div class="small"><a href="<?php echo $this->escape($item->docs); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape((new Uri($item->docs))->getHost()); ?><?php echo Presentation::newWindowHint(); ?></a></div>
                         <?php endif; ?>
                     </td>
                     <td>

@@ -31,6 +31,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\MetaErrors;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -71,6 +72,8 @@ final class FacebookProvider extends AbstractOAuth2Provider implements
      * Only 90 days of insights can be requested at a time.
      */
     private const MAX_RANGE_DAYS = 90;
+
+    private const MAX_PAGES = 20;
 
     /**
      * Page Insights metrics (period=day) listed as active in the Graph API reference.
@@ -265,10 +268,10 @@ final class FacebookProvider extends AbstractOAuth2Provider implements
         $accounts = [];
         $query    = ['fields' => 'id,name,access_token,tasks,category', 'limit' => 100];
 
-        for ($page = 0; $page < 20; $page++) {
+        for ($page = 0; $page < self::MAX_PAGES; $page++) {
             $data = $this->graph($token->accessToken, '/me/accounts', $query);
 
-            foreach ($data['data'] ?? [] as $item) {
+            foreach (ResponseData::rows($data['data'] ?? null) as $item) {
                 $tasks = array_map('strval', (array) ($item['tasks'] ?? []));
 
                 if (!\in_array('ANALYZE', $tasks, true) || empty($item['access_token'])) {
@@ -293,6 +296,10 @@ final class FacebookProvider extends AbstractOAuth2Provider implements
             }
 
             $query['after'] = $after;
+        }
+
+        if ($page === self::MAX_PAGES) {
+            $this->cutOff('Pages');
         }
 
         return $accounts;
@@ -451,7 +458,7 @@ final class FacebookProvider extends AbstractOAuth2Provider implements
         $data  = $this->graph($account->token->accessToken, '/' . rawurlencode($account->externalId) . '/published_posts', $query);
         $items = [];
 
-        foreach ($data['data'] ?? [] as $post) {
+        foreach (ResponseData::rows($data['data'] ?? null) as $post) {
             $message   = trim((string) ($post['message'] ?? ''));
             $permalink = (string) ($post['permalink_url'] ?? '');
             $items[]   = new PostItem(
@@ -459,7 +466,7 @@ final class FacebookProvider extends AbstractOAuth2Provider implements
                 'post',
                 mb_substr($message, 0, 200),
                 str_starts_with($permalink, 'https://') ? $permalink : '',
-                isset($post['created_time']) ? new \DateTimeImmutable((string) $post['created_time']) : null,
+                ResponseData::time($post['created_time'] ?? null),
                 (string) ($post['full_picture'] ?? '')
             );
         }
@@ -537,12 +544,14 @@ final class FacebookProvider extends AbstractOAuth2Provider implements
             }
 
             foreach ($series['values'] ?? [] as $point) {
-                if (!isset($point['end_time'])) {
+                $ends = ResponseData::time($point['end_time'] ?? null);
+
+                if ($ends === null) {
                     continue;
                 }
 
                 // A daily value ends at midnight Pacific of the following day.
-                $date = (new \DateTimeImmutable((string) $point['end_time']))->setTimezone($tz)->modify('-1 day')->format('Y-m-d');
+                $date = $ends->setTimezone($tz)->modify('-1 day')->format('Y-m-d');
 
                 if ($date >= $range->startDate() && $date <= $range->endDate()) {
                     $rows[] = [$date, $point['value'] ?? null];

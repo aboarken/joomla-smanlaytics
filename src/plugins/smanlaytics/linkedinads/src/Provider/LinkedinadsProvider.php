@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Linkedinads\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -27,6 +28,8 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -39,8 +42,13 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  1.1.0
  */
-final class LinkedinadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
+final class LinkedinadsProvider extends AbstractOAuth2Provider implements
+    AnalyticsProviderInterface,
+    SetupGuideInterface,
+    ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
     public const API_VERSION = '202611';
 
     /**
@@ -97,7 +105,8 @@ final class LinkedinadsProvider extends AbstractOAuth2Provider implements Analyt
             true,
             refetchDays: 30,
             maxStorageDays: self::HISTORY_DAYS,
-            staticRedirectUri: true
+            staticRedirectUri: true,
+            apiSupportedUntil: '2027-11-01'
         );
     }
 
@@ -190,6 +199,10 @@ final class LinkedinadsProvider extends AbstractOAuth2Provider implements Analyt
             $page = $this->nextPage($data);
         } while ($page !== '' && $page !== $last && ++$pages < self::MAX_PAGES);
 
+        if ($pages === self::MAX_PAGES) {
+            $this->cutOff('ad accounts');
+        }
+
         return $accounts;
     }
 
@@ -275,18 +288,17 @@ final class LinkedinadsProvider extends AbstractOAuth2Provider implements Analyt
             . ($cursor !== null ? '&pageToken=' . rawurlencode($cursor) : ''));
         $items = [];
 
-        foreach ($data['elements'] ?? [] as $campaign) {
-            if (empty($campaign['id']) || !empty($campaign['test'])) {
+        foreach (ResponseData::rows($data['elements'] ?? null) as $campaign) {
+            if (!empty($campaign['test'])) {
                 continue;
             }
 
-            $started = $campaign['runSchedule']['start'] ?? null;
             $items[] = new PostItem(
                 (string) $campaign['id'],
                 'campaign',
                 mb_substr((string) ($campaign['name'] ?? ''), 0, 200),
                 '',
-                is_numeric($started) ? new \DateTimeImmutable('@' . intdiv((int) $started, 1000)) : null
+                ResponseData::unixTime($campaign['runSchedule']['start'] ?? null, 1000)
             );
         }
 

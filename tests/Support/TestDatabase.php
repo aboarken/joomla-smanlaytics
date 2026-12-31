@@ -35,6 +35,7 @@ final class TestDatabase
             $sql = (string) preg_replace('/,\s*KEY `\w+` \([^)]*\)/', '', $sql);
             $sql = (string) preg_replace('/UNIQUE KEY `\w+`/', 'UNIQUE', $sql);
             $sql = (string) preg_replace("/ COMMENT '[^']*'/", '', $sql);
+            $sql = str_replace(' CHARACTER SET utf8mb4 COLLATE utf8mb4_bin', '', $sql);
             $db->setQuery(str_replace(' unsigned', '', $sql))->execute();
         }
 

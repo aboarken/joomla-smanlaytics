@@ -146,6 +146,22 @@ final class GoogleadsProviderTest extends TestCase
         $this->assertSame('1111111111', $this->transport->requests[0]['headers']['login-customer-id']);
     }
 
+    public function testDailyFiguresAreReadToTheLastPage(): void
+    {
+        $row = static fn (string $day): array => ['segments' => ['date' => $day], 'metrics' => ['impressions' => '5']];
+        $this->transport->queue(200, (string) json_encode(['results' => [$row('2026-12-01')], 'nextPageToken' => 'P2']));
+        $this->transport->queue(200, (string) json_encode(['results' => [$row('2026-12-02')]]));
+        $values = $this->provider->fetchAccountMetrics(
+            $this->app(),
+            $this->account(),
+            new DateRange(new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-02'))
+        );
+        $impressions = array_values(array_filter($values, static fn ($v) => $v->key === 'core.impressions'));
+
+        $this->assertSame([5.0, 5.0], array_map(static fn ($v) => (float) $v->value, $impressions));
+        $this->assertStringContainsString('P2', (string) $this->transport->requests[1]['data']);
+    }
+
     public function testLongRangesAreSplitWithoutGapsOrOverlap(): void
     {
         $this->transport->respondWith(static fn (): array => [200, '{"results":[]}']);
