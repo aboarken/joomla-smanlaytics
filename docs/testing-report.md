@@ -698,3 +698,23 @@ Each new test in `tests/e2e/connect-security.cjs` fails on 1.1.6 and passes on 1
 - **X field names:** compared with X's API description 2.175 (`https://api.x.com/2/openapi.json`). Not confirmed with a real account.
 - **Checks:** 381 unit tests; PHPCS; PHPStan against Joomla 6.2.2, 5.4.12 and 5.3.4. The same run on GitHub for every push.
 - **Not repeated:** the full browser suites on MariaDB, PHP 8.4 and 8.5 (the new check opens all screens on PHP 8.4), and the look test.
+
+## 1.1.11 – short-term audit findings (2026-12-31)
+
+- **Browser suites:** all 8 on Joomla 5.3.4 and 5.4.12 (PHP 8.1, MySQL), 6.2.2 with MySQL and 6.2.2 with PostgreSQL. No PHP messages in the server logs. One new check failed on all four sites: after a reload of the Configure form, the client secret was still in the session, because Joomla ends that request before our clean-up ran. After the fix, the security, sign-in and screen suites were repeated on all four sites and pass; the other five ran before that one-method change.
+- **Look test:** 65 checks, light and dark, on Joomla 6.2.2.
+- **Install, update, uninstall** (`build/ci-site.sh`, now automated): on Joomla 5.3.4, 5.4.12 and 6.2.2 with MySQL. An update from 1.1.10 ends with the same tables as a new installation, and uninstalling leaves nothing. The check first found the empty folder `plugins/smanlaytics`, which Joomla leaves behind.
+- **Database, one year of data** (50 accounts, 5,000 posts, 1.8 million post figures, 273,750 daily figures; MySQL 8.0, one run each, while other tests were running):
+
+| Operation | 1.1.10 | 1.1.11 |
+|---|---|---|
+| Delete 180,000 old post figures | 51 s, 24 MB | 9 s, 1 MB |
+| Top posts | 0.17 s | 0.05 s |
+| Campaign list | 0.07 s | 0.01 s |
+| Daily figures of one account for a year | 0.02 s | 0.02 s |
+
+  The first version of the new campaign query took 2 s and was rewritten because of this measurement. The same operations on PostgreSQL 16: at most 0.6 s.
+- **Unit tests:** 411, among them the synchronisation, storage, token and analytics services on an in-memory SQLite database. Row locks (`SELECT … FOR UPDATE`) don't exist there; a disconnect at the very moment of a write was not tested on MySQL or PostgreSQL.
+- **Dependencies:** Chart.js 4.6.3 is identical to the published package; no known advisories.
+- **Checks:** PHPCS; PHPStan against Joomla 6.2.2, 5.4.12 and 5.3.4.
+- **Not repeated:** the full browser suites on MariaDB, PHP 8.4 and 8.5. **Not tested:** the changed error and rate-limit handling against the live platforms.

@@ -104,8 +104,12 @@ class PlatformController extends FormController
      */
     public function reload($key = null, $urlVar = null)
     {
+        // Joomla stores the submitted form and ends the request with a redirect, so remove the secret before.
+        $form = $this->input->post->get('jform', [], 'array');
+        unset($form['client_secret']);
+        $this->input->post->set('jform', $form);
+
         parent::reload($key, $urlVar);
-        $this->forgetSecret();
     }
 
     private function forgetSecret(): void
