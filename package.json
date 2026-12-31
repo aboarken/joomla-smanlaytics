@@ -1,9 +1,10 @@
 {
   "name": "joomla-smanlaytics-tests",
-  "description": "Browser tests only; nothing from npm is part of the extension.",
+  "description": "Browser tests, and Chart.js for the advisory check. The extension bundles only Chart.js (docs/third-party.md).",
   "private": true,
   "license": "GPL-2.0-or-later",
   "devDependencies": {
+    "chart.js": "4.6.3",
     "playwright": "1.63.0"
   }
 }

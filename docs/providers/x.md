@@ -88,7 +88,7 @@ Counts missing from a response are left out, never stored as 0.
 - **No account-level daily analytics.** X API v2 has none; follower history is built from daily snapshots and starts on the day the account is connected.
 - **Per-post daily analytics** (`GET /2/tweets/analytics`, with `granularity=daily`) exist but cover only posts from the **last 30 days** and cost a request per batch. They are **not used yet**; they may be added as an option in Phase 5 if the cost is acceptable.
 - **No audience data** in X API v2.
-- **Rate limits.** 429 responses are retried after `retry-after` / `x-rate-limit-reset`.
+- **Rate limits.** 429 responses are retried after `retry-after`, or at `x-rate-limit-reset` if that header is missing.
 
 ## Validation checklist
 

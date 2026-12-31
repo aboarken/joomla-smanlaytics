@@ -2,6 +2,31 @@
 
 Platform integrations are **Experimental** until they have been validated against the live platform APIs (see `docs/validation/`).
 
+## 1.1.11 – short-term audit findings
+Security (all low; none can be used without a backend login):
+- **Fixed:** tokens of a sign-in that nobody finished stayed stored until the next sign-in. The clean-up task now removes them.
+- **Fixed:** an account another administrator had not chosen yet could be changed, enabled, reauthorised or disconnected by its ID.
+- **Fixed:** the edit forms could be opened without the edit task through extra characters in the layout name.
+- **Fixed:** the client secret stayed in the session after the form was reloaded.
+- *Configure* is now sent as a form instead of a link.
+
+Synchronisation and data:
+- **Fixed:** disconnecting an account during a synchronisation left data without an account. The clean-up task also removes such data from earlier versions.
+- **Fixed:** a synchronisation that another run had taken over could still change the job or the account.
+- **Fixed:** a token was deleted and written again when it was refreshed; another process could find none and ask to reauthorise the account. It is now replaced in one step.
+- **Fixed:** one deleted or refused post ended the post figures of all others (Instagram, Threads, Pinterest, Snapchat).
+- **Fixed:** the Synchronization and Accounts lists could show a language key instead of an error text.
+- Scheduled runs read the figures of a post once a day, and more often only in its first 48 hours. *Sync Now* reads them every time.
+- What a platform leaves out or refuses is noted under *Logs* instead of being skipped silently.
+- The waiting time a platform names after a rate limit is used (X, Meta, and dates in `Retry-After`).
+- The first synchronisation of Instagram and Threads is read in steps of seven days.
+- Two new database indexes; deleting old post figures is several times faster and no longer loads them into memory.
+
+Other:
+- Diagnostics warns when one of the three scheduled tasks is missing or disabled.
+- Uninstalling also removes the empty plugin folder Joomla leaves behind.
+- Every change is also tested for update, uninstall, the origin of Chart.js and known security advisories.
+
 ## 1.1.10 – Joomla 5.3, missing ad figures, automated checks
 - **Fixed:** on Joomla 5.3, Social Accounts, Content Performance, Reports, Synchronization and Logs failed with an error.
 - **Fixed:** on Joomla 5.3, the extension broke Joomla's *Scheduled Tasks* screen and all scheduled tasks of the site. Joomla 5.4 and 6 were not affected by either.

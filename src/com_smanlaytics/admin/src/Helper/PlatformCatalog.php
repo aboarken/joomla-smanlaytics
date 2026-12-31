@@ -143,6 +143,20 @@ final class PlatformCatalog
     }
 
     /**
+     * Days for which a platform's terms allow its figures to be stored, for the platforms that limit it.
+     * Repeats Capabilities::$maxStorageDays, so the limit also holds while the plugin is disabled.
+     */
+    private const STORAGE_LIMITS = ['linkedin' => 365, 'linkedinads' => 365];
+
+    /**
+     * @return array<string, int>
+     */
+    public static function storageLimits(): array
+    {
+        return self::STORAGE_LIMITS;
+    }
+
+    /**
      * Brand icon of a platform, from the Font Awesome brand icons that Joomla ships.
      */
     private const ICONS = [

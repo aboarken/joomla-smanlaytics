@@ -116,12 +116,12 @@ async function authorize(page, decision) {
   await check('Connecting is refused while the platform has no credentials', async () => {
     await page.goto(`${admin}?option=com_smanlaytics&view=connect`);
     const card = page.locator('.card', { hasText: 'Stub Platform (test)' });
-    assert.equal(await card.locator('button[type=submit]').count(), 0);
+    assert.equal(await card.locator('button.btn-success').count(), 0);
   });
 
   await check('Enabling without a client secret is rejected', async () => {
     await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
-    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('a', { hasText: 'Configure' }).click()]);
+    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('button', { hasText: 'Configure' }).click()]);
     await page.fill('#jform_client_id', 'stub-client-id');
     await page.check('#jform_enabled1');
     await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('platform.apply'))]);
@@ -145,7 +145,7 @@ async function authorize(page, decision) {
   await check('Saving again with an empty secret keeps the stored secret', async () => {
     const before = one(`SELECT client_secret_enc FROM ${P}smanlaytics_platforms WHERE provider = 'stubprovider'`);
     await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
-    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('a', { hasText: 'Configure' }).click()]);
+    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('button', { hasText: 'Configure' }).click()]);
     assert.match(await page.locator('#platform-form').innerText(), /client secret is stored/);
     await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('platform.save'))]);
     assert.equal(one(`SELECT client_secret_enc FROM ${P}smanlaytics_platforms WHERE provider = 'stubprovider'`), before);
@@ -160,7 +160,7 @@ async function authorize(page, decision) {
 
   await check('Denying consent returns to the site with an error and stores nothing', async () => {
     await page.goto(`${admin}?option=com_smanlaytics&view=connect`);
-    await Promise.all([page.waitForNavigation(), page.locator('.card', { hasText: 'Stub Platform' }).locator('button[type=submit]').click()]);
+    await Promise.all([page.waitForNavigation(), page.locator('.card', { hasText: 'Stub Platform' }).locator('button.btn-success').click()]);
     await authorize(page, 'deny');
     assert.match(await message(page), /did not grant access/);
     assert.equal(one(`SELECT COUNT(*) FROM ${P}smanlaytics_connections`), '0');
@@ -169,7 +169,7 @@ async function authorize(page, decision) {
   let replayUrl = '';
   await check('Connect flow: consent, PKCE code exchange, account selection page', async () => {
     await page.goto(`${admin}?option=com_smanlaytics&view=connect`);
-    await Promise.all([page.waitForNavigation(), page.locator('.card', { hasText: 'Stub Platform' }).locator('button[type=submit]').click()]);
+    await Promise.all([page.waitForNavigation(), page.locator('.card', { hasText: 'Stub Platform' }).locator('button.btn-success').click()]);
     const capture = (req) => { if (req.url().includes('task=oauth.callback')) replayUrl = req.url(); };
     page.on('request', capture);
     await authorize(page, 'approve-user1');
@@ -224,7 +224,7 @@ async function authorize(page, decision) {
 
   await check('Connecting the second account later reuses the authorization', async () => {
     await page.goto(`${admin}?option=com_smanlaytics&view=connect`);
-    await Promise.all([page.waitForNavigation(), page.locator('.card', { hasText: 'Stub Platform' }).locator('button[type=submit]').click()]);
+    await Promise.all([page.waitForNavigation(), page.locator('.card', { hasText: 'Stub Platform' }).locator('button.btn-success').click()]);
     await authorize(page, 'approve-user1');
     // Only the not-yet-connected account is offered; the connected one is updated.
     assert.equal(await page.locator('#pendingList tbody tr').count(), 1);
@@ -356,7 +356,7 @@ async function authorize(page, decision) {
     await check('Manager without "Manage API Credentials" cannot open platform credentials', async () => {
       await mp.goto(`${admin}?option=com_smanlaytics&view=accounts`);
       const token = await mp.evaluate(() => window.Joomla.getOptions('csrf.token'));
-      const r = await mp.goto(`${admin}?option=com_smanlaytics&task=platform.configure&provider=stubprovider&${token}=1`);
+      const r = await mp.request.post(admin, { form: { option: 'com_smanlaytics', task: 'platform.configure', provider: 'stubprovider', [token]: '1' } });
       assert.equal(r.status(), 403);
     });
   } finally {

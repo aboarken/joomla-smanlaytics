@@ -13,7 +13,6 @@
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
-use Joomla\CMS\Session\Session;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
 
 /** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Connect\HtmlView $this */
@@ -95,10 +94,15 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
                                     </form>
                                 <?php endif; ?>
                                 <?php if ($canConfigure) : ?>
-                                    <a class="btn <?php echo $provider->configured ? 'btn-secondary' : 'btn-primary'; ?>" href="<?php echo Route::_('index.php?option=com_smanlaytics&task=platform.configure&provider=' . $provider->key . '&' . Session::getFormToken() . '=1'); ?>">
-                                        <span class="icon-options" aria-hidden="true"></span>
-                                        <?php echo Text::_($provider->configured ? 'COM_SMANLAYTICS_CONNECT_SETUP' : 'COM_SMANLAYTICS_CONFIGURE'); ?>
-                                    </a>
+                                    <form action="<?php echo Route::_('index.php?option=com_smanlaytics'); ?>" method="post">
+                                        <input type="hidden" name="task" value="platform.configure">
+                                        <input type="hidden" name="provider" value="<?php echo $this->escape($provider->key); ?>">
+                                        <?php echo HTMLHelper::_('form.token'); ?>
+                                        <button type="submit" class="btn <?php echo $provider->configured ? 'btn-secondary' : 'btn-primary'; ?>">
+                                            <span class="icon-options" aria-hidden="true"></span>
+                                            <?php echo Text::_($provider->configured ? 'COM_SMANLAYTICS_CONNECT_SETUP' : 'COM_SMANLAYTICS_CONFIGURE'); ?>
+                                        </button>
+                                    </form>
                                 <?php endif; ?>
                             </div>
                         </div>

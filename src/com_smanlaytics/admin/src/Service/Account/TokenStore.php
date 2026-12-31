@@ -10,7 +10,6 @@
 
 namespace Smanlaytics\Component\Smanlaytics\Administrator\Service\Account;
 
-use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
@@ -52,29 +51,41 @@ final class TokenStore
         $scopes   = implode(' ', $token->scopes);
         $expires  = $token->expiresAt !== null ? gmdate('Y-m-d H:i:s', $token->expiresAt) : null;
         $rExpires = $token->refreshExpiresAt !== null ? gmdate('Y-m-d H:i:s', $token->refreshExpiresAt) : null;
-        $now      = Factory::getDate()->toSql();
-        $type     = $token->tokenType;
 
-        $this->delete($connectionId, $accountId);
+        // One statement each: another process never finds the authorization without a token.
+        $row = (object) [
+            'connection_id'      => $connectionId,
+            'account_id'         => $accountId,
+            'access_token_enc'   => $access,
+            'refresh_token_enc'  => $refresh,
+            'token_type'         => $token->tokenType,
+            'scopes'             => mb_substr($scopes, 0, 2048),
+            'expires_at'         => $expires,
+            'refresh_expires_at' => $rExpires,
+            'key_version'        => 1,
+            'modified'           => gmdate('Y-m-d H:i:s'),
+        ];
 
+        if ($this->exists($connectionId, $accountId)) {
+            $this->db->updateObject('#__smanlaytics_tokens', $row, ['connection_id', 'account_id'], true);
+
+            return;
+        }
+
+        $this->db->insertObject('#__smanlaytics_tokens', $row);
+    }
+
+    private function exists(int $connectionId, int $accountId): bool
+    {
         $query = $this->db->createQuery()
-            ->insert($this->db->quoteName('#__smanlaytics_tokens'))
-            ->columns($this->db->quoteName([
-                'connection_id', 'account_id', 'access_token_enc', 'refresh_token_enc', 'token_type',
-                'scopes', 'expires_at', 'refresh_expires_at', 'key_version', 'modified',
-            ]))
-            ->values(':conn, :acct, :access, :refresh, :type, :scopes, :expires, :rexpires, 1, :modified')
+            ->select('COUNT(*)')
+            ->from($this->db->quoteName('#__smanlaytics_tokens'))
+            ->where($this->db->quoteName('connection_id') . ' = :conn')
+            ->where($this->db->quoteName('account_id') . ' = :acct')
             ->bind(':conn', $connectionId, ParameterType::INTEGER)
-            ->bind(':acct', $accountId, ParameterType::INTEGER)
-            ->bind(':access', $access)
-            ->bind(':refresh', $refresh, $refresh === null ? ParameterType::NULL : ParameterType::STRING)
-            ->bind(':type', $type)
-            ->bind(':scopes', $scopes)
-            ->bind(':expires', $expires, $expires === null ? ParameterType::NULL : ParameterType::STRING)
-            ->bind(':rexpires', $rExpires, $rExpires === null ? ParameterType::NULL : ParameterType::STRING)
-            ->bind(':modified', $now);
+            ->bind(':acct', $accountId, ParameterType::INTEGER);
 
-        $this->db->setQuery($query)->execute();
+        return (int) $this->db->setQuery($query)->loadResult() > 0;
     }
 
     /**

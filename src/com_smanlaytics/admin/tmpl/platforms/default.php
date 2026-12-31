@@ -10,9 +10,9 @@
 
 \defined('_JEXEC') or die;
 
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
-use Joomla\CMS\Session\Session;
 use Joomla\Uri\Uri;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
 
@@ -103,9 +103,14 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
                     </td>
                     <td>
                         <?php if ($canConfigure && $item->plugin) : ?>
-                            <a class="btn btn-sm btn-primary text-nowrap" href="<?php echo Route::_('index.php?option=com_smanlaytics&task=platform.configure&provider=' . $item->key . '&' . Session::getFormToken() . '=1'); ?>">
-                                <span class="icon-options" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_CONFIGURE'); ?>
-                            </a>
+                            <form action="<?php echo Route::_('index.php?option=com_smanlaytics'); ?>" method="post">
+                                <input type="hidden" name="task" value="platform.configure">
+                                <input type="hidden" name="provider" value="<?php echo $this->escape($item->key); ?>">
+                                <?php echo HTMLHelper::_('form.token'); ?>
+                                <button type="submit" class="btn btn-sm btn-primary text-nowrap">
+                                    <span class="icon-options" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_CONFIGURE'); ?>
+                                </button>
+                            </form>
                         <?php endif; ?>
                     </td>
                 </tr>

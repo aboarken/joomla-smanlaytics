@@ -408,6 +408,12 @@ final class AnalyticsService
                 ->select([$this->db->quoteName('post_id'), $this->maxAs('capture_date', 'captured')])
                 ->from($this->db->quoteName('#__smanlaytics_post_metrics'))
                 ->where($this->db->quoteName('metric_key') . ' = :key1')
+                // Only the posts in question; the table holds every capture of every account.
+                ->where($this->db->quoteName('post_id') . ' IN (SELECT ' . $this->db->quoteName('id')
+                    . ' FROM ' . $this->db->quoteName('#__smanlaytics_posts')
+                    . ' WHERE ' . $this->db->quoteName('account_id') . ' IN (' . implode(',', array_map('intval', $accountIds)) . ')'
+                    . ' AND ' . $this->db->quoteName('published_at') . ' >= ' . $this->db->quote($from)
+                    . ' AND ' . $this->db->quoteName('published_at') . ' < ' . $this->db->quote($to) . ')')
                 ->group($this->db->quoteName('post_id'));
 
             $query = $this->db->createQuery()
@@ -508,12 +514,21 @@ final class AnalyticsService
 
             $lastSync = $this->lastSyncDates(array_keys($accounts));
 
-            // Ascending by capture date: the last row per metric is the latest value.
-            $query = $this->db->createQuery()
-                ->select($this->db->quoteName(['post_id', 'metric_key', 'value', 'capture_date']))
+            // Only each campaign's latest capture. The IDs are integers, so they need no binding in both parts.
+            $ids    = implode(',', array_keys($campaigns));
+            $latest = $this->db->createQuery()
+                ->select([$this->db->quoteName('post_id'), $this->maxAs('capture_date', 'captured')])
                 ->from($this->db->quoteName('#__smanlaytics_post_metrics'))
-                ->whereIn($this->db->quoteName('post_id'), array_keys($campaigns))
-                ->order($this->db->quoteName('capture_date'));
+                ->where($this->db->quoteName('post_id') . ' IN (' . $ids . ')')
+                ->group($this->db->quoteName('post_id'));
+            $query  = $this->db->createQuery()
+                ->select($this->db->quoteName(['pm.post_id', 'pm.metric_key', 'pm.value', 'pm.capture_date']))
+                ->from('(' . $latest . ') ' . $this->db->quoteName('l'))
+                ->join(
+                    'INNER',
+                    $this->db->quoteName('#__smanlaytics_post_metrics', 'pm'),
+                    $this->equals('pm.post_id', 'l.post_id') . ' AND ' . $this->equals('pm.capture_date', 'l.captured')
+                );
 
             foreach ($this->rows($query) as $r) {
                 $campaign = $campaigns[(int) $r->post_id];

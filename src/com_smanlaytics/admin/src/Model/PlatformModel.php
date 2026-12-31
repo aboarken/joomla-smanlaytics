@@ -122,6 +122,38 @@ class PlatformModel extends AdminModel
     }
 
     /**
+     * The ID of a platform's record; creates a disabled one on first use.
+     */
+    public function findOrCreate(string $provider): int
+    {
+        $db    = $this->getDatabase();
+        $query = $db->createQuery()
+            ->select($db->quoteName('id'))
+            ->from($db->quoteName('#__smanlaytics_platforms'))
+            ->where($db->quoteName('provider') . ' = :provider')
+            ->bind(':provider', $provider);
+        $id = (int) $db->setQuery($query)->loadResult();
+
+        if ($id > 0) {
+            return $id;
+        }
+
+        $now = Factory::getDate()->toSql();
+        $row = (object) [
+            'provider'    => $provider,
+            'enabled'     => 0,
+            'client_id'   => '',
+            'created'     => $now,
+            'created_by'  => (int) $this->getCurrentUser()->id,
+            'modified'    => $now,
+            'modified_by' => (int) $this->getCurrentUser()->id,
+        ];
+        $db->insertObject('#__smanlaytics_platforms', $row, 'id');
+
+        return (int) $row->id;
+    }
+
+    /**
      * @param   array<string, mixed>  $data
      *
      * @return  boolean

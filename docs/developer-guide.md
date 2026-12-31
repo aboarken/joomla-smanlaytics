@@ -111,6 +111,13 @@ php build/build.php
 | Code style and static analysis | PHPCS, and PHPStan against Joomla 6.2, 5.4 and 5.3 |
 | Install and open every screen | Installs the built package on fresh Joomla 5.3, 5.4 and 6 sites and opens every screen, including Joomla's Scheduled Tasks |
 
+- **Bundled code:** `build/check-dependencies.sh` compares Chart.js with the published package and checks for security advisories (see [third-party code](third-party.md)).
+- **Installation:** `build/ci-site.sh` also uninstalls the package, checks that nothing is left, and checks that an update from a published version (`UPGRADE_FROM`) ends with the same tables as a new installation.
+
+**Unit tests with a database:** `tests/Support/TestDatabase.php` builds the component's tables in memory (SQLite) from the MySQL install script. `FakeTransport` fails on a request the test did not expect.
+
+**Meta's access tokens in the address:** Meta documents the token of Graph API and Threads calls only as the `access_token` parameter, so these providers send it that way, over HTTPS only. The log sanitizer removes it. Don't move it to a header unless Meta documents that.
+
 The same steps run locally. `build/ci-tools.sh` downloads the tools and Joomla sources, pinned by version and checksum; `build/ci-site.sh` needs Docker and Playwright (`npm install`):
 
 ```bash

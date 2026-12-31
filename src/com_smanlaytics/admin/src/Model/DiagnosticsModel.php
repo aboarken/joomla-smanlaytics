@@ -16,6 +16,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Database\ParameterType;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
 
@@ -121,6 +122,10 @@ class DiagnosticsModel extends BaseDatabaseModel
             Text::_($taskPlugin ? 'JENABLED' : 'COM_SMANLAYTICS_DIAG_NOT_INSTALLED_OR_DISABLED')
         );
 
+        if ($schedulerEnabled && $taskPlugin) {
+            $checks[] = $this->checkScheduledTasks();
+        }
+
         $enabledProviders = array_keys(array_filter(
             PlatformCatalog::all(),
             static fn (array $platform, string $key): bool => PlatformCatalog::isPluginEnabled($key),
@@ -135,6 +140,37 @@ class DiagnosticsModel extends BaseDatabaseModel
         );
 
         return $checks;
+    }
+
+    /**
+     * Whether the three tasks exist in System → Scheduled Tasks and are enabled. Without them figures are
+     * collected only by hand, access tokens expire and old data stays.
+     *
+     * @return  array{label: string, status: string, detail: string}
+     */
+    private function checkScheduledTasks(): array
+    {
+        $tasks = [
+            'smanlaytics.sync'           => 'COM_SMANLAYTICS_DIAG_TASK_SYNC',
+            'smanlaytics.refresh_tokens' => 'COM_SMANLAYTICS_DIAG_TASK_REFRESH',
+            'smanlaytics.cleanup'        => 'COM_SMANLAYTICS_DIAG_TASK_CLEANUP',
+        ];
+
+        $db    = $this->getDatabase();
+        $query = $db->createQuery()
+            ->select('DISTINCT ' . $db->quoteName('type'))
+            ->from($db->quoteName('#__scheduler_tasks'))
+            ->where($db->quoteName('state') . ' = 1')
+            ->whereIn($db->quoteName('type'), array_keys($tasks), ParameterType::STRING);
+        $missing = array_diff_key($tasks, array_flip($db->setQuery($query)->loadColumn()));
+
+        return $this->check(
+            'COM_SMANLAYTICS_DIAG_TASKS',
+            $missing ? self::STATUS_WARNING : self::STATUS_OK,
+            $missing
+                ? Text::sprintf('COM_SMANLAYTICS_DIAG_TASKS_MISSING', implode(', ', array_map(Text::_(...), $missing)))
+                : Text::_('COM_SMANLAYTICS_DIAG_TASKS_OK')
+        );
     }
 
     /**

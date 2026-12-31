@@ -53,21 +53,28 @@ final class RateLimitStore
 
     public function pause(string $provider, \DateTimeImmutable $until, \DateTimeImmutable $now): void
     {
+        $row = (object) [
+            'provider'     => $provider,
+            'bucket'       => self::BUCKET,
+            'paused_until' => $until->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+            'updated'      => $now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+        ];
+
         $bucket = self::BUCKET;
-        $delete = $this->db->createQuery()
-            ->delete($this->db->quoteName('#__smanlaytics_rate_limits'))
+        $query  = $this->db->createQuery()
+            ->select('COUNT(*)')
+            ->from($this->db->quoteName('#__smanlaytics_rate_limits'))
             ->where($this->db->quoteName('provider') . ' = :provider')
             ->where($this->db->quoteName('bucket') . ' = :bucket')
             ->bind(':provider', $provider)
             ->bind(':bucket', $bucket);
-        $this->db->setQuery($delete)->execute();
 
-        $row = (object) [
-            'provider'     => $provider,
-            'bucket'       => $bucket,
-            'paused_until' => $until->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
-            'updated'      => $now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
-        ];
+        // Updated in place, so a pause that is extended is never missing for a moment.
+        if ((int) $this->db->setQuery($query)->loadResult() > 0) {
+            $this->db->updateObject('#__smanlaytics_rate_limits', $row, ['provider', 'bucket']);
+
+            return;
+        }
 
         try {
             $this->db->insertObject('#__smanlaytics_rate_limits', $row);

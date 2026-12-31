@@ -72,7 +72,7 @@ const check = async (name, fn) => {
 
   const connect = async (p, user) => {
     await p.goto(`${admin}?option=com_smanlaytics&view=connect`);
-    await Promise.all([p.waitForNavigation(), p.locator('.card', { hasText: 'Stub Platform' }).locator('button[type=submit]').click()]);
+    await Promise.all([p.waitForNavigation(), p.locator('.card', { hasText: 'Stub Platform' }).locator('button.btn-success').click()]);
     await p.waitForSelector('#stub-consent');
     await Promise.all([p.waitForNavigation(), p.click(`#approve-${user}`)]);
   };
@@ -80,7 +80,7 @@ const check = async (name, fn) => {
   let selectUrl = '';
   await check('Set up: credentials saved, user1 signs in and reaches the selection page', async () => {
     await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
-    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('a', { hasText: 'Configure' }).click()]);
+    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('button', { hasText: 'Configure' }).click()]);
     await page.fill('#jform_client_id', 'stub-client-id');
     await page.fill('#jform_client_secret', 'stub-client-secret-DO-NOT-LEAK');
     await page.check('#jform_enabled1');
@@ -137,6 +137,24 @@ const check = async (name, fn) => {
     assert.equal(jobs(), before);
   });
 
+  await check('A pending account cannot be edited, enabled, reauthorised or disconnected by another session', async () => {
+    const pendingId = one(`SELECT id FROM ${P}smanlaytics_accounts WHERE external_id = 'stubuser1-acct-A'`);
+    const row = () => sql(`SELECT status, state, name FROM ${P}smanlaytics_accounts WHERE id = ${pendingId}`).join();
+    const before = row();
+    const csrf = await csrfOf(other);
+    for (const form of [
+      { task: 'accounts.unpublish', 'cid[]': pendingId },
+      { task: 'accounts.publish', 'cid[]': pendingId },
+      { task: 'accounts.delete', 'cid[]': pendingId },
+      { task: 'account.save', id: pendingId, 'jform[id]': pendingId, 'jform[name]': 'Changed', 'jform[state]': '0' },
+    ]) {
+      await other.request.post(admin, { form: { option: 'com_smanlaytics', ...form, [csrf]: '1' } });
+      assert.equal(row(), before, `${form.task} changed a pending account`);
+    }
+    const r = await other.request.post(admin, { form: { option: 'com_smanlaytics', task: 'oauth.reauthorize', id: pendingId, [csrf]: '1' }, maxRedirects: 0 });
+    assert.doesNotMatch(r.headers().location || '', /oauthstub\.test/, 'a sign-in was started for a pending account');
+  });
+
   await check('The session that signed in can still choose its accounts', async () => {
     await page.goto(selectUrl);
     await page.locator('#pendingList tbody tr', { hasText: 'Stub Page A' }).locator('input[name="cid[]"]').check();
@@ -177,6 +195,23 @@ const check = async (name, fn) => {
     assert.ok(r.status() === 200 || r.status() === 403);
   });
 
+  await check('Characters that Joomla drops from the layout name do not open an edit form', async () => {
+    const platformId = one(`SELECT id FROM ${P}smanlaytics_platforms`);
+    for (const layout of ['ed!it', 'e%20dit', '_:ed!it', 'EDIT']) {
+      await page.goto(`${admin}?option=com_smanlaytics&view=platform&layout=${layout}&id=${platformId}`);
+      assert.doesNotMatch(await page.content(), /jform_client_id/, `layout=${layout} opened the form`);
+    }
+  });
+
+  await check('A platform record is created only by a form, not by a link', async () => {
+    const csrf = await csrfOf(page);
+    const record = () => one(`SELECT COUNT(*) FROM ${P}smanlaytics_platforms WHERE provider = 'tiktok'`);
+    sql(`DELETE FROM ${P}smanlaytics_platforms WHERE provider = 'tiktok' AND client_id = ''`);
+    const before = record();
+    await page.goto(`${admin}?option=com_smanlaytics&task=platform.configure&provider=tiktok&${csrf}=1`).catch(() => null);
+    assert.equal(record(), before);
+  });
+
   await check('A sign-in that offers no account keeps no token', async () => {
     const connections = () => one(`SELECT COUNT(*) FROM ${P}smanlaytics_connections`);
     const tokens = () => one(`SELECT COUNT(*) FROM ${P}smanlaytics_tokens`);
@@ -197,7 +232,7 @@ const check = async (name, fn) => {
   await check('The client secret does not stay in the session after a failed save', async () => {
     const platformId = one(`SELECT id FROM ${P}smanlaytics_platforms`);
     await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
-    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('a', { hasText: 'Configure' }).click()]);
+    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('button', { hasText: 'Configure' }).click()]);
     await page.fill('#jform_client_id', '');
     const marker = `SESSION-SECRET-${Date.now()}`; // unique, so sessions of earlier runs cannot match
     await page.fill('#jform_client_secret', marker);
@@ -209,6 +244,13 @@ const check = async (name, fn) => {
       .some((part) => Buffer.from(part, 'base64').toString('latin1').includes(marker)) || row.includes(marker));
     assert.equal(leaked, false, 'the client secret is in the session');
     assert.ok(platformId);
+    // The same for the "reload" task, which redraws the form.
+    const second = `RELOAD-SECRET-${Date.now()}`;
+    await page.fill('#jform_client_secret', second);
+    await Promise.all([page.waitForNavigation(), page.evaluate(() => { const f = document.getElementById('platform-form'); f.task.value = 'platform.reload'; f.submit(); })]);
+    const kept = sql(`SELECT data FROM ${P}session`).some((row) => (row.match(/[A-Za-z0-9+/=]{40,}/g) || [])
+      .some((part) => Buffer.from(part, 'base64').toString('latin1').includes(second)) || row.includes(second));
+    assert.equal(kept, false, 'the client secret is in the session after a reload');
     await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('platform.cancel'))]);
   });
 

@@ -133,6 +133,13 @@ return new class () implements ServiceProviderInterface {
                     if ($type === 'uninstall') {
                         $this->removeScheduledTasks();
 
+                        // Joomla leaves the folder of a plugin group behind. Another provider's plugin keeps it.
+                        $folder = JPATH_PLUGINS . '/smanlaytics';
+
+                        if (is_dir($folder) && \count((array) scandir($folder)) === 2) {
+                            @rmdir($folder);
+                        }
+
                         return true;
                     }
 

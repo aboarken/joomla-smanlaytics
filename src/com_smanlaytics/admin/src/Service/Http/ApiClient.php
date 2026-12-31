@@ -180,10 +180,40 @@ final class ApiClient
             default                                                  => ApiException::PERMANENT,
         };
 
-        $retryAfter = isset($headers['retry-after']) && ctype_digit(trim($headers['retry-after'])) ? (int) trim($headers['retry-after']) : null;
-        $message    = 'HTTP ' . $status . ($code !== '' ? ' (' . $code . ')' : '') . ($description !== '' ? ': ' . $description : '');
+        $message  = 'HTTP ' . $status . ($code !== '' ? ' (' . $code . ')' : '') . ($description !== '' ? ': ' . $description : '');
 
-        return new ApiException($this->sanitizer->sanitizeText($message, 500), $category, $status, $code, $retryAfter);
+        return new ApiException($this->sanitizer->sanitizeText($message, 500), $category, $status, $code, $this->retryAfter($status, $headers));
+    }
+
+    /**
+     * Seconds until the platform accepts requests again, if it says so: Retry-After (seconds or a date,
+     * RFC 9110), X's x-rate-limit-reset (Unix time) or Meta's estimated_time_to_regain_access (minutes).
+     *
+     * @param   array<string, string>  $headers
+     */
+    private function retryAfter(int $status, array $headers): ?int
+    {
+        $value = trim($headers['retry-after'] ?? '');
+
+        if ($value !== '') {
+            $seconds = ctype_digit($value) ? (int) $value : (strtotime($value) ?: 0) - time();
+        } elseif ($status === 429 && ctype_digit(trim($headers['x-rate-limit-reset'] ?? ''))) {
+            $seconds = (int) trim($headers['x-rate-limit-reset']) - time();
+        } else {
+            $usage   = json_decode($headers['x-business-use-case-usage'] ?? '', true);
+            $minutes = [0];
+
+            foreach (\is_array($usage) ? $usage : [] as $entries) {
+                foreach (\is_array($entries) ? $entries : [] as $entry) {
+                    $minutes[] = (int) ($entry['estimated_time_to_regain_access'] ?? 0);
+                }
+            }
+
+            $seconds = 60 * max($minutes);
+        }
+
+        // A wrong clock or header must not stop a platform for longer than a day.
+        return $seconds > 0 ? min($seconds, 86400) : null;
     }
 
     /**
@@ -237,6 +267,13 @@ final class ApiClient
                     // Meta's subcode tells e.g. a missing permission from a timeout under the same code.
                     . (\is_scalar($error['error_subcode'] ?? null) ? ' [subcode ' . $error['error_subcode'] . ']' : ''),
             ];
+        }
+
+        // X Ads: {"errors": [{"code": "UNAUTHORIZED_ACCESS", "message": "..."}]}.
+        $first = \is_array($data['errors'] ?? null) ? ($data['errors'][0] ?? null) : null;
+
+        if ($error === null && \is_array($first) && (\is_scalar($first['code'] ?? null) || \is_scalar($first['message'] ?? null))) {
+            return [(string) ($first['code'] ?? ''), (string) ($first['message'] ?? '')];
         }
 
         // Shapes like {"error": "invalid_grant", "error_description": "..."} (OAuth) and

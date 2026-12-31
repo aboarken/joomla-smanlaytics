@@ -52,8 +52,8 @@ class HtmlView extends AbstractHtmlView
         $this->form = $model->getForm();
         $this->item = $model->getItem();
 
-        if (\count($errors = $model->getErrors()) || !$this->item || !$this->item->id) {
-            throw new GenericDataException(implode("\n", $errors) ?: Text::_('JGLOBAL_RESOURCE_NOT_FOUND'), 404);
+        if (!$this->form || !$this->item || !$this->item->id) {
+            throw new GenericDataException(Text::_('JGLOBAL_RESOURCE_NOT_FOUND'), 404);
         }
 
         $this->prepare();

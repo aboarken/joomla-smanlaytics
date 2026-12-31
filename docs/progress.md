@@ -199,3 +199,6 @@ Administrator screens follow Joomla's own buttons, icons, headings and forms, an
 
 ## 1.1.10
 - Immediate findings of the audit: Joomla 5.3 works, unreported ad figures are no longer stored as 0, tests run on GitHub for every push and before every release.
+
+## 1.1.11
+- Short-term findings of the audit: four low security findings, safe disconnects and token refreshes, faster clean-up, readable errors, unit tests for the core services, and an automated update and uninstall check.

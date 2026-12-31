@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
-# Installs the built package on a fresh Joomla site in Docker and opens every screen (admin-smoke.cjs).
+# Installs the built package on a fresh Joomla site in Docker and opens every screen (admin-smoke.cjs), then
+# uninstalls it, checks that nothing is left, and checks that an update from $UPGRADE_FROM ends with the same tables.
 # The site and its database are removed at the end. Needs Docker and Playwright.
 # usage: build/ci-site.sh <joomla image, e.g. joomla:5.3-php8.1-apache> <expected version, e.g. 5.3> [port]
 set -euo pipefail
 
+# The published version the update is tested from.
+upgrade_from=${UPGRADE_FROM:-1.1.10}
 image=$1; expected=$2; port=${3:-8099}
 cd "$(dirname "$0")/.."
 id="smxci$$"; site="$id-site"; db="$id-db"; net="$id-net"
 # Throwaway password: the site exists only during this run.
 pass="Ci-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
 
+tmp=$(mktemp)
+
 cleanup() {
+  rm -f "$tmp"
   docker rm -f -v "$site" "$db" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
 }
@@ -32,6 +38,8 @@ for _ in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$port/" && { rea
 [ -n "$ready" ] || { echo "The site did not start" >&2; exit 1; }
 
 joomla() { docker exec -u www-data "$site" php "$@"; }
+
+query() { docker exec -e MYSQL_PWD="$pass" "$db" mysql -N -ujoomla joomla -e "$1"; }
 
 joomla installation/joomla.php install --site-name=CI --admin-user=Admin --admin-username=admin --admin-password="$pass" \
   --admin-email=admin@example.test --db-type=mysqli --db-host="$db" --db-user=joomla --db-pass="$pass" --db-name=joomla \
@@ -56,3 +64,33 @@ if docker logs "$site" 2>&1 | grep -E 'PHP (Deprecated|Warning|Notice|Fatal|Pars
   echo "PHP messages from the extension" >&2; exit 1
 fi
 echo "Joomla $version: all screens open"
+
+schema() {
+  query "SELECT table_name, column_name, column_type, is_nullable, column_default FROM information_schema.columns
+    WHERE table_schema = 'joomla' AND table_name LIKE 'ci\_smanlaytics\_%' ORDER BY 1, 2;
+    SELECT table_name, index_name, seq_in_index, column_name, non_unique FROM information_schema.statistics
+    WHERE table_schema = 'joomla' AND table_name LIKE 'ci\_smanlaytics\_%' ORDER BY 1, 2, 3"
+}
+uninstall() {
+  joomla cli/joomla.php extension:remove "$(query "SELECT extension_id FROM ci_extensions WHERE element = 'pkg_smanlaytics'")" -n
+  left=$(query "SELECT CONCAT('table ', table_name) FROM information_schema.tables WHERE table_schema = 'joomla' AND table_name LIKE '%smanlaytics%'
+    UNION ALL SELECT CONCAT('extension ', element) FROM ci_extensions WHERE element LIKE '%smanlaytics%' OR folder = 'smanlaytics'
+    UNION ALL SELECT CONCAT('asset ', name) FROM ci_assets WHERE name LIKE '%smanlaytics%'
+    UNION ALL SELECT CONCAT('menu ', title) FROM ci_menu WHERE link LIKE '%smanlaytics%'
+    UNION ALL SELECT CONCAT('task ', title) FROM ci_scheduler_tasks WHERE type LIKE 'smanlaytics.%'")
+  left+=$(docker exec "$site" sh -c 'ls -d administrator/components/com_smanlaytics media/com_smanlaytics plugins/smanlaytics plugins/task/smanlaytics 2>/dev/null || true')
+  [ -z "$left" ] || { echo "Left after uninstalling: $left" >&2; exit 1; }
+}
+
+fresh=$(schema)
+[ -n "$fresh" ] || { echo "The tables were not found" >&2; exit 1; }
+uninstall
+
+curl -fsSL --retry 3 -o "$tmp" "https://github.com/aboarken/joomla-smanlaytics/releases/download/v$upgrade_from/pkg_smanlaytics-$upgrade_from.zip"
+chmod 644 "$tmp" # mktemp makes it readable by its owner only; the web server user reads it
+docker cp "$tmp" "$site:/tmp/previous.zip"
+joomla cli/joomla.php extension:install --path=/tmp/previous.zip
+joomla cli/joomla.php extension:install --path=/tmp/package.zip
+diff <(echo "$fresh") <(schema) || { echo "An update from $upgrade_from ends with other tables than a new installation" >&2; exit 1; }
+uninstall
+echo "Joomla $version: uninstall leaves nothing, update from $upgrade_from gives the same tables"

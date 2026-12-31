@@ -27,6 +27,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\MetaErrors;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -54,8 +55,6 @@ final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsP
      */
     private const PLATFORMS = ['facebook' => 'Facebook', 'instagram' => 'Instagram', 'threads' => 'Threads'];
 
-    private const AUTH_ERRORS  = ['190', '102'];
-    private const QUOTA_ERRORS = ['4', '17', '613', '80000', '80003', '80004', '80014'];
 
     /**
      * Response field => [metric key, divisor, unit]. "actions.x" is the action type x in "actions".
@@ -436,19 +435,7 @@ final class MetaadsProvider extends AbstractOAuth2Provider implements AnalyticsP
         try {
             return $request();
         } catch (ApiException $e) {
-            $code     = $e->providerErrorCode;
-            $category = match (true) {
-                \in_array($code, self::AUTH_ERRORS, true)          => ApiException::AUTH,
-                \in_array($code, self::QUOTA_ERRORS, true)         => ApiException::QUOTA,
-                $code === '10', $code >= '200' && $code <= '299',
-                str_contains($e->getMessage(), 'subcode 3191001')  => ApiException::PERMISSION,
-                $code === '1', $code === '2'                       => ApiException::TEMPORARY,
-                default                                            => $e->category,
-            };
-
-            throw $category === $e->category
-                ? $e
-                : new ApiException($e->getMessage(), $category, $e->httpStatus, $code, $e->retryAfterSeconds, $e);
+            throw MetaErrors::classify($e);
         }
     }
 }

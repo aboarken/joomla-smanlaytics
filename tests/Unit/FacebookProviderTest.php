@@ -343,6 +343,7 @@ final class FacebookProviderTest extends TestCase
 
     public function testRevocationKeepsPermissionsSharedWithInstagram(): void
     {
+        $this->transport->respondWith(static fn (): array => [200, '{"success":true}']);
         $this->provider->revokeToken($this->app(), new TokenSet('EAAlong'));
 
         $urls = array_map(static fn (array $r): string => (string) strtok($r['url'], '?'), $this->transport->requests);

@@ -1,6 +1,6 @@
 # Administrator Guide
 
-This guide covers version 1.1.10. Facebook Pages has been confirmed with a real Page; all other platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
+This guide covers version 1.1.11. Facebook Pages has been confirmed with a real Page; all other platform integrations are still *Experimental* (see the README). Setup instructions for each platform are in `docs/providers/`, and step-by-step live validation guides in `docs/validation/`.
 
 ## Installation
 
@@ -187,4 +187,5 @@ Connecting, reauthorising and disconnecting accounts, and changes to platform cr
 - all database tables
 - the Task Scheduler and its triggers
 - the synchronization task plugin
+- the three scheduled tasks (synchronise, refresh tokens, delete old data): a warning names each one that is missing or disabled
 - enabled provider plugins

@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Pinterest\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -22,11 +23,11 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricDefinitio
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricKind;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricValue;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
-use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -41,8 +42,10 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface
  *
  * @since  0.7.0
  */
-final class PinterestProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
+final class PinterestProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface, ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
     private const API = 'https://api.pinterest.com/v5';
 
     /**
@@ -363,9 +366,7 @@ final class PinterestProvider extends AbstractOAuth2Provider implements Analytic
      */
     public function fetchPostMetrics(AppCredentials $app, AccountContext $account, array $externalIds): array
     {
-        $result = [];
-
-        foreach (array_values(array_unique($externalIds)) as $pinId) {
+        return $this->readPosts($externalIds, function (string $pinId) use ($account): array {
             $url      = self::API . '/pins/' . rawurlencode($pinId);
             $pin      = $this->api()->get($url, ['pin_metrics' => 'true'], $this->bearer($account->token))->json();
             $lifetime = $pin['pin_metrics']['lifetime_metrics'] ?? [];
@@ -377,10 +378,8 @@ final class PinterestProvider extends AbstractOAuth2Provider implements Analytic
                 }
             }
 
-            $result[] = new PostMetrics($pinId, $values);
-        }
-
-        return $result;
+            return $values;
+        });
     }
 
     /**

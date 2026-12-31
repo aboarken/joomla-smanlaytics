@@ -47,20 +47,13 @@ class ReportTable extends Table
 
     public function check()
     {
-        try {
-            parent::check();
-        } catch (\Exception $e) {
-            $this->setError($e->getMessage());
-
-            return false;
-        }
+        // Problems are thrown; AdminModel::save() turns them into the message on the form.
+        parent::check();
 
         $this->title = trim((string) $this->title);
 
         if ($this->title === '') {
-            $this->setError(Text::_('COM_SMANLAYTICS_REPORT_ERROR_TITLE'));
-
-            return false;
+            throw new \UnexpectedValueException(Text::_('COM_SMANLAYTICS_REPORT_ERROR_TITLE'));
         }
 
         if (!\in_array($this->report_type, ReportBuilder::TYPES, true)) {

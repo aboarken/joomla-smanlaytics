@@ -13,7 +13,6 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\View\Validate;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ViewGuard;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Factory;
-use Joomla\Database\DatabaseInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Controller\ValidateController;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Validation\AccountValidator;
@@ -49,16 +48,10 @@ class HtmlView extends AbstractHtmlView
         ViewGuard::require($this->getCurrentUser(), 'smanlaytics.logs.view');
 
         $app = Factory::getApplication();
-        $db  = Factory::getContainer()->get(DatabaseInterface::class);
+        /** @var \Smanlaytics\Component\Smanlaytics\Administrator\Model\ValidateModel $model */
+        $model = $this->getModel();
 
-        $pending = 'pending';
-        $query   = $db->createQuery()
-            ->select($db->quoteName(['id', 'provider', 'name', 'status']))
-            ->from($db->quoteName('#__smanlaytics_accounts'))
-            ->where($db->quoteName('status') . ' <> :pending')
-            ->bind(':pending', $pending)
-            ->order($db->quoteName(['provider', 'name']));
-        $this->accounts = $db->setQuery($query)->loadObjectList();
+        $this->accounts = $model->getAccounts();
 
         $user         = $this->getCurrentUser();
         $this->canRun = $user->authorise('smanlaytics.sync.run', 'com_smanlaytics');
@@ -93,18 +86,12 @@ class HtmlView extends AbstractHtmlView
             }
         }
 
-        $db      = Factory::getContainer()->get(DatabaseInterface::class);
-        $element = 'pkg_smanlaytics';
-        $query   = $db->createQuery()
-            ->select($db->quoteName('manifest_cache'))
-            ->from($db->quoteName('#__extensions'))
-            ->where($db->quoteName('element') . ' = :element')
-            ->bind(':element', $element);
-        $manifest = json_decode((string) $db->setQuery($query)->loadResult(), true);
+        /** @var \Smanlaytics\Component\Smanlaytics\Administrator\Model\ValidateModel $model */
+        $model = $this->getModel();
 
         return [
             'Social Media Analytics validation' => ($report['ran_at'] ?? '') . ' UTC',
-            'Package'  => (string) ($manifest['version'] ?? '?') . ', Joomla ' . JVERSION . ', PHP ' . PHP_VERSION,
+            'Package'  => $model->getPackageVersion() . ', Joomla ' . JVERSION . ', PHP ' . PHP_VERSION,
             'Platform' => $account ? PlatformCatalog::label((string) $account->provider) : '?',
             'Account'  => $account ? '#' . (int) $account->id : '?',
         ];

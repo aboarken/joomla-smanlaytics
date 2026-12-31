@@ -73,6 +73,7 @@ final class ApiClientTest extends TestCase
     public function testFormPostEncodesBody(): void
     {
         $client = $this->client();
+        $this->transport->respondWith(static fn (): array => [200, '{"success":true}']);
         $client->postForm('https://api.example.test/token', ['grant_type' => 'authorization_code', 'code' => 'a b']);
 
         $this->assertSame('grant_type=authorization_code&code=a%20b', $this->transport->requests[0]['data']);
@@ -156,6 +157,56 @@ final class ApiClientTest extends TestCase
             $this->fail('Expected ApiException');
         } catch (ApiException $e) {
             $this->assertStringContainsString("You can't sign in", $e->getMessage());
+        }
+    }
+
+    /**
+     * @param   array<string, string>  $headers
+     */
+    #[DataProvider('resetHeaders')]
+    public function testTheResetTimeOfARateLimitIsRead(int $status, array $headers, ?int $expected): void
+    {
+        $client = $this->client();
+        $this->transport->queue($status, '{}', $headers);
+
+        try {
+            $client->get('https://api.example.test/x');
+            $this->fail('Expected ApiException');
+        } catch (ApiException $e) {
+            $expected === null
+                ? $this->assertNull($e->retryAfterSeconds)
+                : $this->assertEqualsWithDelta($expected, $e->retryAfterSeconds, 3);
+        }
+    }
+
+    /**
+     * @return  array<string, array{0: int, 1: array<string, string>, 2: int|null}>
+     */
+    public static function resetHeaders(): array
+    {
+        return [
+            'seconds'         => [429, ['Retry-After' => '42'], 42],
+            'date'            => [503, ['Retry-After' => gmdate('D, d M Y H:i:s', time() + 120) . ' GMT'], 120],
+            'date in past'    => [429, ['Retry-After' => 'Wed, 01 Jan 2020 00:00:00 GMT'], null],
+            'X reset time'    => [429, ['x-rate-limit-reset' => (string) (time() + 300)], 300],
+            'X, other error'  => [400, ['x-rate-limit-reset' => (string) (time() + 300)], null],
+            'Meta, minutes'   => [400, ['x-business-use-case-usage' => '{"1":[{"type":"pages","estimated_time_to_regain_access":19}]}'], 1140],
+            'at most one day' => [429, ['Retry-After' => '99999999'], 86400],
+            'nothing'         => [429, [], null],
+        ];
+    }
+
+    public function testXAdsErrorsKeepTheirCode(): void
+    {
+        $client = $this->client();
+        $this->transport->queue(400, '{"errors":[{"code":"INVALID_PARAMETER","message":"Bad entity"}],"request":{}}');
+
+        try {
+            $client->get('https://api.example.test/x');
+            $this->fail('Expected ApiException');
+        } catch (ApiException $e) {
+            $this->assertSame('INVALID_PARAMETER', $e->providerErrorCode);
+            $this->assertStringContainsString('Bad entity', $e->getMessage());
         }
     }
 }

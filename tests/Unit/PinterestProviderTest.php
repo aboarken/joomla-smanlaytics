@@ -202,4 +202,17 @@ final class PinterestProviderTest extends TestCase
             $this->assertSame(ApiException::QUOTA, $e->category);
         }
     }
+
+    public function testAPostThePlatformRefusesDoesNotLoseTheOthers(): void
+    {
+        $this->transport->respondWith(static fn (string $method, string $url): array => str_contains($url, '/222')
+            ? [404, '{"code":50,"message":"Pin not found."}']
+            : [200, '{"pin_metrics":{"lifetime_metrics":{"reaction":2}}}']);
+
+        $metrics = $this->provider->fetchPostMetrics($this->app(), $this->account(), ['111', '222', '333']);
+
+        $this->assertSame(['111', '333'], array_map(static fn ($m): string => $m->externalId, $metrics));
+        $this->assertStringContainsString('posts whose figures cannot be read', implode("\n", $this->provider->takeNotices()));
+        $this->assertSame([], $this->provider->takeNotices());
+    }
 }

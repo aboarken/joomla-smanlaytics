@@ -16,6 +16,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountExcep
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountService;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\ReportingTimezone;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -114,7 +115,7 @@ final class AccountValidator
             return $steps;
         }
 
-        $timezone = new \DateTimeZone($provider->getReportingTimezone() === 'UTC' ? $context->timezone : $provider->getReportingTimezone());
+        $timezone = ReportingTimezone::for($provider, $context);
         $today    = (new \DateTimeImmutable('now', $timezone))->setTime(0, 0);
         $end      = $today->modify('-' . (1 + $provider->getDataLatencyDays()) . ' days');
         $range    = new DateRange($end->modify('-' . (self::DAYS - 1) . ' days'), $end);

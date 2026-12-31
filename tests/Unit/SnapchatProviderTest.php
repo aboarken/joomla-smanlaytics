@@ -228,7 +228,7 @@ final class SnapchatProviderTest extends TestCase
         $this->transport->queue(200, '{"request_status":"ERROR","request_id":"r","error_code":"E1008","display_message":"Ad account not found"}');
 
         try {
-            $this->provider->fetchPostMetrics($this->app(), $this->account(), ['c-1']);
+            $this->provider->fetchPosts($this->app(), $this->account(), null);
             $this->fail('Expected ApiException');
         } catch (ApiException $e) {
             $this->assertSame('E1008', $e->providerErrorCode);

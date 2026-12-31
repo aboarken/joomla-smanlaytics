@@ -84,6 +84,8 @@ Rules that keep tokens safe:
 - **Kind:** `MetricKind::Counter` for figures that add up over days, `MetricKind::Gauge` for a level such as followers. The dashboards add counters and take the latest gauge.
 - **Missing values:** leave them out of the result. Do not return 0 for "not reported".
 - **`sourceMetric`:** the platform's own name of the figure, so that a value can be traced back.
+- **Long periods:** if a history of 90 days needs a request per day, set `maxRangeDays` in `Capabilities`. The first synchronisation is then read in steps of that length and can continue in the next run.
+- **Error codes of Meta's APIs:** pass exceptions through `MetaErrors::classify()`.
 - **Advertising providers** return figures with the origin `paid`, use `ads.spend`, `ads.conversions` and `ads.conversion_value`, set `currency` and `network` in `AccountDescriptor`, and return campaigns from `fetchPosts()` as items of type `campaign`.
 
 ## 4. Setup steps for administrators
@@ -95,6 +97,7 @@ Write the steps from the platform's own setup pages, in the order a first-time u
 Optional interfaces:
 
 - `SettingsFormInterface`: extra fields on the Configure screen, if the platform needs more than a client ID and secret.
+- `ProviderNoticesInterface` with `CollectsNoticesTrait`: records what the platform left out. Read posts one by one through `readPosts()`, so that one deleted post does not lose the others, and call `leftOut()` where a refused figure is skipped. The notices appear under **Logs**.
 - `DiscoveryDiagnosticsInterface`: explains why a sign-in offered no account, for example a missing permission.
 
 ## 5. Tell the package about the plugin
