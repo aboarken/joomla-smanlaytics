@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Facebook\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\DiscoveryDiagnosticsInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
@@ -24,11 +25,12 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricDefinitio
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricKind;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricValue;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
-use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\MetaErrors;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -45,8 +47,14 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  0.5.0
  */
-final class FacebookProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface, DiscoveryDiagnosticsInterface
+final class FacebookProvider extends AbstractOAuth2Provider implements
+    AnalyticsProviderInterface,
+    SetupGuideInterface,
+    DiscoveryDiagnosticsInterface,
+    ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
     /**
      * Graph API version this integration was written against.
      */
@@ -55,10 +63,8 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
     private const GRAPH = 'https://graph.facebook.com/' . self::API_VERSION;
 
     /**
-     * Graph API error codes (developers.facebook.com/docs/graph-api/guides/error-handling).
+     * Graph API error code of a withdrawn metric or a wrong parameter.
      */
-    private const AUTH_ERRORS  = ['190'];
-    private const QUOTA_ERRORS = ['4', '17', '32', '613', '80001'];
     private const INVALID_PARAMETER = '100';
 
     /**
@@ -466,10 +472,9 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
 
     public function fetchPostMetrics(AppCredentials $app, AccountContext $account, array $externalIds): array
     {
-        $result = [];
-        $token  = $account->token->accessToken;
+        $token = $account->token->accessToken;
 
-        foreach (array_values(array_unique($externalIds)) as $postId) {
+        return $this->readPosts($externalIds, function (string $postId) use ($token): array {
             $values = [];
             $path   = '/' . rawurlencode($postId);
 
@@ -493,10 +498,8 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
                 $values['core.shares'] = (float) $post['shares']['count'];
             }
 
-            $result[] = new PostMetrics($postId, $values);
-        }
-
-        return $result;
+            return $values;
+        });
     }
 
     /**
@@ -622,6 +625,8 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
             return $this->graph($accessToken, $path, $query);
         } catch (ApiException $e) {
             if ($e->providerErrorCode === self::INVALID_PARAMETER) {
+                $this->leftOut((string) ($query['metric'] ?? $query['fields'] ?? $path), $e);
+
                 return [];
             }
 
@@ -639,17 +644,7 @@ final class FacebookProvider extends AbstractOAuth2Provider implements Analytics
         try {
             return $request();
         } catch (ApiException $e) {
-            $category = match (true) {
-                \in_array($e->providerErrorCode, self::AUTH_ERRORS, true)  => ApiException::AUTH,
-                \in_array($e->providerErrorCode, self::QUOTA_ERRORS, true) => ApiException::QUOTA,
-                default                                                    => $e->category,
-            };
-
-            if ($category === $e->category) {
-                throw $e;
-            }
-
-            throw new ApiException($e->getMessage(), $category, $e->httpStatus, $e->providerErrorCode, $e->retryAfterSeconds, $e);
+            throw MetaErrors::classify($e);
         }
     }
 

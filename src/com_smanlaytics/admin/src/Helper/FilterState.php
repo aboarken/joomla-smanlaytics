@@ -12,8 +12,7 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Helper;
 
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Component\ComponentHelper;
-use Joomla\CMS\Factory;
-use Joomla\Database\DatabaseInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Extension\SmanlayticsComponent;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsFilter;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\DateRangePresets;
 
@@ -43,13 +42,9 @@ final class FilterState
 
         // An account that was disconnected since must not leave every screen empty.
         if ($account > 0) {
-            $db    = Factory::getContainer()->get(DatabaseInterface::class);
-            $query = $db->createQuery()
-                ->select('COUNT(*)')
-                ->from($db->quoteName('#__smanlaytics_accounts'))
-                ->where($db->quoteName('id') . ' = ' . $account);
+            $component = $app->bootComponent('com_smanlaytics');
 
-            if ((int) $db->setQuery($query)->loadResult() === 0) {
+            if (!$component instanceof SmanlayticsComponent || !$component->getAccountService()->isConfirmed($account)) {
                 $account = 0;
                 $app->setUserState(self::CONTEXT . 'account', 0);
             }

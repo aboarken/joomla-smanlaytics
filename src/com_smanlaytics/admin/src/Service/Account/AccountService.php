@@ -31,6 +31,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\InvalidStateEx
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\OAuthStateManager;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\OAuth\PendingAuthorization;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync\AccountLock;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -93,6 +94,10 @@ final class AccountService
     public function startReauthorization(int $accountId, int $userId): string
     {
         $account = $this->loadAccount($accountId);
+
+        if ($account->status === self::STATUS_PENDING) {
+            throw new AccountException('COM_SMANLAYTICS_ERROR_ACCOUNT_PENDING');
+        }
 
         return $this->begin($account->provider, $userId, PendingAuthorization::PURPOSE_REAUTHORIZE, (int) $account->connection_id);
     }
@@ -299,7 +304,8 @@ final class AccountService
      */
     public function disconnect(array $accountIds): int
     {
-        return $this->deleteAccounts($accountIds, true);
+        // Accounts another administrator has not chosen yet belong to that sign-in.
+        return $this->deleteAccounts(array_filter($accountIds, fn (int $id): bool => $this->isConfirmed($id)), true);
     }
 
     /**
@@ -794,6 +800,8 @@ final class AccountService
 
         try {
             foreach ($accounts as $account) {
+                // Waits for a synchronisation that is writing this account's figures and stops it afterwards.
+                AccountLock::acquire($this->db, (int) $account->id);
                 $this->deleteAccountData((int) $account->id);
             }
 
@@ -907,7 +915,7 @@ final class AccountService
     /**
      * Removes account selections that were never confirmed.
      */
-    private function purgeStalePending(): void
+    public function purgeStalePending(): void
     {
         $status = self::STATUS_PENDING;
         $before = Factory::getDate('-' . self::PENDING_TTL . ' seconds')->toSql();

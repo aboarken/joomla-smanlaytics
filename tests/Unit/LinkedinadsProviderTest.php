@@ -141,6 +141,7 @@ final class LinkedinadsProviderTest extends TestCase
         $this->assertNull($page->nextCursor);
 
         $this->transport->queue(200, '{"elements":[{"clicks":177,"impressions":54494,"pivotValues":["urn:li:sponsoredCampaign:100000001"]}]}');
+        $this->transport->queue(200, '{"elements":[]}');
         $metrics = $this->provider->fetchPostMetrics($this->app(), $this->account(), array_map('strval', range(100000001, 100000100)));
 
         $this->assertEquals(['core.clicks' => 177, 'core.impressions' => 54494], $metrics[0]->values);

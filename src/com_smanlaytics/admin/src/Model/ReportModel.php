@@ -13,6 +13,7 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Model;
 use Joomla\CMS\Application\CMSWebApplicationInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\AdminModel;
+use Joomla\Database\ParameterType;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -29,6 +30,21 @@ class ReportModel extends AdminModel
      * @var string
      */
     protected $text_prefix = 'COM_SMANLAYTICS_REPORT';
+
+    /**
+     * The stored record as it is, or null.
+     */
+    public function find(int $id): ?object
+    {
+        $db    = $this->getDatabase();
+        $query = $db->createQuery()
+            ->select('*')
+            ->from($db->quoteName('#__smanlaytics_reports'))
+            ->where($db->quoteName('id') . ' = :id')
+            ->bind(':id', $id, ParameterType::INTEGER);
+
+        return $db->setQuery($query)->loadObject() ?: null;
+    }
 
     /**
      * @param   array<string, mixed>  $data

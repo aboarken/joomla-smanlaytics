@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS "#__smanlaytics_metrics_daily" (
   PRIMARY KEY ("account_id", "metric_key", "metric_date")
 );
 CREATE INDEX IF NOT EXISTS "#__smanlaytics_metrics_daily_idx_date_metric" ON "#__smanlaytics_metrics_daily" ("metric_date", "metric_key");
+CREATE INDEX IF NOT EXISTS "#__smanlaytics_metrics_daily_idx_account_date" ON "#__smanlaytics_metrics_daily" ("account_id", "metric_date");
 
 CREATE TABLE IF NOT EXISTS "#__smanlaytics_posts" (
   "id" serial NOT NULL,
@@ -121,6 +122,7 @@ CREATE TABLE IF NOT EXISTS "#__smanlaytics_post_metrics" (
   PRIMARY KEY ("post_id", "metric_key", "capture_date")
 );
 CREATE INDEX IF NOT EXISTS "#__smanlaytics_post_metrics_idx_metric_value" ON "#__smanlaytics_post_metrics" ("metric_key", "capture_date", "value");
+CREATE INDEX IF NOT EXISTS "#__smanlaytics_post_metrics_idx_post_capture" ON "#__smanlaytics_post_metrics" ("post_id", "capture_date");
 
 CREATE TABLE IF NOT EXISTS "#__smanlaytics_audience" (
   "account_id" integer NOT NULL,

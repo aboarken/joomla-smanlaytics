@@ -159,6 +159,7 @@ final class TiktokadsProviderTest extends TestCase
 
     public function testLifetimeTotalsAreRequestedForAtMost30Campaigns(): void
     {
+        $this->transport->respondWith(static fn (): array => [200, '{"code":0,"data":{"list":[],"page_info":{"page":1,"total_page":1}}}']);
         $this->provider->fetchPostMetrics($this->app(), $this->account(), array_map('strval', range(1, 31)));
 
         $this->assertCount(2, $this->transport->requests);

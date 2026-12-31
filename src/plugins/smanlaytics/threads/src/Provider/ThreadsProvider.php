@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Threads\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -22,11 +23,12 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricDefinitio
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricKind;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricValue;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
-use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\MetaErrors;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiResponse;
@@ -43,8 +45,10 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiResponse;
  *
  * @since  0.6.0
  */
-final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
+final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface, ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
     private const HOST    = 'https://graph.threads.com';
     private const API     = self::HOST . '/v1.0';
     private const TIMEZONE = 'America/Los_Angeles';
@@ -112,7 +116,9 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
             'https://developers.facebook.com/docs/threads',
             true,
             7 * 86400,
-            true
+            true,
+            // One request per day of data: a first synchronisation is stored step by step.
+            maxRangeDays: 7
         );
     }
 
@@ -384,9 +390,7 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
 
     public function fetchPostMetrics(AppCredentials $app, AccountContext $account, array $externalIds): array
     {
-        $result = [];
-
-        foreach (array_values(array_unique($externalIds)) as $postId) {
+        return $this->readPosts($externalIds, function (string $postId) use ($account): array {
             $path   = '/' . rawurlencode($postId) . '/insights';
             $stable = $this->graph($account->token, $path, ['metric' => implode(',', array_keys(self::POST_METRICS))]);
             $values = $this->postValues($stable, self::POST_METRICS);
@@ -399,12 +403,12 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
                 if ($e->category === ApiException::AUTH || $e->isRetryable()) {
                     throw $e;
                 }
+
+                $this->leftOut(implode(',', array_keys(self::POST_METRICS_IN_DEVELOPMENT)), $e);
             }
 
-            $result[] = new PostMetrics($postId, $values);
-        }
-
-        return $result;
+            return $values;
+        });
     }
 
     /**
@@ -491,13 +495,11 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
             return null;
         }
 
-        $sum = 0.0;
+        $links  = $series['link_total_values'];
+        $clicks = array_filter(array_column($links, 'value'), 'is_numeric');
 
-        foreach ($series['link_total_values'] as $link) {
-            $sum += is_numeric($link['value'] ?? null) ? (float) $link['value'] : 0.0;
-        }
-
-        return $sum;
+        // No links means no clicks; links without a readable count mean that the count is unknown.
+        return $links && !$clicks ? null : (float) array_sum($clicks);
     }
 
     private function clampToEarliest(DateRange $range): ?DateRange
@@ -523,8 +525,8 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
     }
 
     /**
-     * Code 190 is the Graph API's invalid-token code; the Threads documentation does not list error
-     * codes, so this mapping is to be confirmed during validation. HTTP 401 is handled by the client.
+     * Threads answers an invalid token with Meta's code 190 (seen from the live API on 2026-12-18); its
+     * documentation lists no codes.
      *
      * @param   callable(): ApiResponse  $request
      */
@@ -533,11 +535,7 @@ final class ThreadsProvider extends AbstractOAuth2Provider implements AnalyticsP
         try {
             return $request();
         } catch (ApiException $e) {
-            if ($e->providerErrorCode === '190' && $e->category !== ApiException::AUTH) {
-                throw new ApiException($e->getMessage(), ApiException::AUTH, $e->httpStatus, $e->providerErrorCode, null, $e);
-            }
-
-            throw $e;
+            throw MetaErrors::classify($e);
         }
     }
 }

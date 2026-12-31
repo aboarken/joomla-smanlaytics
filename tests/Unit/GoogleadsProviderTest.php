@@ -148,6 +148,7 @@ final class GoogleadsProviderTest extends TestCase
 
     public function testLongRangesAreSplitWithoutGapsOrOverlap(): void
     {
+        $this->transport->respondWith(static fn (): array => [200, '{"results":[]}']);
         $values = $this->provider->fetchAccountMetrics(
             $this->app(),
             $this->account(),

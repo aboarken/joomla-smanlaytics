@@ -46,6 +46,58 @@ class AccountModel extends AdminModel
     }
 
     /**
+     * @param   array<string, mixed>  $data
+     *
+     * @return  boolean
+     */
+    public function save($data)
+    {
+        $this->assertChosen([(int) ($data['id'] ?? 0)]);
+
+        return parent::save($data);
+    }
+
+    /**
+     * @param   array<mixed>  $pks
+     * @param   integer       $value
+     *
+     * @return  boolean
+     */
+    public function publish(&$pks, $value = 1)
+    {
+        $this->assertChosen($pks);
+
+        return parent::publish($pks, $value);
+    }
+
+    /**
+     * Accounts offered after a sign-in belong to the administrator who signed in until they are chosen.
+     *
+     * @param   array<mixed>  $ids
+     */
+    private function assertChosen(array $ids): void
+    {
+        $ids = array_filter(array_map('intval', $ids));
+
+        if (!$ids) {
+            return;
+        }
+
+        $db      = $this->getDatabase();
+        $pending = AccountService::STATUS_PENDING;
+        $query   = $db->createQuery()
+            ->select('COUNT(*)')
+            ->from($db->quoteName('#__smanlaytics_accounts'))
+            ->whereIn($db->quoteName('id'), $ids)
+            ->where($db->quoteName('status') . ' = :pending')
+            ->bind(':pending', $pending);
+
+        if ((int) $db->setQuery($query)->loadResult() > 0) {
+            throw new \RuntimeException(Text::_('COM_SMANLAYTICS_ERROR_ACCOUNT_PENDING'), 404);
+        }
+    }
+
+    /**
      * @var string
      */
     protected $text_prefix = 'COM_SMANLAYTICS_ACCOUNT';

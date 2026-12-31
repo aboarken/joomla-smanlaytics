@@ -188,7 +188,7 @@ const check = async (name, fn) => {
     // TikTok refuses a redirect URI with parameters and LinkedIn drops them.
     const isStatic = /^(tiktok|linkedin)/.test(key);
     await check(`${p.name}: credentials form shows the redirect URI and the requested scopes`, async () => {
-      await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) }).locator('a', { hasText: 'Configure' }).click()]);
+      await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) }).locator('button', { hasText: 'Configure' }).click()]);
       redirectUri = await page.inputValue('#smanlaytics-redirect-uri');
       assert.match(redirectUri, isStatic ? /\/media\/com_smanlaytics\/oauth\/callback\.html$/ : /\/administrator\/index\.php\?option=com_smanlaytics&task=oauth\.callback$/);
       const text = await page.locator('#platform-form').innerText();
@@ -207,7 +207,7 @@ const check = async (name, fn) => {
 
     await check(`${p.name}: the Configure screen explains the setup step by step, with links`, async () => {
       await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
-      await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) }).locator('a', { hasText: 'Configure' }).click()]);
+      await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { has: page.locator('th[scope=row]', { hasText: startsWith(p.name) }) }).locator('button', { hasText: 'Configure' }).click()]);
       const steps = page.locator('#smanlaytics-setup ol > li');
       assert.ok(await steps.count() >= 7, `${await steps.count()} steps`);
       const text = await page.locator('#smanlaytics-setup').innerText();

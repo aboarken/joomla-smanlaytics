@@ -12,11 +12,11 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Controller;
 
 use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Application\CMSApplication;
-use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\FilterState;
+use Smanlaytics\Component\Smanlaytics\Administrator\Model\ReportModel;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\AnalyticsFilter;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Analytics\ReportBuilder;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Export\CsvWriter;
@@ -146,14 +146,9 @@ class ExportController extends BaseController
 
     private function loadReport(int $id): ?object
     {
-        $db    = Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
-        $query = $db->createQuery()
-            ->select('*')
-            ->from($db->quoteName('#__smanlaytics_reports'))
-            ->where($db->quoteName('id') . ' = :id')
-            ->bind(':id', $id, \Joomla\Database\ParameterType::INTEGER);
+        $model = $this->getModel('Report', 'Administrator', ['ignore_request' => true]);
 
-        return $db->setQuery($query)->loadObject() ?: null;
+        return $model instanceof ReportModel ? $model->find($id) : null;
     }
 
     /**

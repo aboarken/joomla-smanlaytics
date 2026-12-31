@@ -13,12 +13,13 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Service\Sync;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 use Joomla\Registry\Registry;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
-use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\Capabilities;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\DateRange;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderRegistry;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountService;
@@ -105,7 +106,14 @@ final class SyncService
     private array $progress = ['steps' => [], 'posts' => [], 'warnings' => [], 'metricsUntil' => ''];
 
     private int $currentJob         = 0;
+    private string $worker          = '';
     private bool $shutdownRegistered = false;
+
+    /**
+     * One capture per post and day is stored, so a scheduled run reads a post's statistics once a day.
+     * Only posts younger than this are read every time, because their figures still move quickly.
+     */
+    private const FRESH_POST_HOURS = 48;
 
     /**
      * Days of audience data requested.
@@ -213,6 +221,7 @@ final class SyncService
         $worker  = substr(($manual ? self::MANUAL_WORKER : '') . bin2hex(random_bytes(8)) . '@' . (gethostname() ?: 'host'), 0, 64);
         $result  = ['processed' => 0, 'failed' => 0, 'remaining' => 0];
 
+        $this->worker = $worker;
         $this->recoverStale();
 
         while (microtime(true) - $started < $timeBudgetSeconds) {
@@ -226,6 +235,10 @@ final class SyncService
 
             try {
                 $status = $this->runJob($job, $started + $timeBudgetSeconds);
+            } catch (JobLostException $e) {
+                // Disconnected, or taken over by another run: whoever has it now decides about its state.
+                $this->logger->log('info', 'Synchronisation stopped: ' . $e->getMessage(), [], (int) $job->account_id, '', (int) $job->id);
+                $status = '';
             } catch (\Throwable $e) {
                 $status = $this->failUnexpectedly($job, $e);
             }
@@ -305,12 +318,22 @@ final class SyncService
         $this->db->setQuery($logs)->execute();
         $logCount = (int) $this->db->getAffectedRows();
 
-        foreach ($this->registry->all() as $key => $provider) {
-            $maxDays = $provider->getCapabilities()->maxStorageDays;
+        // The limits of the bundled platforms also hold while their plugin is disabled.
+        $limits = PlatformCatalog::storageLimits();
 
-            if ($maxDays > 0) {
-                $this->store->purgeProviderData((string) $key, $now->modify('-' . $maxDays . ' days'));
-            }
+        foreach ($this->registry->all() as $key => $provider) {
+            $limits[(string) $key] = $provider->getCapabilities()->maxStorageDays;
+        }
+
+        foreach (array_filter($limits) as $key => $maxDays) {
+            $this->store->purgeProviderData((string) $key, $now->modify('-' . $maxDays . ' days'));
+        }
+
+        $this->accounts->purgeStalePending();
+        $orphans = $this->store->purgeOrphans();
+
+        if ($orphans > 0) {
+            $this->logger->log('info', 'Deleted data of accounts and posts that no longer exist.', ['rows' => $orphans]);
         }
 
         return [
@@ -362,9 +385,10 @@ final class SyncService
         try {
             [$provider, $app, $context] = $this->accounts->getAccountContext($accountId);
         } catch (AccountException $e) {
-            $this->markAccount($accountId, $now, false, 'reauth_required', $e->getMessage());
+            $message = $e->describe();
+            $this->markAccount($accountId, $now, false, $e->code(), $message);
 
-            return $this->finish($jobId, self::STATUS_FAILED, 0, 'reauth_required', $e->getMessage());
+            return $this->finish($jobId, self::STATUS_FAILED, 0, $e->code(), $message);
         } catch (ApiException $e) {
             return $this->handleApiFailure($job, $account, $e, 0, $now);
         }
@@ -378,7 +402,7 @@ final class SyncService
         $items          = (int) ($job->items_processed ?? 0);
         $ranStep        = false;
         $this->progress = $this->loadProgress((string) ($job->cursor_data ?? ''));
-        $steps          = $this->steps($provider, $app, $context, $accountId, $now, (string) $job->created, $jobId, $deadline);
+        $steps          = $this->steps($provider, $app, $context, $accountId, $now, $job, $deadline);
 
         foreach ($steps as $name => $step) {
             if (\in_array($name, $this->progress['steps'], true)) {
@@ -412,6 +436,8 @@ final class SyncService
                 }
 
                 return $this->handleApiFailure($job, $account, $e, $items, $now);
+            } finally {
+                $this->logNotices($provider, $accountId, (string) $account->provider, $jobId);
             }
 
             $this->progress['steps'][] = $name;
@@ -444,14 +470,20 @@ final class SyncService
         AccountContext $context,
         int $accountId,
         \DateTimeImmutable $now,
-        string $jobCreated,
-        int $jobId,
+        object $job,
         float $deadline
     ): array {
-        $timezone = $this->reportingTimezone($provider, $context);
+        $jobId      = (int) $job->id;
+        $jobCreated = (string) $job->created;
+        $timezone   = ReportingTimezone::for($provider, $context);
         $today    = $now->setTimezone($timezone)->setTime(0, 0);
         $range    = $this->metricRange($provider, $accountId, $today);
         $stepDays = $provider instanceof ProviderInterface ? $provider->getCapabilities()->maxRangeDays : 0;
+
+        // Posts read since then are skipped: within a job that continues, and today's posts in a scheduled run.
+        $scheduled = (string) $job->trigger_src === self::TRIGGER_SCHEDULED;
+        $notSince  = max($stepDays > 0 ? $jobCreated : '', $scheduled ? $this->sql($today) : '') ?: null;
+        $always    = $scheduled ? $this->sql($now->modify('-' . self::FRESH_POST_HOURS . ' hours')) : null;
 
         $audienceRange = new DateRange($today->modify('-' . self::AUDIENCE_DAYS . ' days'), $today->modify('-1 day'));
 
@@ -474,7 +506,8 @@ final class SyncService
                 $context,
                 $accountId,
                 $today,
-                $stepDays > 0 ? $jobCreated : null,
+                $notSince,
+                $always,
                 $jobId,
                 $deadline
             ),
@@ -683,11 +716,13 @@ final class SyncService
         int $accountId,
         \DateTimeImmutable $today,
         ?string $notSince,
+        ?string $always,
         int $jobId,
         float $deadline
     ): int {
         $days  = max(1, (int) $this->params->get('initial_backfill_days', 90));
-        $posts = $this->store->postsPublishedSince($accountId, $today->modify('-' . $days . ' days'), self::MAX_METRIC_POSTS, $notSince);
+        $since = $today->modify('-' . $days . ' days');
+        $posts = $this->store->postsPublishedSince($accountId, $since, self::MAX_METRIC_POSTS, $notSince, $always);
         $saved = 0;
         $size  = self::FIRST_METRIC_CHUNK;
         $open  = array_values(array_diff(array_map('strval', array_keys($posts)), $this->progress['posts']));
@@ -695,7 +730,12 @@ final class SyncService
         while ($open) {
             $chunk   = array_splice($open, 0, $size);
             $started = microtime(true);
-            $saved  += $this->store->savePostMetrics($provider->fetchPostMetrics($app, $context, $chunk), $posts, $today->format('Y-m-d'));
+            $saved  += $this->store->savePostMetrics(
+                $accountId,
+                $provider->fetchPostMetrics($app, $context, $chunk),
+                $posts,
+                $today->format('Y-m-d')
+            );
 
             $this->progress['posts'] = array_merge($this->progress['posts'], $chunk);
             $this->saveProgress($jobId);
@@ -744,31 +784,16 @@ final class SyncService
             }
         }
 
+        if (!$this->ownsJob($jobId)) {
+            throw new JobLostException('another run took the job over, or the account was disconnected.');
+        }
+
         // Authorization failures mark the connection's accounts "Reauthorisation required".
         $this->accounts->reportApiFailure($accountId, $e);
         $this->markAccount($accountId, $now, false, $e->category, $e->getMessage());
         $this->logger->log('error', 'Synchronisation failed: ' . $e->getMessage(), $context, $accountId, $provider, $jobId);
 
         return $this->finish($jobId, self::STATUS_FAILED, $items, $e->category, $e->getMessage());
-    }
-
-    private function reportingTimezone(AnalyticsProviderInterface $provider, AccountContext $context): \DateTimeZone
-    {
-        $name = $provider->getReportingTimezone();
-
-        // Ad accounts report in their own time zone; their providers say "UTC" here. For every other
-        // platform the account's time zone setting must not move the day boundaries.
-        $perAccount = $provider instanceof ProviderInterface && $provider->getCapabilities()->dataOrigin === Capabilities::ORIGIN_PAID;
-
-        if ($perAccount && $name === 'UTC' && $context->timezone !== 'UTC') {
-            $name = $context->timezone;
-        }
-
-        try {
-            return new \DateTimeZone($name);
-        } catch (\Exception) {
-            return new \DateTimeZone('UTC');
-        }
     }
 
     /**
@@ -877,7 +902,7 @@ final class SyncService
 
         foreach ($this->db->setQuery($query)->loadObjectList() as $job) {
             $message = 'The synchronisation stopped unexpectedly several times. See the PHP error log of the server.';
-            $this->finish((int) $job->id, self::STATUS_FAILED, 0, 'interrupted', $message);
+            $this->finish((int) $job->id, self::STATUS_FAILED, 0, 'interrupted', $message, false);
             $this->markAccount((int) $job->account_id, $this->now(), false, 'interrupted', $message);
             $this->logger->log('error', $message, [], (int) $job->account_id, '', (int) $job->id);
         }
@@ -1079,12 +1104,71 @@ final class SyncService
         return ['steps' => $list('steps'), 'posts' => $list('posts'), 'warnings' => $list('warnings'), 'metricsUntil' => $until];
     }
 
+    /**
+     * Whether this run still holds the job: it was neither taken over nor deleted with its account.
+     */
+    private function ownsJob(int $jobId): bool
+    {
+        $running = self::STATUS_RUNNING;
+        $query   = $this->db->createQuery()
+            ->select('COUNT(*)')
+            ->from($this->db->quoteName('#__smanlaytics_sync_jobs'))
+            ->where($this->db->quoteName('id') . ' = :id')
+            ->where($this->db->quoteName('status') . ' = :running')
+            ->where($this->db->quoteName('claimed_by') . ' = :worker')
+            ->bind(':id', $jobId, ParameterType::INTEGER)
+            ->bind(':running', $running)
+            ->bind(':worker', $this->worker);
+
+        return (int) $this->db->setQuery($query)->loadResult() === 1;
+    }
+
+    /**
+     * Changes the job only while this run holds it.
+     *
+     * @param   array<string, string|int>  $values
+     */
+    private function updateOwnJob(int $jobId, array $values, bool $countAttempt = false): void
+    {
+        $query = $this->db->createQuery()
+            ->update($this->db->quoteName('#__smanlaytics_sync_jobs'))
+            ->where($this->db->quoteName('id') . ' = ' . $jobId)
+            ->where($this->db->quoteName('claimed_by') . ' = ' . $this->db->quote($this->worker));
+
+        foreach ($values as $column => $value) {
+            $query->set($this->db->quoteName($column) . ' = ' . (\is_int($value) ? $value : $this->db->quote($value)));
+        }
+
+        if ($countAttempt) {
+            $query->set($this->db->quoteName('attempts') . ' = ' . $this->db->quoteName('attempts') . ' + 1');
+        }
+
+        $this->db->setQuery($query)->execute();
+    }
+
+    private function logNotices(AnalyticsProviderInterface $provider, int $accountId, string $key, int $jobId): void
+    {
+        if (!$provider instanceof ProviderNoticesInterface) {
+            return;
+        }
+
+        foreach ($provider->takeNotices() as $notice) {
+            $this->logger->log('info', $notice, [], $accountId, $key, $jobId);
+        }
+    }
+
+    /**
+     * @throws  JobLostException
+     */
     private function saveProgress(int $jobId): void
     {
+        if (!$this->ownsJob($jobId)) {
+            throw new JobLostException('another run took the job over, or the account was disconnected.');
+        }
+
         $json = json_encode($this->progress, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_SLASHES);
         // started_at doubles as a sign of life: a job that still makes progress is not taken over as stale.
-        $row  = (object) ['id' => $jobId, 'cursor_data' => $json, 'started_at' => $this->sql($this->now())];
-        $this->db->updateObject('#__smanlaytics_sync_jobs', $row, 'id');
+        $this->updateOwnJob($jobId, ['cursor_data' => (string) $json, 'started_at' => $this->sql($this->now())]);
     }
 
     /**
@@ -1120,32 +1204,22 @@ final class SyncService
 
     private function requeue(int $jobId, \DateTimeImmutable $at, bool $countAttempt, int $items, string $code, string $message): void
     {
-        $row = (object) [
-            'id'              => $jobId,
+        $this->updateOwnJob($jobId, [
             'status'          => self::STATUS_QUEUED,
             'next_run_at'     => $this->sql($at),
-            'claimed_by'      => '',
             'items_processed' => $items,
             'error_code'      => mb_substr($code, 0, 50),
             'error_message'   => (new LogSanitizer())->sanitizeText($message, 1024),
-        ];
-
-        $this->db->updateObject('#__smanlaytics_sync_jobs', $row, 'id');
-
-        if ($countAttempt) {
-            $query = $this->db->createQuery()
-                ->update($this->db->quoteName('#__smanlaytics_sync_jobs'))
-                ->set($this->db->quoteName('attempts') . ' = ' . $this->db->quoteName('attempts') . ' + 1')
-                ->where($this->db->quoteName('id') . ' = :id')
-                ->bind(':id', $jobId, ParameterType::INTEGER);
-            $this->db->setQuery($query)->execute();
-        }
+            'claimed_by'      => '',
+        ], $countAttempt);
     }
 
-    private function finish(int $jobId, string $status, int $items, string $code, string $message): string
+    /**
+     * @param   bool  $own  False to end a job that another run left behind.
+     */
+    private function finish(int $jobId, string $status, int $items, string $code, string $message, bool $own = true): string
     {
-        $row = (object) [
-            'id'              => $jobId,
+        $values = [
             'status'          => $status,
             'finished_at'     => $this->sql($this->now()),
             'cursor_data'     => '',
@@ -1153,7 +1227,13 @@ final class SyncService
             'error_code'      => mb_substr($code, 0, 50),
             'error_message'   => (new LogSanitizer())->sanitizeText($message, 1024),
         ];
-        $this->db->updateObject('#__smanlaytics_sync_jobs', $row, 'id');
+
+        if ($own) {
+            $this->updateOwnJob($jobId, $values);
+        } else {
+            $row = (object) (['id' => $jobId] + $values);
+            $this->db->updateObject('#__smanlaytics_sync_jobs', $row, 'id');
+        }
 
         return $status;
     }

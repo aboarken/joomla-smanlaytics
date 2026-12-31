@@ -95,7 +95,8 @@ CREATE TABLE IF NOT EXISTS `#__smanlaytics_metrics_daily` (
   `source_metric` varchar(100) NOT NULL DEFAULT '',
   `fetched_at` datetime NOT NULL,
   PRIMARY KEY (`account_id`, `metric_key`, `metric_date`),
-  KEY `idx_date_metric` (`metric_date`, `metric_key`)
+  KEY `idx_date_metric` (`metric_date`, `metric_key`),
+  KEY `idx_account_date` (`account_id`, `metric_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `#__smanlaytics_posts` (
@@ -119,7 +120,8 @@ CREATE TABLE IF NOT EXISTS `#__smanlaytics_post_metrics` (
   `metric_key` varchar(100) NOT NULL,
   `value` decimal(20,4) NOT NULL,
   PRIMARY KEY (`post_id`, `metric_key`, `capture_date`),
-  KEY `idx_metric_value` (`metric_key`, `capture_date`, `value`)
+  KEY `idx_metric_value` (`metric_key`, `capture_date`, `value`),
+  KEY `idx_post_capture` (`post_id`, `capture_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `#__smanlaytics_audience` (

@@ -39,13 +39,8 @@ class AccountTable extends Table
 
     public function check()
     {
-        try {
-            parent::check();
-        } catch (\Exception $e) {
-            $this->setError($e->getMessage());
-
-            return false;
-        }
+        // Problems are thrown; AdminModel::save() turns them into the message on the form.
+        parent::check();
 
         $this->sync_interval_minutes = max(15, min(10080, (int) $this->sync_interval_minutes));
 

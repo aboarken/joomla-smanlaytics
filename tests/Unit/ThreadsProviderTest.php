@@ -226,4 +226,17 @@ final class ThreadsProviderTest extends TestCase
             $this->assertStringContainsString('Matching code was not found', $e->getMessage());
         }
     }
+
+    public function testAPostThePlatformRefusesDoesNotLoseTheOthers(): void
+    {
+        $this->transport->respondWith(static fn (string $method, string $url): array => str_contains($url, '/222')
+            ? [400, '{"error":{"code":100,"message":"Object does not exist","error_subcode":33}}']
+            : [200, '{"data":[{"name":"likes","values":[{"value":3}]}]}']);
+
+        $metrics = $this->provider->fetchPostMetrics($this->app(), $this->account(), ['111', '222', '333']);
+
+        $this->assertSame(['111', '333'], array_map(static fn ($m): string => $m->externalId, $metrics));
+        $this->assertStringContainsString('posts whose figures cannot be read', implode("\n", $this->provider->takeNotices()));
+        $this->assertSame([], $this->provider->takeNotices());
+    }
 }

@@ -11,7 +11,6 @@
 namespace Smanlaytics\Component\Smanlaytics\Administrator\View;
 
 use Joomla\CMS\Language\Text;
-use Joomla\CMS\MVC\Model\State;
 use Joomla\CMS\Pagination\Pagination;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -46,7 +45,7 @@ abstract class AbstractListView extends AbstractHtmlView
     protected $pagination;
 
     /**
-     * @var State
+     * @var \Joomla\Registry\Registry
      */
     protected $state;
 

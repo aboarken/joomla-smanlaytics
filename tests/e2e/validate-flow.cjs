@@ -63,13 +63,13 @@ const check = async (name, fn) => {
 
   await check('Set up: account "Stub Page A" connected', async () => {
     await page.goto(`${admin}?option=com_smanlaytics&view=platforms`);
-    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('a', { hasText: 'Configure' }).click()]);
+    await Promise.all([page.waitForNavigation(), page.locator('#platformsList tbody tr', { hasText: 'Stub Platform' }).locator('button', { hasText: 'Configure' }).click()]);
     await page.fill('#jform_client_id', 'stub-client-id');
     await page.fill('#jform_client_secret', 'stub-client-secret-DO-NOT-LEAK');
     await page.check('#jform_enabled1');
     await Promise.all([page.waitForNavigation(), page.evaluate(() => window.Joomla.submitbutton('platform.save'))]);
     await page.goto(`${admin}?option=com_smanlaytics&view=connect`);
-    await Promise.all([page.waitForNavigation(), page.locator('.card', { hasText: 'Stub Platform' }).locator('button[type=submit]').click()]);
+    await Promise.all([page.waitForNavigation(), page.locator('.card', { hasText: 'Stub Platform' }).locator('button.btn-success').click()]);
     await page.waitForSelector('#stub-consent');
     await Promise.all([page.waitForNavigation(), page.click('#approve-user1')]);
     await page.locator('#pendingList tbody tr', { hasText: 'Stub Page A' }).locator('input[name="cid[]"]').check();

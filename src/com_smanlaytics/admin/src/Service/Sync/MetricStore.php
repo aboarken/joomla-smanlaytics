@@ -37,6 +37,11 @@ final class MetricStore
      */
     private const BATCH = 200;
 
+    /**
+     * Posts per step when old captures are deleted.
+     */
+    private const PURGE_POSTS = 500;
+
     public function __construct(private readonly DatabaseInterface $db)
     {
     }
@@ -65,7 +70,7 @@ final class MetricStore
 
         $fetched = ($now ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s');
 
-        $this->inTransaction(function () use ($accountId, $rows, $fetched): void {
+        $this->inTransaction($accountId, function () use ($accountId, $rows, $fetched): void {
             foreach (array_chunk(array_values($rows), self::BATCH) as $chunk) {
                 $this->deleteKeyed('#__smanlaytics_metrics_daily', 'account_id', $accountId, 'metric_key', 'metric_date', array_map(
                     static fn (MetricValue $v): array => [$v->key, $v->date],
@@ -115,26 +120,28 @@ final class MetricStore
 
         $existing = $this->postIds($accountId, array_map(static fn (PostItem $p): string => $p->externalId, $items));
 
-        foreach ($items as $item) {
-            $row = (object) [
-                'account_id'    => $accountId,
-                'external_id'   => mb_substr($item->externalId, 0, 191),
-                'post_type'     => mb_substr($item->type, 0, 30),
-                'permalink'     => str_starts_with($item->permalink, 'https://') ? mb_substr($item->permalink, 0, 1024) : '',
-                'title'         => mb_substr($item->title, 0, 512),
-                'thumbnail_url' => str_starts_with($item->thumbnailUrl, 'https://') ? mb_substr($item->thumbnailUrl, 0, 1024) : '',
-                'published_at'  => $item->publishedAt?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
-            ];
+        $this->inTransaction($accountId, function () use ($accountId, $items, $existing, &$result): void {
+            foreach ($items as $item) {
+                $row = (object) [
+                    'account_id'    => $accountId,
+                    'external_id'   => mb_substr($item->externalId, 0, 191),
+                    'post_type'     => mb_substr($item->type, 0, 30),
+                    'permalink'     => str_starts_with($item->permalink, 'https://') ? mb_substr($item->permalink, 0, 1024) : '',
+                    'title'         => mb_substr($item->title, 0, 512),
+                    'thumbnail_url' => str_starts_with($item->thumbnailUrl, 'https://') ? mb_substr($item->thumbnailUrl, 0, 1024) : '',
+                    'published_at'  => $item->publishedAt?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+                ];
 
-            if (isset($existing[$item->externalId])) {
-                $row->id = $existing[$item->externalId];
-                $this->db->updateObject('#__smanlaytics_posts', $row, 'id', true);
-                $result['known']++;
-            } else {
-                $this->db->insertObject('#__smanlaytics_posts', $row, 'id');
-                $result['inserted']++;
+                if (isset($existing[$item->externalId])) {
+                    $row->id = $existing[$item->externalId];
+                    $this->db->updateObject('#__smanlaytics_posts', $row, 'id', true);
+                    $result['known']++;
+                } else {
+                    $this->db->insertObject('#__smanlaytics_posts', $row, 'id');
+                    $result['inserted']++;
+                }
             }
-        }
+        });
 
         return $result;
     }
@@ -143,12 +150,18 @@ final class MetricStore
      * Posts whose metrics should be refreshed: published on or after $since, newest first. Ad campaigns
      * are always included, because they keep running long after their start.
      *
-     * @param   string|null  $notSince  Leave out posts whose metrics were stored at or after this time (UTC).
+     * @param   string|null  $notSince  Leave out posts whose metrics were stored at or after this time (UTC) …
+     * @param   string|null  $always    … unless they were published at or after this time (UTC).
      *
      * @return  array<string, int>  External ID => local post ID
      */
-    public function postsPublishedSince(int $accountId, \DateTimeImmutable $since, int $limit, ?string $notSince = null): array
-    {
+    public function postsPublishedSince(
+        int $accountId,
+        \DateTimeImmutable $since,
+        int $limit,
+        ?string $notSince = null,
+        ?string $always = null
+    ): array {
         $sinceSql = $since->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
         $query    = $this->db->createQuery()
             ->select($this->db->quoteName(['id', 'external_id']))
@@ -165,7 +178,14 @@ final class MetricStore
 
         if ($notSince !== null) {
             $stamp = $this->db->quoteName('last_metrics_at');
-            $query->where('(' . $stamp . ' IS NULL OR ' . $stamp . ' < :fetched)')->bind(':fetched', $notSince);
+            $fresh = '';
+
+            if ($always !== null) {
+                $fresh = ' OR ' . $this->db->quoteName('published_at') . ' >= :always';
+                $query->bind(':always', $always);
+            }
+
+            $query->where('(' . $stamp . ' IS NULL OR ' . $stamp . ' < :fetched' . $fresh . ')')->bind(':fetched', $notSince);
         }
 
         $map = [];
@@ -185,7 +205,7 @@ final class MetricStore
      *
      * @return  int  Posts updated
      */
-    public function savePostMetrics(array $metrics, array $postIds, string $captureDate, ?\DateTimeImmutable $now = null): int
+    public function savePostMetrics(int $accountId, array $metrics, array $postIds, string $captureDate, ?\DateTimeImmutable $now = null): int
     {
         $rows  = [];
         $posts = [];
@@ -211,7 +231,7 @@ final class MetricStore
 
         $stamp = ($now ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s');
 
-        $this->inTransaction(function () use ($rows, $posts, $captureDate, $stamp): void {
+        $this->inTransaction($accountId, function () use ($rows, $posts, $captureDate, $stamp): void {
             $ids = array_keys($posts);
 
             $delete = $this->db->createQuery()
@@ -268,7 +288,7 @@ final class MetricStore
             return 0;
         }
 
-        $this->inTransaction(function () use ($accountId, $rows, $captureDate): void {
+        $this->inTransaction($accountId, function () use ($accountId, $rows, $captureDate): void {
             $delete = $this->db->createQuery()
                 ->delete($this->db->quoteName('#__smanlaytics_audience'))
                 ->where($this->db->quoteName('account_id') . ' = :account')
@@ -358,53 +378,91 @@ final class MetricStore
 
     /**
      * Deletes post captures older than the retention period, keeping each post's latest capture.
+     *
+     * Works through the posts in batches, so neither memory nor a single statement grows with the table.
      */
     public function purgePostCaptures(\DateTimeImmutable $before): int
     {
-        $date  = $before->format('Y-m-d');
-        $inner = $this->db->createQuery()
-            ->select('MAX(' . $this->db->quoteName('m2.capture_date') . ')')
-            ->from($this->db->quoteName('#__smanlaytics_post_metrics', 'm2'))
-            ->where($this->db->quoteName('m2.post_id') . ' = ' . $this->db->quoteName('pm.post_id'));
-
-        // A derived table avoids MySQL's restriction on referencing the target table in a subquery.
-        $keep = $this->db->createQuery()
-            ->select($this->db->quoteName(['k.post_id', 'k.capture_date']))
-            ->from('(' . $this->db->createQuery()
-                ->select($this->db->quoteName('pm.post_id') . ', (' . $inner . ') AS ' . $this->db->quoteName('capture_date'))
-                ->from($this->db->quoteName('#__smanlaytics_post_metrics', 'pm'))
-                ->group($this->db->quoteName('pm.post_id')) . ') ' . $this->db->quoteName('k'));
-
-        $latest = [];
-
-        foreach ($this->db->setQuery($keep)->loadObjectList() as $row) {
-            $latest[(int) $row->post_id] = (string) $row->capture_date;
-        }
-
-        $query = $this->db->createQuery()
-            ->select($this->db->quoteName(['post_id', 'capture_date']))
-            ->from($this->db->quoteName('#__smanlaytics_post_metrics'))
-            ->where($this->db->quoteName('capture_date') . ' < :date')
-            ->group($this->db->quoteName(['post_id', 'capture_date']))
-            ->bind(':date', $date);
-
+        $date    = $before->format('Y-m-d');
+        $last    = 0;
         $deleted = 0;
 
-        foreach ($this->db->setQuery($query)->loadObjectList() as $row) {
-            if (($latest[(int) $row->post_id] ?? '') === (string) $row->capture_date) {
-                continue;
+        do {
+            $query = $this->db->createQuery()
+                ->select([
+                    $this->db->quoteName('post_id'),
+                    'MIN(' . $this->db->quoteName('capture_date') . ') AS ' . $this->db->quoteName('first'),
+                    'MAX(' . $this->db->quoteName('capture_date') . ') AS ' . $this->db->quoteName('latest'),
+                ])
+                ->from($this->db->quoteName('#__smanlaytics_post_metrics'))
+                ->where($this->db->quoteName('post_id') . ' > ' . $last)
+                ->group($this->db->quoteName('post_id'))
+                ->order($this->db->quoteName('post_id'))
+                ->setLimit(self::PURGE_POSTS);
+            $rows   = $this->db->setQuery($query)->loadObjectList();
+            $limits = [];
+
+            foreach ($rows as $row) {
+                $last = (int) $row->post_id;
+                // A post whose latest capture is old itself keeps that one.
+                $limit = min($date, substr((string) $row->latest, 0, 10));
+
+                if (substr((string) $row->first, 0, 10) < $limit) {
+                    $limits[$limit][] = $last;
+                }
             }
 
-            $postId = (int) $row->post_id;
-            $day    = (string) $row->capture_date;
-            $delete = $this->db->createQuery()
-                ->delete($this->db->quoteName('#__smanlaytics_post_metrics'))
-                ->where($this->db->quoteName('post_id') . ' = :post')
-                ->where($this->db->quoteName('capture_date') . ' = :day')
-                ->bind(':post', $postId, ParameterType::INTEGER)
-                ->bind(':day', $day);
-            $this->db->setQuery($delete)->execute();
-            $deleted += (int) $this->db->getAffectedRows();
+            foreach ($limits as $limit => $postIds) {
+                $limit  = (string) $limit;
+                $delete = $this->db->createQuery()
+                    ->delete($this->db->quoteName('#__smanlaytics_post_metrics'))
+                    ->whereIn($this->db->quoteName('post_id'), $postIds)
+                    ->where($this->db->quoteName('capture_date') . ' < :before')
+                    ->bind(':before', $limit);
+                $this->db->setQuery($delete)->execute();
+                $deleted += (int) $this->db->getAffectedRows();
+            }
+        } while (\count($rows) === self::PURGE_POSTS);
+
+        return $deleted;
+    }
+
+    /**
+     * Deletes data whose account or post no longer exists (left behind by versions before 1.1.11).
+     *
+     * @return  int  Rows deleted
+     */
+    public function purgeOrphans(): int
+    {
+        $accounts = $this->db->createQuery()
+            ->select($this->db->quoteName('id'))
+            ->from($this->db->quoteName('#__smanlaytics_accounts'));
+        $posts    = $this->db->createQuery()
+            ->select($this->db->quoteName('id'))
+            ->from($this->db->quoteName('#__smanlaytics_posts'));
+        $deleted  = 0;
+        $targets  = [
+            ['posts', 'account_id', $accounts],
+            ['post_metrics', 'post_id', $posts],
+            ['metrics_daily', 'account_id', $accounts],
+            ['audience', 'account_id', $accounts],
+            ['sync_jobs', 'account_id', $accounts],
+        ];
+
+        foreach ($targets as [$table, $column, $existing]) {
+            // The owners are looked up first: they are few, while the tables can be large.
+            $query = $this->db->createQuery()
+                ->select('DISTINCT ' . $this->db->quoteName($column))
+                ->from($this->db->quoteName('#__smanlaytics_' . $table))
+                ->where($this->db->quoteName($column) . ' NOT IN (' . $existing . ')');
+
+            foreach (array_chunk(array_map('intval', $this->db->setQuery($query)->loadColumn()), self::BATCH) as $ids) {
+                $delete = $this->db->createQuery()
+                    ->delete($this->db->quoteName('#__smanlaytics_' . $table))
+                    ->whereIn($this->db->quoteName($column), $ids);
+                $this->db->setQuery($delete)->execute();
+                $deleted += (int) $this->db->getAffectedRows();
+            }
         }
 
         return $deleted;
@@ -463,11 +521,21 @@ final class MetricStore
         return number_format(round($value, 4), 4, '.', '');
     }
 
-    private function inTransaction(callable $work): void
+    /**
+     * Runs $work in a transaction that holds the account's row. Disconnecting an account locks the same
+     * row, so no figures are written for an account that is being deleted or is gone.
+     *
+     * @throws  JobLostException  When the account does not exist any more.
+     */
+    private function inTransaction(int $accountId, callable $work): void
     {
         $this->db->transactionStart();
 
         try {
+            if (!AccountLock::acquire($this->db, $accountId)) {
+                throw new JobLostException('The account was disconnected.');
+            }
+
             $work();
             $this->db->transactionCommit();
         } catch (\Throwable $e) {

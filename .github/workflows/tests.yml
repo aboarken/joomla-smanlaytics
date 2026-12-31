@@ -53,6 +53,8 @@ jobs:
           persist-credentials: false
       - name: Tools
         run: build/ci-tools.sh .ci phpcs phpstan joomla53 joomla5 joomla6
+      - name: Bundled Chart.js and security advisories
+        run: build/check-dependencies.sh
       - name: Code style (PSR-12)
         run: php .ci/phpcs.phar -q
       - name: PHPStan, Joomla 6
@@ -63,7 +65,7 @@ jobs:
         run: JOOMLA_ROOT="$PWD/.ci/joomla53" php -d memory_limit=2G .ci/phpstan.phar analyse -c phpstan-joomla5.neon.dist --no-progress
 
   site:
-    name: Install and open every screen, Joomla ${{ matrix.version }}
+    name: Install, open every screen, update and uninstall, Joomla ${{ matrix.version }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:

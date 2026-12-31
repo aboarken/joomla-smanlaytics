@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Instagram\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\DiscoveryDiagnosticsInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
@@ -25,11 +26,12 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricDefinitio
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricKind;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricValue;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
-use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\MetaErrors;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiResponse;
@@ -47,15 +49,19 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiResponse;
  *
  * @since  0.6.0
  */
-final class InstagramProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface, DiscoveryDiagnosticsInterface
+final class InstagramProvider extends AbstractOAuth2Provider implements
+    AnalyticsProviderInterface,
+    SetupGuideInterface,
+    DiscoveryDiagnosticsInterface,
+    ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
     public const API_VERSION = 'v27.0';
 
     private const GRAPH    = 'https://graph.facebook.com/' . self::API_VERSION;
     private const TIMEZONE = 'America/Los_Angeles';
 
-    private const AUTH_ERRORS     = ['190'];
-    private const QUOTA_ERRORS    = ['4', '17', '32', '613', '80002'];
     private const SKIPPABLE_ERRORS = ['10', '100'];
 
     /**
@@ -148,7 +154,9 @@ final class InstagramProvider extends AbstractOAuth2Provider implements Analytic
             false,
             false,
             'https://developers.facebook.com/docs/instagram-platform',
-            true
+            true,
+            // Two requests per day of data: a first synchronisation is stored step by step.
+            maxRangeDays: 7
         );
     }
 
@@ -470,9 +478,7 @@ final class InstagramProvider extends AbstractOAuth2Provider implements Analytic
 
     public function fetchPostMetrics(AppCredentials $app, AccountContext $account, array $externalIds): array
     {
-        $result = [];
-
-        foreach (array_values(array_unique($externalIds)) as $mediaId) {
+        return $this->readPosts($externalIds, function (string $mediaId) use ($account): array {
             $path  = '/' . rawurlencode($mediaId);
             $media = $this->graph($account->token, $path, ['fields' => 'media_type,media_product_type,like_count,comments_count']);
 
@@ -503,10 +509,8 @@ final class InstagramProvider extends AbstractOAuth2Provider implements Analytic
                 }
             }
 
-            $result[] = new PostMetrics($mediaId, $values);
-        }
-
-        return $result;
+            return $values;
+        });
     }
 
     /**
@@ -569,6 +573,8 @@ final class InstagramProvider extends AbstractOAuth2Provider implements Analytic
             return $this->graph($token, $path, $query);
         } catch (ApiException $e) {
             if (\in_array($e->providerErrorCode, self::SKIPPABLE_ERRORS, true)) {
+                $this->leftOut((string) ($query['metric'] ?? $path) . (isset($query['breakdown']) ? ' by ' . $query['breakdown'] : ''), $e);
+
                 return [];
             }
 
@@ -584,17 +590,7 @@ final class InstagramProvider extends AbstractOAuth2Provider implements Analytic
         try {
             return $request();
         } catch (ApiException $e) {
-            $category = match (true) {
-                \in_array($e->providerErrorCode, self::AUTH_ERRORS, true)  => ApiException::AUTH,
-                \in_array($e->providerErrorCode, self::QUOTA_ERRORS, true) => ApiException::QUOTA,
-                default                                                    => $e->category,
-            };
-
-            if ($category === $e->category) {
-                throw $e;
-            }
-
-            throw new ApiException($e->getMessage(), $category, $e->httpStatus, $e->providerErrorCode, $e->retryAfterSeconds, $e);
+            throw MetaErrors::classify($e);
         }
     }
 

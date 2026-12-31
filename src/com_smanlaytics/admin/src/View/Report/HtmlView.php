@@ -78,8 +78,8 @@ class HtmlView extends AbstractHtmlView
 
         $this->form = $model->getForm();
 
-        if (\count($errors = $model->getErrors())) {
-            throw new GenericDataException(implode("\n", $errors), 500);
+        if (!$this->form) {
+            throw new GenericDataException(Text::_('JGLOBAL_RESOURCE_NOT_FOUND'), 500);
         }
 
         Factory::getApplication()->getInput()->set('hidemainmenu', true);

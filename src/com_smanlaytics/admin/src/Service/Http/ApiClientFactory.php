@@ -34,6 +34,7 @@ final class ApiClientFactory
     public function create(array $allowedHosts): ApiClient
     {
         // Redirects are not followed, so a redirect cannot lead a request (and its token) to a host outside the allow list.
+        // Joomla's own factory is deprecated (removal: 8.0), but its replacement ignores the site's proxy settings.
         $http = HttpFactory::getHttp(['follow_location' => false, 'timeout' => $this->timeout]);
 
         return new ApiClient($http, $allowedHosts, $this->sanitizer, $this->timeout);

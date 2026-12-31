@@ -11,12 +11,11 @@
 namespace Smanlaytics\Component\Smanlaytics\Administrator\Controller;
 
 use Joomla\CMS\Access\Exception\NotAllowed;
-use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\FormController;
 use Joomla\CMS\Router\Route;
-use Joomla\Database\DatabaseInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
+use Smanlaytics\Component\Smanlaytics\Administrator\Model\PlatformModel;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -49,13 +48,13 @@ class PlatformController extends FormController
      */
     public function configure(): void
     {
-        $this->checkToken('get');
+        $this->checkToken();
 
         if (!$this->allowAdd()) {
             throw new NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);
         }
 
-        $provider = $this->input->getCmd('provider', '');
+        $provider = $this->input->post->getCmd('provider', '');
 
         if (!$this->smanlaytics()->getProviderRegistry()->has($provider)) {
             $this->setRedirect(
@@ -67,37 +66,17 @@ class PlatformController extends FormController
             return;
         }
 
-        $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->createQuery()
-            ->select($db->quoteName('id'))
-            ->from($db->quoteName('#__smanlaytics_platforms'))
-            ->where($db->quoteName('provider') . ' = :provider')
-            ->bind(':provider', $provider);
-        $id = (int) $db->setQuery($query)->loadResult();
+        $model = $this->getModel('Platform', 'Administrator', ['ignore_request' => true]);
 
-        if ($id === 0) {
-            $now = Factory::getDate()->toSql();
-            $row = (object) [
-                'provider'    => $provider,
-                'enabled'     => 0,
-                'client_id'   => '',
-                'created'     => $now,
-                'created_by'  => (int) $this->app->getIdentity()->id,
-                'modified'    => $now,
-                'modified_by' => (int) $this->app->getIdentity()->id,
-            ];
-            $db->insertObject('#__smanlaytics_platforms', $row, 'id');
-            $id = (int) $row->id;
+        if (!$model instanceof PlatformModel) {
+            throw new \LogicException('The platform model is not available.');
         }
+
+        $id = $model->findOrCreate($provider);
 
         $this->setRedirect(Route::_('index.php?option=com_smanlaytics&task=platform.edit&id=' . $id, false));
     }
 
-    /**
-     * Platform records are created by configure() for a registered provider only.
-     *
-     * @return  boolean
-     */
     /**
      * After a failed save Joomla keeps the submitted form in the session, to fill it in again.
      * The client secret must not stay there in plain text.
@@ -109,7 +88,32 @@ class PlatformController extends FormController
      */
     public function save($key = null, $urlVar = null)
     {
-        $saved   = parent::save($key, $urlVar);
+        $saved = parent::save($key, $urlVar);
+        $this->forgetSecret();
+
+        return $saved;
+    }
+
+    /**
+     * Redraws the form with the submitted values; like save(), without keeping the client secret.
+     *
+     * @param   string|null  $key
+     * @param   string|null  $urlVar
+     *
+     * @return  void
+     */
+    public function reload($key = null, $urlVar = null)
+    {
+        // Joomla stores the submitted form and ends the request with a redirect, so remove the secret before.
+        $form = $this->input->post->get('jform', [], 'array');
+        unset($form['client_secret']);
+        $this->input->post->set('jform', $form);
+
+        parent::reload($key, $urlVar);
+    }
+
+    private function forgetSecret(): void
+    {
         $context = $this->option . '.edit.' . $this->context . '.data';
         $data    = $this->app->getUserState($context);
 
@@ -117,10 +121,13 @@ class PlatformController extends FormController
             unset($data['client_secret']);
             $this->app->setUserState($context, $data);
         }
-
-        return $saved;
     }
 
+    /**
+     * Platform records are created by configure() for a registered provider only.
+     *
+     * @return  boolean
+     */
     public function add()
     {
         $this->setRedirect(Route::_('index.php?option=com_smanlaytics&view=platforms', false));

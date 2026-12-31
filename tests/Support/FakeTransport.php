@@ -57,7 +57,7 @@ final class FakeTransport implements TransportInterface
         $this->requests[] = ['method' => $method, 'url' => (string) $uri, 'data' => $data, 'headers' => $headers];
         $next             = $this->responder !== null
             ? [...($this->responder)((string) $method, (string) $uri), []]
-            : (array_shift($this->queue) ?? [200, '{}', []]);
+            : (array_shift($this->queue) ?? throw new \LogicException('Unexpected request: ' . $method . ' ' . $uri));
 
         if ($next instanceof \Throwable) {
             throw $next;

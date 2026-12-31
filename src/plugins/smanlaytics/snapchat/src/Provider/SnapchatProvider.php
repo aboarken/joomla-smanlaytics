@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Snapchat\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -22,11 +23,11 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricDefinitio
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricKind;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\MetricValue;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostItem;
-use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostMetrics;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -43,8 +44,10 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  0.9.0
  */
-final class SnapchatProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
+final class SnapchatProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface, ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
     private const API = 'https://adsapi.snapchat.com/v1';
 
     /**
@@ -297,9 +300,7 @@ final class SnapchatProvider extends AbstractOAuth2Provider implements Analytics
      */
     public function fetchPostMetrics(AppCredentials $app, AccountContext $account, array $externalIds): array
     {
-        $result = [];
-
-        foreach (array_values(array_unique($externalIds)) as $id) {
+        return $this->readPosts($externalIds, function (string $id) use ($account): array {
             $data = $this->checked($this->api()->get(
                 self::API . '/campaigns/' . rawurlencode($id) . '/stats',
                 ['granularity' => 'LIFETIME', 'fields' => implode(',', array_keys(self::CAMPAIGN))],
@@ -315,10 +316,8 @@ final class SnapchatProvider extends AbstractOAuth2Provider implements Analytics
                 }
             }
 
-            $result[] = new PostMetrics((string) $id, $values);
-        }
-
-        return $result;
+            return $values;
+        });
     }
 
     public function fetchAudience(AppCredentials $app, AccountContext $account, DateRange $range): array

@@ -273,6 +273,7 @@ final class YoutubeProviderTest extends TestCase
 
     public function testRevocationSendsOnlyTheToken(): void
     {
+        $this->transport->queue(200, '');
         $this->provider->revokeToken($this->app(), new TokenSet('ya29.a', '1//refresh'));
 
         $this->assertSame('https://oauth2.googleapis.com/revoke', $this->transport->requests[0]['url']);
