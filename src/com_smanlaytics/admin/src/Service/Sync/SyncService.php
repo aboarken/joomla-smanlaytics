@@ -23,6 +23,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInte
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderRegistry;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Account\AccountService;
+use Smanlaytics\Component\Smanlaytics\Administrator\Service\Export\XlsxWriter;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\ActivityLogger;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
@@ -172,9 +173,11 @@ final class SyncService
     {
         $now    = $now ?? $this->now();
         $queued = 0;
+        $ids    = array_values(array_unique(array_map('intval', $accountIds)));
+        $open   = $this->accountsWithOpenJob($ids);
 
-        foreach (array_values(array_unique(array_map('intval', $accountIds))) as $accountId) {
-            if ($accountId <= 0 || $this->hasOpenJob($accountId)) {
+        foreach ($ids as $accountId) {
+            if ($accountId <= 0 || isset($open[$accountId])) {
                 continue;
             }
 
@@ -191,7 +194,7 @@ final class SyncService
             $this->db->insertObject('#__smanlaytics_sync_jobs', $row, 'id');
 
             // Two runs can queue at the same moment: the later job gives way.
-            if ($this->hasOpenJob($accountId, (int) $row->id)) {
+            if ($this->hasEarlierJob($accountId, (int) $row->id)) {
                 $delete = $this->db->createQuery()
                     ->delete($this->db->quoteName('#__smanlaytics_sync_jobs'))
                     ->where($this->db->quoteName('id') . ' = ' . (int) $row->id);
@@ -336,11 +339,14 @@ final class SyncService
             $this->logger->log('info', 'Deleted data of accounts and posts that no longer exist.', ['rows' => $orphans]);
         }
 
-        return [
-            'jobs'     => $jobCount,
-            'logs'     => $logCount,
-            'captures' => $this->store->purgePostCaptures($now->modify('-' . $postDays . ' days')),
-        ];
+        $captures = $this->store->purgePostCaptures($now->modify('-' . $postDays . ' days'));
+        XlsxWriter::purgeTemporaryFiles();
+
+        if ($this->dataChanged !== null) {
+            ($this->dataChanged)();
+        }
+
+        return ['jobs' => $jobCount, 'logs' => $logCount, 'captures' => $captures];
     }
 
     /**
@@ -1174,7 +1180,28 @@ final class SyncService
     /**
      * @param   int  $before  Only count jobs created before this job ID (0 = any).
      */
-    private function hasOpenJob(int $accountId, int $before = 0): bool
+    /**
+     * @param   list<int>  $accountIds
+     *
+     * @return  array<int, true>
+     */
+    private function accountsWithOpenJob(array $accountIds): array
+    {
+        if (!$accountIds) {
+            return [];
+        }
+
+        $open  = [self::STATUS_QUEUED, self::STATUS_RUNNING];
+        $query = $this->db->createQuery()
+            ->select('DISTINCT ' . $this->db->quoteName('account_id'))
+            ->from($this->db->quoteName('#__smanlaytics_sync_jobs'))
+            ->whereIn($this->db->quoteName('account_id'), $accountIds)
+            ->whereIn($this->db->quoteName('status'), $open, ParameterType::STRING);
+
+        return array_fill_keys(array_map('intval', $this->db->setQuery($query)->loadColumn()), true);
+    }
+
+    private function hasEarlierJob(int $accountId, int $before): bool
     {
         $open  = [self::STATUS_QUEUED, self::STATUS_RUNNING];
         $query = $this->db->createQuery()
@@ -1182,11 +1209,8 @@ final class SyncService
             ->from($this->db->quoteName('#__smanlaytics_sync_jobs'))
             ->where($this->db->quoteName('account_id') . ' = :account')
             ->whereIn($this->db->quoteName('status'), $open, ParameterType::STRING)
+            ->where($this->db->quoteName('id') . ' < ' . $before)
             ->bind(':account', $accountId, ParameterType::INTEGER);
-
-        if ($before > 0) {
-            $query->where($this->db->quoteName('id') . ' < ' . $before);
-        }
 
         return (int) $this->db->setQuery($query)->loadResult() > 0;
     }

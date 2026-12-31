@@ -71,7 +71,7 @@ $levelClass = [
                                             <?php echo HTMLHelper::_('date', $item->created, Text::_('DATE_FORMAT_LC6')); ?>
                                         </td>
                                         <td>
-                                            <span class="badge <?php echo $levelClass[$item->level] ?? 'bg-secondary'; ?>"><?php echo $this->escape($item->level); ?></span>
+                                            <span class="badge <?php echo $levelClass[$item->level] ?? 'bg-secondary'; ?>"><?php echo Text::_('COM_SMANLAYTICS_LEVEL_' . strtoupper($this->escape($item->level))); ?></span>
                                         </td>
                                         <th scope="row">
                                             <?php echo $this->escape($item->message); ?>

@@ -14,6 +14,7 @@ use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\Router\Route;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\ComponentTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\FilterState;
 use Smanlaytics\Component\Smanlaytics\Administrator\Model\ReportModel;
@@ -60,9 +61,23 @@ class ExportController extends BaseController
 
         if ($this->format() === 'xlsx') {
             $sections = array_merge($builder->build('overview', $filter), [$daily]);
-            $this->sendWorkbook($name . '.xlsx', $sections);
+
+            try {
+                $this->sendWorkbook($name . '.xlsx', $sections);
+            } catch (\LengthException) {
+                $this->setRedirect(
+                    Route::_('index.php?option=com_smanlaytics&view=analytics', false),
+                    Text::_('COM_SMANLAYTICS_EXPORT_TOO_LARGE'),
+                    'warning'
+                );
+            }
 
             return;
+        }
+
+        // Runs the query, so that a database error is shown as an error and not as an incomplete file.
+        if ($daily['rows'] instanceof \Generator) {
+            $daily['rows']->valid();
         }
 
         $this->sendHeaders($name . '.csv', self::CSV, null);
@@ -181,11 +196,7 @@ class ExportController extends BaseController
             $sheets[$title] = $this->withHead($section);
         }
 
-        $path = tempnam(sys_get_temp_dir(), 'smx');
-
-        if ($path === false) {
-            throw new \RuntimeException('Cannot create a temporary file for the export.');
-        }
+        $path = XlsxWriter::tempFile();
 
         try {
             XlsxWriter::write($sheets, $path);

@@ -19,7 +19,7 @@ use Joomla\CMS\Router\Route;
 <form action="<?php echo Route::_('index.php?option=com_smanlaytics'); ?>" method="post" name="adminForm" id="adminForm">
     <?php if (!$this->pending) : ?>
         <div class="alert alert-info">
-            <span class="icon-info-circle" aria-hidden="true"></span>
+            <span class="icon-info-circle" aria-hidden="true"></span><span class="visually-hidden"><?php echo Text::_('INFO'); ?></span>
             <?php echo Text::_('COM_SMANLAYTICS_SELECT_NOTHING_PENDING'); ?>
         </div>
     <?php else : ?>

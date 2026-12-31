@@ -10,7 +10,9 @@
 
 \defined('_JEXEC') or die;
 
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Router\Route;
 
 /** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Diagnostics\HtmlView $this */
 
@@ -20,6 +22,14 @@ $badge = [
     'error'   => ['bg-danger', 'COM_SMANLAYTICS_DIAG_STATUS_ERROR'],
 ];
 ?>
+<?php if ($this->outdatedSecrets > 0) : ?>
+    <form action="<?php echo Route::_('index.php?option=com_smanlaytics'); ?>" method="post" class="alert alert-warning" id="reencrypt-form">
+        <p><?php echo Text::_('COM_SMANLAYTICS_REENCRYPT_DESC'); ?></p>
+        <button type="submit" class="btn btn-primary"><span class="icon-key" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_REENCRYPT'); ?></button>
+        <input type="hidden" name="task" value="diagnostics.reencrypt">
+        <?php echo HTMLHelper::_('form.token'); ?>
+    </form>
+<?php endif; ?>
 <div class="table-responsive">
     <table class="table" id="diagnosticsList">
         <caption class="visually-hidden"><?php echo Text::_('COM_SMANLAYTICS_DIAG_TABLE_CAPTION'); ?></caption>

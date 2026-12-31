@@ -84,7 +84,7 @@ $steps = [
             'icon'   => 'icon-address-book',
             'amount' => (string) (int) $s->accounts_total,
             'name'   => Text::_('COM_SMANLAYTICS_STAT_ACCOUNTS'),
-            'note'   => Text::sprintf('COM_SMANLAYTICS_STAT_ACCOUNTS_ACTIVE', (int) $s->accounts_active),
+            'note'   => Text::plural('COM_SMANLAYTICS_STAT_ACCOUNTS_ACTIVE', (int) $s->accounts_active),
         ],
         [
             'url'    => $accountsUrl,
@@ -120,7 +120,7 @@ $steps = [
             </h2>
         </div>
         <div class="card-body">
-            <nav class="quick-icons smanlaytics-tiles" aria-labelledby="smanlaytics-status-title">
+            <nav class="quick-icons smanlaytics-tiles" aria-label="<?php echo Text::_('COM_SMANLAYTICS_NAV_STATUS'); ?>">
                 <ul class="nav flex-wrap">
                     <?php foreach ($tiles as $tile) : ?>
                         <li class="quickicon quickicon-single smanlaytics-stat">
@@ -143,7 +143,7 @@ $steps = [
 
     <?php if ($s->metric_rows === 0) : ?>
         <div class="alert alert-info">
-            <span class="icon-info-circle" aria-hidden="true"></span>
+            <span class="icon-info-circle" aria-hidden="true"></span><span class="visually-hidden"><?php echo Text::_('INFO'); ?></span>
             <?php echo Text::_('COM_SMANLAYTICS_NO_DATA_YET'); ?>
         </div>
     <?php else : ?>
@@ -164,7 +164,7 @@ $steps = [
                         <?php echo Text::_('COM_SMANLAYTICS_NO_DATA_IN_RANGE'); ?>
                     </div>
                 <?php else : ?>
-                    <nav class="quick-icons smanlaytics-tiles" id="smanlaytics-kpis" aria-labelledby="smanlaytics-performance-title">
+                    <nav class="quick-icons smanlaytics-tiles" id="smanlaytics-kpis" aria-label="<?php echo Text::_('COM_SMANLAYTICS_NAV_KPIS'); ?>">
                         <ul class="nav flex-wrap">
                             <?php foreach ($kpiKeys as $key) : ?>
                                 <?php $t = $this->totals[$key]; ?>
@@ -243,7 +243,7 @@ $steps = [
                                                     <th scope="row" class="fw-normal">
                                                         <?php $title = $post['title'] !== '' ? $post['title'] : Text::_('COM_SMANLAYTICS_UNTITLED'); ?>
                                                         <?php if ($post['permalink'] !== '') : ?>
-                                                            <a href="<?php echo $this->escape($post['permalink']); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($title); ?></a>
+                                                            <a href="<?php echo $this->escape($post['permalink']); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($title); ?><?php echo Presentation::newWindowHint(); ?></a>
                                                         <?php else : ?>
                                                             <?php echo $this->escape($title); ?>
                                                         <?php endif; ?>

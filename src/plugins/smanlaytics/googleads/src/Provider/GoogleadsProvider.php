@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Googleads\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -27,6 +28,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -42,8 +44,13 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  1.1.0
  */
-final class GoogleadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
+final class GoogleadsProvider extends AbstractOAuth2Provider implements
+    AnalyticsProviderInterface,
+    SetupGuideInterface,
+    ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
     /**
      * Stops reading a list of ad accounts if the platform never ends it.
      */
@@ -95,7 +102,8 @@ final class GoogleadsProvider extends AbstractOAuth2Provider implements Analytic
             true,
             'https://developers.google.com/google-ads/api/docs/start',
             true,
-            refetchDays: 30
+            refetchDays: 30,
+            apiSupportedUntil: '2027-11-01'
         );
     }
 
@@ -224,6 +232,10 @@ final class GoogleadsProvider extends AbstractOAuth2Provider implements Analytic
 
                     $page = $data['nextPageToken'] ?? null;
                 } while (\is_string($page) && $page !== '' && $page !== $last && ++$pages < self::MAX_PAGES);
+
+                if ($pages === self::MAX_PAGES) {
+                    $this->cutOff('ad accounts');
+                }
             } catch (ApiException $e) {
                 // One closed or inaccessible account must not hide the others.
                 if (!\in_array($e->category, [ApiException::PERMISSION, ApiException::PERMANENT], true)) {
@@ -284,14 +296,23 @@ final class GoogleadsProvider extends AbstractOAuth2Provider implements Analytic
 
         while ($start <= $range->end) {
             $end  = min($start->modify('+' . (self::WINDOW_DAYS - 1) . ' days'), $range->end);
-            $data = $this->query($account, 'SELECT segments.date, segments.ad_network_type, ' . $this->metricFields() . ' FROM customer'
+            $gaql = 'SELECT segments.date, segments.ad_network_type, ' . $this->metricFields() . ' FROM customer'
                 . " WHERE segments.date BETWEEN '" . $start->format('Y-m-d') . "' AND '" . $end->format('Y-m-d') . "'"
-                . " AND segments.ad_network_type = 'YOUTUBE' ORDER BY segments.date");
+                . " AND segments.ad_network_type = 'YOUTUBE' ORDER BY segments.date";
             $days = [];
 
-            foreach ($data['results'] ?? [] as $row) {
-                $days[(string) ($row['segments']['date'] ?? '')] = $row['metrics'] ?? [];
-            }
+            $page = null;
+
+            do {
+                $last = $page;
+                $data = $this->query($account, $gaql, $page);
+
+                foreach ($data['results'] ?? [] as $row) {
+                    $days[(string) ($row['segments']['date'] ?? '')] = $row['metrics'] ?? [];
+                }
+
+                $page = $data['nextPageToken'] ?? null;
+            } while (\is_string($page) && $page !== '' && $page !== $last);
 
             // Google documents that rows are left out when every selected figure is zero, so a finished day
             // without a row is a day with zeros (developers.google.com/google-ads/api/docs/reporting/zero-metrics).

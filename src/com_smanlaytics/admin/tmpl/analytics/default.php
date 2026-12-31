@@ -24,7 +24,7 @@ $layouts = JPATH_ADMINISTRATOR . '/components/com_smanlaytics/layouts';
 <?php if (!$this->hasData) : ?>
     <div class="px-4 py-5 my-5 text-center">
         <span class="fa-8x mb-4 icon-chart" aria-hidden="true"></span>
-        <h1 class="display-5 fw-bold"><?php echo Text::_('COM_SMANLAYTICS_ANALYTICS_EMPTYSTATE_TITLE'); ?></h1>
+        <h2 class="display-5 fw-bold"><?php echo Text::_('COM_SMANLAYTICS_ANALYTICS_EMPTYSTATE_TITLE'); ?></h2>
         <div class="col-lg-6 mx-auto">
             <p class="lead mb-4"><?php echo Text::_('COM_SMANLAYTICS_ANALYTICS_EMPTYSTATE_CONTENT'); ?></p>
             <a class="btn btn-primary btn-lg px-4" href="<?php echo Route::_('index.php?option=com_smanlaytics&view=accounts'); ?>"><?php echo Text::_('COM_SMANLAYTICS_GO_TO_ACCOUNTS'); ?></a>

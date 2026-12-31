@@ -154,9 +154,9 @@ final class Presentation
         if ($kind === 'ratio') {
             return match (self::ratioUnit($key)) {
                 'fraction'     => self::percent($value),
-                'percent'      => $plain($value, 2) . ' %',
-                'seconds'      => $plain($value, 1) . ' s',
-                'milliseconds' => $plain($value / 1000, 1) . ' s',
+                'percent'      => Text::sprintf('COM_SMANLAYTICS_UNIT_PERCENT', $plain($value, 2)),
+                'seconds'      => Text::sprintf('COM_SMANLAYTICS_UNIT_SECONDS', $plain($value, 1)),
+                'milliseconds' => Text::sprintf('COM_SMANLAYTICS_UNIT_SECONDS', $plain($value / 1000, 1)),
                 default        => $plain($value, 2),
             };
         }
@@ -181,7 +181,27 @@ final class Presentation
 
     public static function percent(float $ratio): string
     {
-        return number_format($ratio * 100, 2, Text::_('DECIMALS_SEPARATOR'), Text::_('THOUSANDS_SEPARATOR')) . ' %';
+        $number = number_format($ratio * 100, 2, Text::_('DECIMALS_SEPARATOR'), Text::_('THOUSANDS_SEPARATOR'));
+
+        return Text::sprintf('COM_SMANLAYTICS_UNIT_PERCENT', $number);
+    }
+
+    /**
+     * Name of a kind of post; the platform's own name for kinds without a translation.
+     */
+    public static function postType(string $type): string
+    {
+        $key = 'COM_SMANLAYTICS_POST_TYPE_' . strtoupper($type);
+
+        return Factory::getApplication()->getLanguage()->hasKey($key) ? Text::_($key) : $type;
+    }
+
+    /**
+     * Tells screen reader users that a link opens in a new window.
+     */
+    public static function newWindowHint(): string
+    {
+        return '<span class="visually-hidden"> (' . Text::_('JBROWSERTARGET_NEW') . ')</span>';
     }
 
     /**

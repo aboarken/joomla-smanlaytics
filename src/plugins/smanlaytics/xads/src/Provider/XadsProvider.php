@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Xads\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -27,6 +28,8 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -42,8 +45,13 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
  *
  * @since  1.1.0
  */
-final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SetupGuideInterface
+final class XadsProvider extends AbstractOAuth2Provider implements
+    AnalyticsProviderInterface,
+    SetupGuideInterface,
+    ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
     /**
      * Stops reading a list of ad accounts if the platform never ends it.
      */
@@ -287,9 +295,9 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
                 continue;
             }
 
-            $created = (string) ($campaign['created_at'] ?? '');
+            $created = ResponseData::time($campaign['created_at'] ?? null);
             $name    = mb_substr((string) ($campaign['name'] ?? ''), 0, 200);
-            $items[] = new PostItem((string) $campaign['id'], 'campaign', $name, '', $created !== '' ? new \DateTimeImmutable($created) : null);
+            $items[] = new PostItem((string) $campaign['id'], 'campaign', $name, '', $created);
         }
 
         $next = $data['next_cursor'] ?? null;
@@ -420,8 +428,8 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
             foreach ($data['data'] ?? [] as $row) {
                 if (
                     empty($row['entity_id'])
-                    || new \DateTimeImmutable((string) ($row['activity_start_time'] ?? 'now')) >= $stop
-                    || new \DateTimeImmutable((string) ($row['activity_end_time'] ?? 'now')) < $start
+                    || (ResponseData::time($row['activity_start_time'] ?? null) ?? $now) >= $stop
+                    || (ResponseData::time($row['activity_end_time'] ?? null) ?? $now) < $start
                 ) {
                     continue;
                 }
@@ -471,6 +479,10 @@ final class XadsProvider extends AbstractOAuth2Provider implements AnalyticsProv
             $rows   = array_merge($rows, array_values($data['data'] ?? []));
             $cursor = $data['next_cursor'] ?? null;
         } while (\is_string($cursor) && $cursor !== '' && $cursor !== $last && ++$pages < self::MAX_PAGES);
+
+        if ($pages === self::MAX_PAGES) {
+            $this->cutOff('rows of ' . $path);
+        }
 
         return $rows;
     }

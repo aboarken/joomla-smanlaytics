@@ -12,6 +12,7 @@ namespace Smanlaytics\Plugin\Smanlaytics\Tiktokads\Provider;
 
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AbstractOAuth2Provider;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\AnalyticsProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\CollectsNoticesTrait;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountContext;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AccountDescriptor;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\AppCredentials;
@@ -27,6 +28,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SettingsFormInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
@@ -44,8 +46,16 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Service\Log\LogSanitizer;
  *
  * @since  1.1.0
  */
-final class TiktokadsProvider extends AbstractOAuth2Provider implements AnalyticsProviderInterface, SettingsFormInterface, SetupGuideInterface
+final class TiktokadsProvider extends AbstractOAuth2Provider implements
+    AnalyticsProviderInterface,
+    SettingsFormInterface,
+    SetupGuideInterface,
+    ProviderNoticesInterface
 {
+    use CollectsNoticesTrait;
+
+    private const MAX_PAGES = 50;
+
     private const HOST = 'business-api.tiktok.com';
     private const API  = 'https://' . self::HOST . '/open_api/v1.3';
 
@@ -394,7 +404,7 @@ final class TiktokadsProvider extends AbstractOAuth2Provider implements Analytic
     {
         $rows = [];
 
-        for ($page = 1; $page <= 50; $page++) {
+        for ($page = 1; $page <= self::MAX_PAGES; $page++) {
             $data = $this->get($account->token, '/report/integrated/get/', $query + [
                 'advertiser_id' => $account->externalId,
                 'report_type'   => 'BASIC',
@@ -407,6 +417,10 @@ final class TiktokadsProvider extends AbstractOAuth2Provider implements Analytic
             if ($page >= (int) ($data['page_info']['total_page'] ?? 1)) {
                 break;
             }
+        }
+
+        if ($page > self::MAX_PAGES) {
+            $this->cutOff('report rows');
         }
 
         return $rows;

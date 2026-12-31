@@ -74,13 +74,13 @@ $metricColumns = array_values(array_filter(PostsModel::RANK_METRICS, static fn (
                                     <tr class="row<?php echo $i % 2; ?>">
                                         <th scope="row">
                                             <?php if ($item->permalink !== '' && str_starts_with($item->permalink, 'https://')) : ?>
-                                                <a href="<?php echo $this->escape($item->permalink); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($item->title !== '' ? $item->title : $item->external_id); ?></a>
+                                                <a href="<?php echo $this->escape($item->permalink); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($item->title !== '' ? $item->title : $item->external_id); ?><?php echo Presentation::newWindowHint(); ?></a>
                                             <?php else : ?>
                                                 <?php echo $this->escape($item->title !== '' ? $item->title : $item->external_id); ?>
                                             <?php endif; ?>
                                         </th>
                                         <td class="d-none d-xxl-table-cell">
-                                            <?php echo $this->escape($item->post_type); ?>
+                                            <?php echo $this->escape(Presentation::postType((string) $item->post_type)); ?>
                                         </td>
                                         <td>
                                             <?php echo $this->escape($item->account_name); ?><div class="small text-body-secondary"><?php echo $this->escape(PlatformCatalog::label($item->provider)); ?></div>

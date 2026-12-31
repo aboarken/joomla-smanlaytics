@@ -718,3 +718,14 @@ Each new test in `tests/e2e/connect-security.cjs` fails on 1.1.6 and passes on 1
 - **Dependencies:** Chart.js 4.6.3 is identical to the published package; no known advisories.
 - **Checks:** PHPCS; PHPStan against Joomla 6.2.2, 5.4.12 and 5.3.4.
 - **Not repeated:** the full browser suites on MariaDB, PHP 8.4 and 8.5. **Not tested:** the changed error and rate-limit handling against the live platforms.
+
+## 1.1.12 – remaining audit findings (2026-12-31)
+
+- **Browser suites:** all 8 on twelve combinations: Joomla 5.3.4 and 5.4.12 (PHP 8.1, MySQL 8.0), Joomla 5.4 (PHP 8.2, MariaDB 11.4), and Joomla 6.2.2 on PHP 8.3 (MySQL, PostgreSQL 16, MariaDB 10.11), PHP 8.4 and PHP 8.5 (each with MySQL, PostgreSQL and MariaDB 11.4). No PHP messages in the server logs. Two of the 96 suites failed at first and were repeated successfully:
+  - The connect suite on the MariaDB 11.4 site with Joomla 5.4 found sample accounts left by an earlier test. It passes on the empty database.
+  - The new check of the busy button stopped once on PostgreSQL, because the browser tool cannot always read a page while its navigation is held back. The check was rewritten; the button showed its busy state in 126 of 126 clicks.
+- **New checks:** changing the key to a key file and back with *Encrypt Again*, and the busy state of the synchronisation button.
+- **Look test:** 65 checks, light and dark, on Joomla 6.2.2.
+- **Install, update, uninstall** (GitHub): Joomla 5.3 and 6 with MySQL 8.0, Joomla 5.4 with MariaDB 10.11, Joomla 6 on PHP 8.5 with MariaDB 11.4. An update from 1.1.11 ends with the same tables and collations as a new installation, and uninstalling also clears *Events To Log*.
+- **Unit tests:** 418, on PHP 8.1 to 8.5. **Checks:** PHPCS; PHPStan level 6 against Joomla 6.2.2, 5.4.12 and 5.3.4.
+- **Not tested:** the integrations against live accounts. The busy state of the Validate button and the message for an oversized Excel export were not checked in a browser (the row limit has a unit test).

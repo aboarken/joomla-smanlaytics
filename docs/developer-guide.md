@@ -65,6 +65,9 @@ public function onRegisterProviders(RegisterProvidersEvent $event): void
 - **Extra settings:** implement `SettingsFormInterface` when the platform needs more than a client ID and secret (example: TikTok Ads).
 - **Setup steps:** implement `SetupGuideInterface` to show numbered steps with links on the Configure screen. The texts are language strings of the plugin `plg_smanlaytics_<provider key>`. After changing them, run `JOOMLA_ROOT=… php build/setup-docs.php` to update `docs/providers/`.
 - **Redirect URI without parameters:** set `staticRedirectUri` in `Capabilities` when the platform refuses a query string. The static page `media/com_smanlaytics/oauth/callback.html` then passes the answer on to the normal callback.
+- **Reading responses:** use `ResponseData::rows()`, `time()` and `unixTime()`, which leave out rows without an ID and unreadable dates instead of failing. Call `cutOff()` (`CollectsNoticesTrait`) when a list is longer than you read, so that *Logs* says so.
+- **End of an API version:** set `apiSupportedUntil` in `Capabilities` if the platform names a date; Diagnostics warns 60 days before.
+- **Secrets in error messages:** parameters that hold secrets carry `#[\SensitiveParameter]`. It hides them from stack traces from PHP 8.2 on and has no effect on PHP 8.1; the log sanitizer works on every version.
 - **Limits on data:** `Capabilities::$refetchDays` for figures the platform revises later, `$maxStorageDays` where its terms limit how long data may be kept.
 - `tests/fixtures/plg_smanlaytics_stubprovider` is a complete minimal example.
 
@@ -148,11 +151,11 @@ It prints a Markdown table (one row per call). Run it after changing an integrat
 2. Write the release notes to `docs/releases/<version>.md` and update `CHANGELOG.md`.
 3. Merge to `main`, then run **Actions → Release → Run workflow** on `main` (or push a tag `v<version>`).
 
-The workflow runs `tests.yml` first and stops if a check fails. It releases only commits that are on `main`. It reads the version from `src/pkg_smanlaytics.xml`. It refuses to run if the release notes are missing or the tag doesn't match the version. The release is titled `pkg_smanlaytics-<version>` and gets `pkg_smanlaytics-<version>.zip`, its SHA-256 checksum and `update.xml`. If a release for the version already exists, the workflow only sets its title to `pkg_smanlaytics-<version>` and leaves its files and notes as they are. To rename an older release, run the workflow with the **version** field set (for example `1.0.0`); that run only sets the title of release `v<version>` and builds nothing. Versions with a suffix such as `1.1.0-rc1` are published as pre-releases.
+The workflow runs `tests.yml` first and stops if a check fails. It releases only commits that are on `main`. It reads the version from `src/pkg_smanlaytics.xml`. It refuses to run if the release notes are missing or the tag doesn't match the version. The release is titled `pkg_smanlaytics-<version>` and gets `pkg_smanlaytics-<version>.zip`, its SHA-256 checksum, `update.xml` and `changelog.xml`. If a release for the version already exists, the workflow only sets its title to `pkg_smanlaytics-<version>` and leaves its files and notes as they are. To rename an older release, run the workflow with the **version** field set (for example `1.0.0`); that run only sets the title of release `v<version>` and builds nothing. Versions with a suffix such as `1.1.0-rc1` are published as pre-releases.
 
 ### Update server
 
-`<updateservers>` in `src/pkg_smanlaytics.xml` points to `releases/latest/download/update.xml`. GitHub redirects that address to the file of the latest full release, so publishing a release offers it to all sites; pre-releases are not offered. The workflow writes the file with `build/update-xml.php`, which takes the version and checksums from the built package. **Never remove `update.xml` from the latest release**, and keep the Joomla and PHP limits in `build/update-xml.php` equal to those in the installer scripts.
+`<updateservers>` in `src/pkg_smanlaytics.xml` points to `releases/latest/download/update.xml`. GitHub redirects that address to the file of the latest full release, so publishing a release offers it to all sites; pre-releases are not offered. The workflow writes the file with `build/update-xml.php`, which takes the version and checksums from the built package. `changelog.xml` is made from `CHANGELOG.md` by `build/changelog-xml.php` and shown by Joomla next to the version. **Never remove `update.xml` or `changelog.xml` from the latest release**, and keep the Joomla and PHP limits in `build/update-xml.php` equal to those in the installer scripts.
 
 To test an update, build a package whose update address points to your own HTTPS server, install it, and offer the next version there.
 
@@ -173,6 +176,8 @@ The package supports Joomla 5.3+ and Joomla 6, so check against both. `phpstan-j
 ```bash
 JOOMLA_ROOT=/path/to/joomla5 vendor/bin/phpstan analyse -c phpstan-joomla5.neon.dist --memory-limit=1G
 ```
+
+Level 6 is used on purpose: level 7 gives about 570 messages, nearly all from the wide types of Joomla's own API (`quoteName()` returns `array|string`, database rows are plain `object`).
 
 Current status: PHPCS (PSR-12) reports no issues; PHPStan level 6 reports no errors against Joomla 6.2.2 and against Joomla 5.4.12 and 5.3.4 with PHP 8.1 rules.
 

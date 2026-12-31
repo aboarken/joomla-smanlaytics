@@ -55,6 +55,20 @@ final class LinkedinProviderTest extends TestCase
         return (new \DateTimeImmutable($date . ' 00:00:00', new \DateTimeZone('UTC')))->getTimestamp() * 1000;
     }
 
+    public function testMalformedPostsAreLeftOutAndANextLinkIsFollowed(): void
+    {
+        $this->transport->queue(200, json_encode([
+            'elements' => ['text', ['commentary' => 'no id'], ['id' => 'urn:li:share:1', 'publishedAt' => 'soon'], ['id' => 'urn:li:share:2', 'publishedAt' => $this->ms('2026-05-01')]],
+            'paging'   => ['start' => 0, 'count' => 100, 'links' => [['rel' => 'next', 'href' => '/rest/posts']]],
+        ]));
+        $page = $this->provider->fetchPosts($this->app(), $this->account(), null);
+
+        $this->assertSame(['urn:li:share:1', 'urn:li:share:2'], array_map(static fn ($p) => $p->externalId, $page->items));
+        $this->assertNull($page->items[0]->publishedAt);
+        $this->assertSame('2026-05-01', $page->items[1]->publishedAt?->format('Y-m-d'));
+        $this->assertNotNull($page->nextCursor);
+    }
+
     public function testAuthorizationUrl(): void
     {
         $url = $this->provider->getAuthorizationUrl($this->app(), 'STATE', 'CHALLENGE');

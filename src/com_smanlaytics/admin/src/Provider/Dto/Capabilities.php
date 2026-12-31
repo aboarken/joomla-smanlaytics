@@ -36,6 +36,8 @@ final class Capabilities
      * @param   int           $maxRangeDays  Read and store daily figures in steps of this many days, for platforms that need many
      *                                       requests per day of data. An interrupted run then continues where it stopped. 0 = all at once.
      * @param   bool          $staticRedirectUri  The platform does not accept a redirect URI with a query string.
+     * @param   string        $apiSupportedUntil  First day (YYYY-MM-DD) from which the platform may switch off the API version in
+     *                                            use, for platforms that publish it. Diagnostics warns ahead of it. '' = not known.
      */
     public function __construct(
         public readonly string $dataOrigin = self::ORIGIN_ORGANIC,
@@ -49,7 +51,8 @@ final class Capabilities
         public readonly int $refetchDays = 0,
         public readonly int $maxStorageDays = 0,
         public readonly int $maxRangeDays = 0,
-        public readonly bool $staticRedirectUri = false
+        public readonly bool $staticRedirectUri = false,
+        public readonly string $apiSupportedUntil = ''
     ) {
     }
 }

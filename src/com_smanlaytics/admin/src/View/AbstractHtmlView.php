@@ -40,7 +40,8 @@ abstract class AbstractHtmlView extends BaseHtmlView
 
     public function display($tpl = null): void
     {
-        $this->getDocument()->getWebAssetManager()->useStyle('com_smanlaytics.admin');
+        $this->getDocument()->getWebAssetManager()->useStyle('com_smanlaytics.admin')->useScript('com_smanlaytics.admin');
+        Text::script('COM_SMANLAYTICS_SYNC_BUSY');
 
         parent::display($tpl);
     }

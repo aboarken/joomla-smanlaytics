@@ -59,6 +59,7 @@ if ($info !== '') {
 
 $add($add($update, 'downloads'), 'downloadurl', $download, ['type' => 'full', 'format' => 'zip']);
 $add($add($update, 'tags'), 'tag', 'stable');
+$add($update, 'changelogurl', 'https://github.com/aboarken/joomla-smanlaytics/releases/latest/download/changelog.xml');
 $add($update, 'maintainer', 'Smanlaytics Project');
 $add($update, 'maintainerurl', 'https://github.com/aboarken/joomla-smanlaytics');
 // Same limits as the installer scripts: Joomla 5.3 or later 5.x, and Joomla 6; PHP 8.1.

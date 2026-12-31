@@ -306,7 +306,15 @@ const utcDate = (offsetDays) => {
     for (const empty of [false, true]) {
       if (empty) sql(`DELETE FROM ${P}smanlaytics_sync_jobs`);
       await page.goto(`${admin}?option=com_smanlaytics&view=syncjobs`);
+      // The page notes the state of the button right after the click, because it is replaced by the answer.
+      await page.evaluate(() => window.addEventListener('click', () => {
+        const b = document.querySelector('#toolbar-sync button');
+        sessionStorage.setItem('busy', JSON.stringify([b.disabled, document.querySelector('#toolbar-sync [role="status"]')?.textContent ?? '']));
+      }));
       await Promise.all([page.waitForNavigation(), page.locator('#toolbar-sync button').click()]);
+      const button = JSON.parse(await page.evaluate(() => sessionStorage.getItem('busy')));
+      assert.equal(button[0], true, 'the button can be clicked twice');
+      assert.match(button[1], /Working/);
       assert.match(await message(page), /Stub Page A[^:]*: synchronised\./);
     }
   });

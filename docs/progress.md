@@ -202,3 +202,6 @@ Administrator screens follow Joomla's own buttons, icons, headings and forms, an
 
 ## 1.1.11
 - Short-term findings of the audit: four low security findings, safe disconnects and token refreshes, faster clean-up, readable errors, unit tests for the core services, and an automated update and uninstall check.
+
+## 1.1.12
+- Remaining findings of the audit: key change without reauthorising, stricter reading of platform answers, exact IDs on MySQL, safer exports, translatable texts, accessibility, changelog in Joomla, and MariaDB and PHP 8.5 in the automated checks.

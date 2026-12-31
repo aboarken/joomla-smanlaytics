@@ -31,6 +31,21 @@ final class TokenVaultTest extends TestCase
         $this->assertSame('access-token-value', $vault->decrypt($enc, 'token|youtube|account|UC1|access'));
     }
 
+    public function testValuesOfAnEarlierKeyStayReadableUntilTheyAreEncryptedAgain(): void
+    {
+        $old   = $this->vault();
+        $value = $old->encrypt('token', 'ctx');
+        $new   = new TokenVault(new KeyProvider('another-site-secret-1'), [new KeyProvider(self::SECRET, '/missing.key'), new KeyProvider(self::SECRET)]);
+
+        $this->assertFalse($new->isCurrent($value));
+        $this->assertSame('token', $new->decrypt($value, 'ctx'));
+
+        $again = $new->encrypt($new->decrypt($value, 'ctx'), 'ctx');
+        $this->assertTrue($new->isCurrent($again));
+        $this->expectExceptionCode(CryptoException::KEY_MISMATCH);
+        $old->decrypt($again, 'ctx');
+    }
+
     public function testCiphertextDoesNotContainPlaintextAndUsesFreshNonces(): void
     {
         $vault = $this->vault();

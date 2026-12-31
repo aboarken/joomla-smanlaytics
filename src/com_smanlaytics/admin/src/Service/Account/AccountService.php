@@ -22,6 +22,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ConnectionStatu
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderInterface;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderNoticesInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ProviderRegistry;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Crypto\CryptoException;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
@@ -143,6 +144,10 @@ final class AccountService
 
         if ($identity->externalUserId === '') {
             throw new AccountException('COM_SMANLAYTICS_ERROR_OAUTH_EXCHANGE', [$provider->getName()]);
+        }
+
+        foreach ($provider instanceof ProviderNoticesInterface ? $provider->takeNotices() : [] as $notice) {
+            $this->logger->warning($notice, [], 0, $provider->getKey());
         }
 
         $reauthorize = $pending->purpose === PendingAuthorization::PURPOSE_REAUTHORIZE;

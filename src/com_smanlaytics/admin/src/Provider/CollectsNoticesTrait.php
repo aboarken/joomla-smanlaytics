@@ -49,6 +49,14 @@ trait CollectsNoticesTrait
     }
 
     /**
+     * Records that a list was longer than is read at once.
+     */
+    private function cutOff(string $subject): void
+    {
+        $this->notices['more ' . $subject] ??= 'Incomplete: the platform has more ' . $subject . ' than are read at once.';
+    }
+
+    /**
      * Reads the figures of posts one by one. A post the platform refuses (deleted, restricted) is left out;
      * problems that concern every request still stop the synchronisation.
      *

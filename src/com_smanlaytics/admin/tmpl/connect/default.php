@@ -22,9 +22,13 @@ $canConfigure = $this->getCurrentUser()->authorise('smanlaytics.credentials.mana
 <div class="smanlaytics-connect">
     <p class="text-body-secondary"><?php echo Text::_('COM_SMANLAYTICS_CONNECT_INTRO'); ?></p>
 
+    <?php if (array_filter(array_column($this->providers, 'experimental'))) : ?>
+        <p class="small text-body-secondary"><strong><?php echo Text::_('COM_SMANLAYTICS_EXPERIMENTAL'); ?>:</strong> <?php echo Text::_('COM_SMANLAYTICS_EXPERIMENTAL_DESC'); ?></p>
+    <?php endif; ?>
+
     <?php if (!$this->providers) : ?>
         <div class="alert alert-warning">
-            <span class="icon-exclamation-triangle" aria-hidden="true"></span>
+            <span class="icon-exclamation-triangle" aria-hidden="true"></span><span class="visually-hidden"><?php echo Text::_('WARNING'); ?></span>
             <?php echo Text::_('COM_SMANLAYTICS_CONNECT_NO_PROVIDERS'); ?>
         </div>
     <?php else : ?>

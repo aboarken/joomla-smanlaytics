@@ -30,6 +30,11 @@ class HtmlView extends AbstractHtmlView
      */
     protected $checks = [];
 
+    /**
+     * Stored values encrypted with an earlier key, if the user may encrypt them again.
+     */
+    protected int $outdatedSecrets = 0;
+
     public function display($tpl = null): void
     {
         ViewGuard::require($this->getCurrentUser(), 'smanlaytics.logs.view');
@@ -37,6 +42,10 @@ class HtmlView extends AbstractHtmlView
         /** @var \Smanlaytics\Component\Smanlaytics\Administrator\Model\DiagnosticsModel $model */
         $model        = $this->getModel();
         $this->checks = $model->getChecks();
+
+        if ($this->getCurrentUser()->authorise('smanlaytics.credentials.manage', 'com_smanlaytics')) {
+            $this->outdatedSecrets = $model->getOutdatedSecrets();
+        }
 
         $this->addToolbar();
 

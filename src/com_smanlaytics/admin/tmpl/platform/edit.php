@@ -13,6 +13,7 @@
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
 use Smanlaytics\Component\Smanlaytics\Administrator\Helper\PlatformCatalog;
+use Smanlaytics\Component\Smanlaytics\Administrator\Helper\Presentation;
 
 /** @var \Smanlaytics\Component\Smanlaytics\Administrator\View\Platform\HtmlView $this */
 
@@ -61,7 +62,7 @@ $capabilities = $this->provider?->getCapabilities();
                     </fieldset>
                 <?php endif; ?>
                 <?php if ($capabilities && str_starts_with($capabilities->documentationUrl, 'https://')) : ?>
-                    <a href="<?php echo $this->escape($capabilities->documentationUrl); ?>" target="_blank" rel="noopener noreferrer"><?php echo Text::_('COM_SMANLAYTICS_PLATFORM_DOCS'); ?></a>
+                    <a href="<?php echo $this->escape($capabilities->documentationUrl); ?>" target="_blank" rel="noopener noreferrer"><?php echo Text::_('COM_SMANLAYTICS_PLATFORM_DOCS'); ?><?php echo Presentation::newWindowHint(); ?></a>
                 <?php endif; ?>
             </div>
         </div>
@@ -107,7 +108,7 @@ $capabilities = $this->provider?->getCapabilities();
                                 <ul class="list-inline small mb-0">
                                     <?php foreach ($step->links as $label => $url) : ?>
                                         <?php if (str_starts_with($url, 'https://')) : ?>
-                                            <li class="list-inline-item"><a href="<?php echo $this->escape($url); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($label); ?></a></li>
+                                            <li class="list-inline-item"><a href="<?php echo $this->escape($url); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($label); ?><?php echo Presentation::newWindowHint(); ?></a></li>
                                         <?php endif; ?>
                                     <?php endforeach; ?>
                                 </ul>
@@ -134,7 +135,7 @@ $capabilities = $this->provider?->getCapabilities();
                         </div>
                     </li>
                 </ol>
-                <h3 class="h5 mt-4"><span class="icon-question-circle" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_SETUP_HELP_TITLE'); ?></h3>
+                <h2 class="h5 mt-4"><span class="icon-question-circle" aria-hidden="true"></span> <?php echo Text::_('COM_SMANLAYTICS_SETUP_HELP_TITLE'); ?></h2>
                 <ul class="mb-0">
                     <li><?php echo Text::_('COM_SMANLAYTICS_SETUP_HELP_REDIRECT'); ?></li>
                     <li><?php echo Text::_('COM_SMANLAYTICS_SETUP_HELP_PERMISSION'); ?></li>

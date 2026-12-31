@@ -28,6 +28,7 @@ use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\PostPage;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\ProviderIdentity;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\SetupStep;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\Dto\TokenSet;
+use Smanlaytics\Component\Smanlaytics\Administrator\Provider\ResponseData;
 use Smanlaytics\Component\Smanlaytics\Administrator\Provider\SetupGuideInterface;
 use Smanlaytics\Component\Smanlaytics\Administrator\Service\Http\ApiException;
 
@@ -203,7 +204,7 @@ final class YoutubeProvider extends AbstractOAuth2Provider implements AnalyticsP
         $data     = $this->channels($token, 'snippet');
         $accounts = [];
 
-        foreach ($data['items'] ?? [] as $channel) {
+        foreach (ResponseData::rows($data['items'] ?? null) as $channel) {
             $snippet    = $channel['snippet'] ?? [];
             $accounts[] = new AccountDescriptor(
                 (string) $channel['id'],
@@ -372,7 +373,7 @@ final class YoutubeProvider extends AbstractOAuth2Provider implements AnalyticsP
                 'video',
                 (string) ($item['snippet']['title'] ?? ''),
                 'https://www.youtube.com/watch?v=' . rawurlencode($videoId),
-                \is_string($published) ? new \DateTimeImmutable($published) : null,
+                ResponseData::time($published),
                 (string) ($item['snippet']['thumbnails']['medium']['url'] ?? '')
             );
         }
@@ -396,7 +397,7 @@ final class YoutubeProvider extends AbstractOAuth2Provider implements AnalyticsP
                 $this->bearer($account->token)
             )->json();
 
-            foreach ($data['items'] ?? [] as $video) {
+            foreach (ResponseData::rows($data['items'] ?? null) as $video) {
                 $stats  = $video['statistics'] ?? [];
                 $values = [];
 

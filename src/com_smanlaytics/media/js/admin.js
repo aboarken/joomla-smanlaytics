@@ -32,3 +32,44 @@ document.addEventListener('click', (event) => {
     done();
   }
 });
+
+// Synchronising and validating can take a while: show that it runs and take no second click.
+const showBusy = (button) => {
+  if (!button || button.disabled) {
+    return;
+  }
+
+  const icon = button.querySelector('span[class*="icon-"]') || button.insertBefore(document.createElement('span'), button.firstChild);
+  const status = document.createElement('span');
+
+  button.dataset.smanlayticsIcon = icon.className;
+  icon.className = 'icon-spinner icon-spin';
+  icon.setAttribute('aria-hidden', 'true');
+  status.className = 'visually-hidden';
+  status.setAttribute('role', 'status');
+  button.after(status);
+  status.textContent = window.Joomla.Text._('COM_SMANLAYTICS_SYNC_BUSY');
+  button.disabled = true;
+};
+
+document.addEventListener('click', (event) => {
+  const toolbarButton = event.target.closest('joomla-toolbar-button[task^="accounts.sync"]');
+
+  // The toolbar button has sent the form before the click gets here.
+  if (toolbarButton) {
+    showBusy(toolbarButton.querySelector('button'));
+  }
+});
+
+document.addEventListener('submit', (event) => {
+  if (event.target.matches('[data-smanlaytics-busy]')) {
+    showBusy(event.target.querySelector('button[type="submit"]'));
+  }
+});
+
+// The browser's Back button can show the page as it was left, with the button still busy.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && document.querySelector('[data-smanlaytics-icon]')) {
+    window.location.reload();
+  }
+});

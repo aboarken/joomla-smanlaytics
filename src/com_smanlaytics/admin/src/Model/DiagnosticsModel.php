@@ -12,6 +12,7 @@ namespace Smanlaytics\Component\Smanlaytics\Administrator\Model;
 
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\CMS\Plugin\PluginHelper;
@@ -44,6 +45,8 @@ class DiagnosticsModel extends BaseDatabaseModel
         'platforms', 'connections', 'accounts', 'tokens', 'metrics_daily', 'posts', 'post_metrics',
         'audience', 'sync_jobs', 'logs', 'rate_limits', 'reports',
     ];
+
+    private ?int $outdatedSecrets = null;
 
     /**
      * @return  list<array{label: string, status: string, detail: string}>
@@ -138,6 +141,7 @@ class DiagnosticsModel extends BaseDatabaseModel
                 ? implode(', ', array_map([PlatformCatalog::class, 'label'], $enabledProviders))
                 : Text::_('COM_SMANLAYTICS_DIAG_PROVIDERS_NONE')
         );
+        $checks[] = $this->checkApiVersions();
 
         return $checks;
     }
@@ -174,6 +178,45 @@ class DiagnosticsModel extends BaseDatabaseModel
     }
 
     /**
+     * Stored secrets and tokens that are still encrypted with an earlier key.
+     */
+    public function getOutdatedSecrets(): int
+    {
+        try {
+            return $this->outdatedSecrets ??= $this->smanlaytics()->getKeyRotation()->countOutdated();
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * Whether a platform is about to switch off the API version this release uses.
+     *
+     * @return  array{label: string, status: string, detail: string}
+     */
+    private function checkApiVersions(): array
+    {
+        $ending = [];
+
+        foreach ($this->smanlaytics()->getProviderRegistry()->all() as $provider) {
+            $until = $provider->getCapabilities()->apiSupportedUntil;
+
+            if ($until !== '' && $until <= gmdate('Y-m-d', time() + 60 * 86400)) {
+                $date     = HTMLHelper::_('date', $until, Text::_('DATE_FORMAT_LC4'), 'UTC');
+                $ending[] = Text::sprintf('COM_SMANLAYTICS_DIAG_API_VERSION_ENDS', $provider->getName(), $date);
+            }
+        }
+
+        return $this->check(
+            'COM_SMANLAYTICS_DIAG_API_VERSIONS',
+            $ending ? self::STATUS_WARNING : self::STATUS_OK,
+            $ending
+                ? implode(', ', $ending) . '. ' . Text::_('COM_SMANLAYTICS_DIAG_API_VERSIONS_UPDATE')
+                : Text::_('COM_SMANLAYTICS_DIAG_API_VERSIONS_OK')
+        );
+    }
+
+    /**
      * Encrypts and decrypts a random value with the configured key.
      *
      * @return  array{label: string, status: string, detail: string}
@@ -190,6 +233,14 @@ class DiagnosticsModel extends BaseDatabaseModel
             $ok    = $vault->decrypt($vault->encrypt($probe, 'diagnostics'), 'diagnostics') === $probe;
         } catch (\Throwable $e) {
             return $this->check('COM_SMANLAYTICS_DIAG_ENCRYPTION', self::STATUS_ERROR, $source . ': ' . $e->getMessage());
+        }
+
+        $outdated = $ok ? $this->getOutdatedSecrets() : 0;
+
+        if ($outdated > 0) {
+            $detail = $source . '. ' . Text::plural('COM_SMANLAYTICS_DIAG_N_OUTDATED_SECRETS', $outdated);
+
+            return $this->check('COM_SMANLAYTICS_DIAG_ENCRYPTION', self::STATUS_WARNING, $detail);
         }
 
         return $this->check('COM_SMANLAYTICS_DIAG_ENCRYPTION', $ok ? self::STATUS_OK : self::STATUS_ERROR, $source);

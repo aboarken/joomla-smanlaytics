@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS `#__smanlaytics_accounts` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `provider` varchar(50) NOT NULL,
   `connection_id` int unsigned NOT NULL DEFAULT 0,
-  `external_id` varchar(191) NOT NULL,
+  `external_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `account_type` varchar(50) NOT NULL DEFAULT '',
   `name` varchar(255) NOT NULL DEFAULT '',
   `handle` varchar(255) NOT NULL DEFAULT '',
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS `#__smanlaytics_accounts` (
 CREATE TABLE IF NOT EXISTS `#__smanlaytics_connections` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `provider` varchar(50) NOT NULL,
-  `external_user_id` varchar(191) NOT NULL,
+  `external_user_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `name` varchar(255) NOT NULL DEFAULT '',
   `scopes` varchar(2048) NOT NULL DEFAULT '',
   `status` varchar(20) NOT NULL DEFAULT 'active',
@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS `#__smanlaytics_metrics_daily` (
 CREATE TABLE IF NOT EXISTS `#__smanlaytics_posts` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `account_id` int unsigned NOT NULL,
-  `external_id` varchar(191) NOT NULL,
+  `external_id` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `post_type` varchar(30) NOT NULL DEFAULT '',
   `permalink` varchar(1024) NOT NULL DEFAULT '',
   `title` varchar(512) NOT NULL DEFAULT '',
@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS `#__smanlaytics_audience` (
   `account_id` int unsigned NOT NULL,
   `capture_date` date NOT NULL,
   `dimension` varchar(30) NOT NULL,
-  `dim_value` varchar(191) NOT NULL,
+  `dim_value` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `metric_key` varchar(100) NOT NULL,
   `value` decimal(20,4) NOT NULL,
   PRIMARY KEY (`account_id`, `capture_date`, `dimension`, `dim_value`, `metric_key`)

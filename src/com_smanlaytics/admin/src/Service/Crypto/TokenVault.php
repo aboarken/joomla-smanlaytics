@@ -30,8 +30,39 @@ final class TokenVault
 
     private const SUBKEY_SECRETS = 1;
 
-    public function __construct(private readonly KeyProvider $keys)
+    /**
+     * @param   KeyProvider        $keys      The current key; everything new is encrypted with it.
+     * @param   list<KeyProvider>  $previous  Earlier keys, used only to read values not yet encrypted again.
+     */
+    public function __construct(private readonly KeyProvider $keys, private readonly array $previous = [])
     {
+    }
+
+    /**
+     * Whether a stored value was encrypted with the current key.
+     */
+    public function isCurrent(string $payload): bool
+    {
+        return hash_equals($this->keys->getKeyId(), explode('.', $payload, 3)[1] ?? '');
+    }
+
+    private function keyFor(string $keyId): KeyProvider
+    {
+        if (hash_equals($this->keys->getKeyId(), $keyId)) {
+            return $this->keys;
+        }
+
+        foreach ($this->previous as $keys) {
+            try {
+                if (hash_equals($keys->getKeyId(), $keyId)) {
+                    return $keys;
+                }
+            } catch (CryptoException) {
+                // An earlier key that cannot be read any more is no reason to fail before the others were tried.
+            }
+        }
+
+        throw new CryptoException('The value was encrypted with a different key.', CryptoException::KEY_MISMATCH);
     }
 
     public function encrypt(string $plaintext, string $context): string
@@ -58,11 +89,8 @@ final class TokenVault
             throw new CryptoException('Unsupported encrypted value format.', CryptoException::INVALID_PAYLOAD);
         }
 
-        if (!hash_equals($this->keys->getKeyId(), $parts[1])) {
-            throw new CryptoException('The value was encrypted with a different key.', CryptoException::KEY_MISMATCH);
-        }
-
-        $raw = base64_decode($parts[2], true);
+        $keys = $this->keyFor($parts[1]);
+        $raw  = base64_decode($parts[2], true);
 
         if ($raw === false || \strlen($raw) <= SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES) {
             throw new CryptoException('Malformed encrypted value.', CryptoException::INVALID_PAYLOAD);
@@ -73,7 +101,7 @@ final class TokenVault
             substr($raw, SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES),
             $this->additionalData($context),
             $nonce,
-            $this->keys->deriveKey(self::SUBKEY_SECRETS)
+            $keys->deriveKey(self::SUBKEY_SECRETS)
         );
 
         if ($plaintext === false) {

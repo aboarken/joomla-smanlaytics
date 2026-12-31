@@ -65,19 +65,21 @@ jobs:
         run: JOOMLA_ROOT="$PWD/.ci/joomla53" php -d memory_limit=2G .ci/phpstan.phar analyse -c phpstan-joomla5.neon.dist --no-progress
 
   site:
-    name: Install, open every screen, update and uninstall, Joomla ${{ matrix.version }}
+    name: Install, open every screen, update and uninstall, Joomla ${{ matrix.version }}, ${{ matrix.database }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { version: '5.3', image: 'joomla:5.3-php8.1-apache' }
-          - { version: '5.4', image: 'joomla:5.4-php8.3-apache' }
-          - { version: '6', image: 'joomla:6-php8.4-apache' }
+          - { version: '5.3', image: 'joomla:5.3-php8.1-apache', database: 'mysql:8.0' }
+          - { version: '5.4', image: 'joomla:5.4-php8.3-apache', database: 'mariadb:10.11' }
+          - { version: '6', image: 'joomla:6-php8.4-apache', database: 'mysql:8.0' }
+          - { version: '6', image: 'joomla:6-php8.5-apache', database: 'mariadb:11.4' }
     env:
       IMAGE: ${{ matrix.image }}
       VERSION: ${{ matrix.version }}
+      DB_IMAGE: ${{ matrix.database }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
