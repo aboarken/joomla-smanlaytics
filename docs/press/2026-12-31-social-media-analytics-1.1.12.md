@@ -23,7 +23,7 @@ All data comes from the platforms' **official APIs**. The extension doesn't scra
 - **A backend that looks like Joomla**: Joomla's own buttons, icons and dashboard tiles, readable in light and dark mode.
 - **Facebook Pages confirmed**: a site owner connected a real Page and reported that the figures match Meta Business Suite. It is the first integration without the *Experimental* label.
 - **More reliable synchronisation**: long synchronisations continue where they stopped, and every result is explained. *Sync All Accounts Now* updates everything at once.
-- **Audit findings fixed**: an internal technical audit of the whole extension led to fixes in security, data handling and speed. The [audit report](https://github.com/aboarken/joomla-smanlaytics/blob/main/docs/audit-2026-12-30.md) is public, including the points left unchanged and why.
+- **Audit findings fixed**: an internal technical audit of the whole extension led to fixes in security, data handling and speed.
 - **Encryption key can be changed** without connecting the accounts again.
 
 ## Highlights
